@@ -1,0 +1,9 @@
+{
+  "id": "3",
+  "subject": "Section 4: solve + reason-code engine with vocabulary fixes",
+  "description": "Carry forward LTV solve and 22-stop/6-refer BRE. Fix the existing-exposure field break (read from borrower row, single canonical name). Normalise all uget calls to plain names. Drop legacy-consent backward compatibility.",
+  "activeForm": "Writing solve and BRE engine",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

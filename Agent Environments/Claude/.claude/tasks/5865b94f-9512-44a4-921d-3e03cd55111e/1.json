@@ -1,0 +1,9 @@
+{
+  "id": "1",
+  "subject": "Section 1-2: constants + UDF definition lists",
+  "description": "Write v0.3 header, policy constants, and UDF definition lists. Single canonical host per business fact. Options-type prompts become \"Select ...\" placeholders (fixes prompt-as-dropdown-option bug). Yes/No questions become options type; boolean reserved for must-be-true attestations.",
+  "activeForm": "Writing constants and UDF definitions",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

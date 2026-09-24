@@ -1,0 +1,232 @@
+model = "gpt-5.6-sol"
+model_reasoning_effort = "medium"
+service_tier = "default"
+[projects."/home/mannjal"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-13/files-mentioned-by-the-user-ubl"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-18/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-18/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/.codex/.chatgpt-projects/g-p-6a7b184c56d08191b937be953977fe2c"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-24/so"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-24/github-plugin-github-openai-curated-remote"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-24/realtime-voice-chat"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-24/odyssey"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/new-chat"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/ponytail-plugin-ponytail-ponytail"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/https-develnw-mannjal-com-mcp-https"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Downloads/Gold Loan UDC"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/so"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/so-i-have-connected-mcp-of"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-25/ope"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-26/so"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Mannjal Programs/UBL Project"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-29/is-x20"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-08-31/so-w"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/ChatGPT/Testing Lender C, D & Supply Chain"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/ChatGPT/Halo Testing"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-04/using-dash-x20"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-07/as"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/odyssey-v2"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-08/a"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-08/cna"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-08/what"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-08/lsb"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-09/git-x20"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-09/git-clone-my-repo-x20"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-09/git-clone-my-repo-x20-2"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Ardent Program"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-11/https-notes-granola-ai-t-7ce5ddd4"]
+trust_level = "trusted"
+
+[projects."/home/mannjal/Documents/Codex/2026-09-12/so-i"]
+trust_level = "trusted"
+
+[marketplaces.openai-bundled]
+source_type = "local"
+source = "/home/mannjal/.codex/.tmp/bundled-marketplaces/openai-bundled"
+
+[marketplaces.openai-primary-runtime]
+source_type = "local"
+source = "/home/mannjal/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+
+[marketplaces.ponytail]
+last_updated = "2026-08-25T07:54:24Z"
+last_revision = "2ed6c52c9d7e5e56942508591085fd45dea277d3"
+source_type = "git"
+source = "https://github.com/DietrichGebert/ponytail.git"
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[plugins."ponytail@ponytail"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."sites@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[features]
+js_repl = false
+
+[mcp_servers.titu_codex]
+enabled = true
+url = "https://develnw.mannjal.com/mcp"
+
+[mcp_servers.titu_codex.http_headers]
+Authorization = "Bearer U1Z5A0FEI5R8G52SJ97I8SUK5AWEJK6R"
+
+[mcp_servers.titu_codex.tools.dash_tool_call]
+approval_mode = "approve"
+
+[mcp_servers.titu_codex_dash]
+enabled = true
+url = "https://dash.mannjal.com/mcp"
+
+[mcp_servers.titu_codex_dash.http_headers]
+Authorization = "Bearer 1NB5F8XK3ICP0A9SLSUPAVN3RFLW6401"
+
+[mcp_servers.titu_codex_originator-mannjal]
+enabled = true
+url = "https://originator.mannjal.com/mcp"
+
+[mcp_servers.titu_codex_originator-mannjal.http_headers]
+Authorization = "Bearer BOTMULH4ZG0FUX876271BTOCN11TG45O"
+
+[mcp_servers.node_repl]
+args = []
+command = "/usr/lib/chatgpt/resources/cua_node/bin/node_repl"
+startup_timeout_sec = 120
+
+[mcp_servers.node_repl.env]
+NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
+NODE_REPL_NODE_MODULE_DIRS = "/usr/lib/chatgpt/resources/cua_node/lib/node_modules"
+NODE_REPL_NODE_PATH = "/usr/lib/chatgpt/resources/cua_node/bin/node"
+NODE_REPL_TRUSTED_CODE_PATHS = "/home/mannjal/.codex:/usr/lib/chatgpt/resources/cua_node/lib/node_modules"
+CODEX_HOME = "/home/mannjal/.codex"
+BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
+BROWSER_USE_TINYSKY_ENABLED = "1"
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
+BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+BROWSER_USE_CODEX_APP_VERSION = "26.903.71938"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/mannjal/.codex/plugins/cache/openai-bundled/browser/26.903.71938/scripts/browser-service.mjs"}'
+CODEX_CLI_PATH = "/usr/lib/chatgpt/resources/codex"
+
+[shell_environment_policy.set]
+NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "e7fc907079d6797973cb63f97d2562c965aad8d33f52fb726005bf6702f30afc"
+
+[desktop]
+conversationDetailMode = "STEPS_COMMANDS"
+followUpQueueMode = "queue"
+
+[hooks.state]
+
+[hooks.state."ponytail@ponytail:hooks/claude-codex-hooks.json:session_start:0:0"]
+trusted_hash = "sha256:5f81d38f47448a1581c08ec877e044d9e04dd6f814dce3f2671f7a8edadd719b"
+
+[hooks.state."ponytail@ponytail:hooks/claude-codex-hooks.json:user_prompt_submit:0:0"]
+trusted_hash = "sha256:6a6f42bc3b58d6262db38bfd74d7f340fcca2b09cdb134aad365063f0bfefca4"
+
+[hooks.state."ponytail@ponytail:hooks/claude-codex-hooks.json:subagent_start:0:0"]
+trusted_hash = "sha256:1423b56c1322f96c8f74c51c1e7ae9a047b904c1fa43ee9165d462fd7a6e70ef"
+
+[hooks.state."browser@openai-bundled:plugin.json#hooks[0]:stop:0:0"]
+trusted_hash = "sha256:317a07045dfc95aef2e80c55428a2f817e2768be867e3b1ef29a73da8636ae7f"
+
+[hooks.state."chrome@openai-bundled:plugin.json#hooks[0]:stop:0:0"]
+trusted_hash = "sha256:317a07045dfc95aef2e80c55428a2f817e2768be867e3b1ef29a73da8636ae7f"
+
+[[skills.config]]
+path = "/home/mannjal/.codex/skills/udc-builder/SKILL.md"
+enabled = false

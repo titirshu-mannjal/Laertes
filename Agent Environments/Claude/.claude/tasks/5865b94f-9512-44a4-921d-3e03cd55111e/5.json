@@ -1,0 +1,9 @@
+{
+  "id": "5",
+  "subject": "Section 6-7: stages/tasks with 3 roles, then udf/udl bands",
+  "description": "6 stages, max 6 tasks each, Borrower Details as first action. Roles reduced to gl_bc_sourcing, gl_lx_ops, gl_admin. Build Band D udf map and udl map so every captured UDF renders in its resource side section (application_udl must retain the udfd entry).",
+  "activeForm": "Writing stages, udf and udl bands",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

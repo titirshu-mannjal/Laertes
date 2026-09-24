@@ -1,0 +1,12 @@
+# Never commit live login credentials or machine-local session plumbing.
+Agent Environments/Codex/.codex/auth.json
+Agent Environments/Claude/.claude/.credentials.json
+**/*.sqlite-shm
+**/*.sqlite-wal
+**/.tmp/
+**/mcp-oauth-locks/
+**/thread-writer-locks/
+**/session-env/
+**/shell-snapshots/
+**/paste-cache/
+**/.git/

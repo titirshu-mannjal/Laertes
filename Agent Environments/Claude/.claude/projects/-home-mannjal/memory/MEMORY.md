@@ -1,0 +1,2 @@
+- [Mannjal film design system](mannjal-film-design-system.md) — Poppins + #FFBA00, motion grammar, and no local source project
+- [ffmpeg overlay pitfalls](ffmpeg-overlay-pitfalls.md) — three silent failures when compositing PNG sequences onto video

@@ -1,0 +1,27 @@
+{
+  "apps": "./.app.json",
+  "author": {
+    "name": "Higgsfield AI, Inc."
+  },
+  "description": "Create images, videos, branded content, and websites with Higgsfield in ChatGPT. Start with an idea, product photo, or reference image, then choose from Viral and Marketing Studio presets, creative recipes, or image and video models. Refine your results through conversation.\n\nWith Higgsfield, you can:\n\n• Browse Viral presets with /effects and Marketing Studio presets with /product, /motion, or /marketing-studio. Explore creative recipes and named workflows such as /hero-shot, /reel-cover, and /genjutsu.\n\n• Generate images and videos from text or reference images. Turn a product photo into image ads in different styles, short video ads with different hooks, or a complete set of promotional content.\n\n• Create UGC product videos, reviews, unboxings, tutorials, fashion try-ons, faceless explainers, and episodes with a consistent AI presenter. Write scripts, generate narration, and add subtitles.\n\n• Use Ad Multiplier to create targeted variations of an existing video, or edit footage with animated text, layouts, transitions, motion graphics, and effects.\n\n• Build and deploy websites, web apps, and browser games. Refine the design and update your hosted project through chat.\n\nConnect your Higgsfield account to get started.",
+  "interface": {
+    "capabilities": [],
+    "category": "Creativity",
+    "defaultPrompt": [
+      "Create 4 image ads for my product in different styles",
+      "Generate 3 short video ads for my brand with different hooks",
+      "Turn my product photo into a set of promotional images and videos"
+    ],
+    "developerName": "Higgsfield AI, Inc.",
+    "displayName": "Higgsfield",
+    "longDescription": "Create images, videos, branded content, and websites with Higgsfield in ChatGPT. Start with an idea, product photo, or reference image, then choose from Viral and Marketing Studio presets, creative recipes, or image and video models. Refine your results through conversation.\n\nWith Higgsfield, you can:\n\n• Browse Viral presets with /effects and Marketing Studio presets with /product, /motion, or /marketing-studio. Explore creative recipes and named workflows such as /hero-shot, /reel-cover, and /genjutsu.\n\n• Generate images and videos from text or reference images. Turn a product photo into image ads in different styles, short video ads with different hooks, or a complete set of promotional content.\n\n• Create UGC product videos, reviews, unboxings, tutorials, fashion try-ons, faceless explainers, and episodes with a consistent AI presenter. Write scripts, generate narration, and add subtitles.\n\n• Use Ad Multiplier to create targeted variations of an existing video, or edit footage with animated text, layouts, transitions, motion graphics, and effects.\n\n• Build and deploy websites, web apps, and browser games. Refine the design and update your hosted project through chat.\n\nConnect your Higgsfield account to get started.",
+    "privacyPolicyURL": "https://higgsfield.ai/privacy-policy",
+    "shortDescription": "Every image and video model",
+    "supportURL": "https://discord.com/invite/higgsfield",
+    "termsOfServiceURL": "https://higgsfield.ai/terms-of-use-agreement",
+    "websiteURL": "https://higgsfield.ai"
+  },
+  "name": "app-6a3293e129088191abf0875820e839da",
+  "skills": "./skills",
+  "version": "2.1.0"
+}

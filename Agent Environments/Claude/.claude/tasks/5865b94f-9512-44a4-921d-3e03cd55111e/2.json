@@ -1,0 +1,9 @@
+{
+  "id": "2",
+  "subject": "Section 3: helpers, form/child factories, UDV enforcement",
+  "description": "Trim gl_helpers_ast to reduced scope. Rewrite gl_form_ast and gl_child_ast so udf_required is always derived from the panel's own defs (never []), booleans handled, and grandchild resources (bank accounts under financial_info) wired with the correct parent id assigns.",
+  "activeForm": "Writing factories and validation",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

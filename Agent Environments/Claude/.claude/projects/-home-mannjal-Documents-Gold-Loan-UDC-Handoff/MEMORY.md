@@ -1,0 +1,4 @@
+- [Dash UDC attested modules](memory/dash-udc-attested-modules.md) — which platform modules/resources are actually verified in refs/, and which two are guesses.
+- [Gold Loan UDC RBAC category arithmetic](memory/gold-loan-udc-rbac-category-arithmetic.md) — a stage holds at most 9 tasks, and `data_capture` belongs to the BC task alone.
+- [Gold Loan UDC scope and style](memory/gold-loan-udc-scope-and-style.md) — 6 stages, 3 roles, through disbursement, terse config not prose.
+- [Dash UDC known platform bugs](memory/dash-udc-known-platform-bugs.md) — dead `udv:`, options `prompt` rendering as an option, `email` capturing the operator.
