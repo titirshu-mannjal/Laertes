@@ -106,3 +106,8 @@ remote API changes by unrelated services or a human outside this workflow.
 [Claude sandbox settings](https://code.claude.com/docs/en/sandboxing) document
 the application-level protections. The outer read-only mount supplies an
 additional independent local filesystem boundary.
+
+Both user-level instruction files, `~/.codex/AGENTS.md` and
+`~/.claude/CLAUDE.md`, point to the shared `AGENT-GUIDANCE.md`. This gives new
+sessions the protected-repository rule and current shared-reference paths even
+when they start outside a program folder.

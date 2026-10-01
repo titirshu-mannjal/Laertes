@@ -48,6 +48,8 @@ def main():
     for filename in ("AGENTS.md", "CLAUDE.md"):
         assert (HOME / "Mannjal-Programs" / filename).resolve() == ROOT / "WORKFLOW.md"
     assert (HOME / ".local/bin/mannjal-work").resolve() == ROOT / "scripts/workspace.py"
+    for path in (HOME / ".codex/AGENTS.md", HOME / ".claude/CLAUDE.md"):
+        assert path.is_symlink() and path.resolve() == ROOT / "AGENT-GUIDANCE.md"
     for script in skill.joinpath("scripts").glob("*.py"):
         compile(script.read_text(), str(script), "exec")
         if script.name != "validator_utils.py":
