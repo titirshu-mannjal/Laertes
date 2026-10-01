@@ -17,8 +17,9 @@ links. Start with `/home/mannjal/Mannjal-Knowledge/INDEX.md` and
 `sources/README.md` there. Use the read-only `sources/odyssey-live` link for
 current source inspection, the refreshed `sources/odyssey` copy for recorded
 schema/mapping and offline work, `sources/system-capabilities` for capability
-originals, and `sources/dash-mcp/README.md` for pulled documentation. Read only
-the references relevant to the task. Check provenance and target runtime;
+originals, and `sources/dash-mcp/README.md` for pulled documentation. Use [SOURCE-MAP.md](../../SOURCE-MAP.md) to select the minimum relevant
+documents and sections. Cite the actual source path and heading/JSON key for
+capability and implementation claims; record target runtime proof separately. Check provenance and target runtime;
 source/docs alone do not prove a live configuration works.
 
 The organization repository `/home/mannjal/odyssey-v2` is protected. Never edit,

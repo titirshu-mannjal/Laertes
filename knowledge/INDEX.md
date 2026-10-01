@@ -6,6 +6,7 @@ review, validation, and testing. Client policy stays in the selected program.
 
 | Need | Read |
 | --- | --- |
+| Task-specific document selection and citations | [SOURCE-MAP.md](SOURCE-MAP.md) |
 | Program method and evidence gates | `skills/mannjal-program-builder/SKILL.md` |
 | Core schema, mapping, live code and backup provenance | `sources/README.md` |
 | Current organization source inspection | `sources/odyssey-live/`, read-only in protected launches |
@@ -14,8 +15,9 @@ review, validation, and testing. Client policy stays in the selected program.
 | Dash runtime documentation | `sources/dash-mcp/README.md` |
 | Cross-model handoff | `WORKFLOW.md` and the selected project's `STATUS.md` |
 
-Read the index and skill first, then the documents and source files relevant to
-the task. The entire folder is available; do not inject the whole codebase or
+Read the index and skill first, then `SOURCE-MAP.md` to select documents and
+specific sections for the task. Cite the exact sources actually read in the
+project workflow/specification and implementation evidence. The entire folder is available; do not inject the whole codebase or
 all references into context at once. Compare evidence against the target Dash
 runtime and client requirements before implementation.
 

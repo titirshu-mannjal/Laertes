@@ -54,3 +54,7 @@ For program/workflow design, read
 Start with each actor's job, reduce navigation and repeated entry, make the next
 action clear, and design missing-data, rejection and recovery paths. Consider
 useful capability combinations, with target proof and measurable user benefit.
+
+Use shared `SOURCE-MAP.md` to select task-specific documents/sections. Cite
+actual source paths and headings or JSON keys in the project specification and
+implementation evidence. Keep source citations separate from runtime test proof.

@@ -6,6 +6,9 @@ retrieval time, exact tool arguments, and each document's SHA-256 hash.
 No application records, logs, client configurations, or production changes
 were requested during this export.
 
+Use [the task-based source/citation map](../../SOURCE-MAP.md) to select the
+smallest relevant documents and sections before opening these exports.
+
 | Topic | Files |
 | --- | --- |
 | Start and tool discovery | `usage.json`, `families.json`, `catalog.json`, `tool-schemas.json` |

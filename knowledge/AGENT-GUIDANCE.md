@@ -6,7 +6,9 @@ For any Mannjal/Dash program request, automatically load
 SBL, UBL and any other product, from ideas and workflow design through
 implementation, review and testing. Read the relevant references identified by
 `sources/README.md`, including stored Dash MCP documentation and capability
-originals. Load relevant files progressively; do not inject the entire folder.
+originals. Use `SOURCE-MAP.md` to select task-specific sources and sections, and cite
+the evidence actually read. Load relevant files progressively; do not inject
+the entire folder.
 
 The organization repository `/home/mannjal/odyssey-v2` is protected. Read it
 through `sources/odyssey-live` when needed, but never modify its files,
