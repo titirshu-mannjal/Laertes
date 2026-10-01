@@ -17,6 +17,9 @@ def digest(path):
 
 
 def main():
+    migration = json.loads((ROOT.parent / "archive/REORGANIZATION.json").read_text())
+    for entry in migration["files"]:
+        assert digest(ROOT.parent / entry["after"]) == entry["sha256"], entry["before"]
     manifest = json.loads((ROOT / "SETUP-MANIFEST.json").read_text())
     skill = ROOT / "skills/mannjal-program-builder"
     for relative, expected in manifest["skill_sha256"].items():
