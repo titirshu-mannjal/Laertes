@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Event Authoring"
+  short_description: "Author product event configuration"
+  default_prompt: "Use $dash-event-authoring to configure this exact Dash event and verify its later execution path."

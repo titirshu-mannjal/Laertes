@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Config Repository"
+  short_description: "Keep Dash configuration repositories clean"
+  default_prompt: "Use $dash-config-repo to make this configuration change with the smallest maintainable repository diff."

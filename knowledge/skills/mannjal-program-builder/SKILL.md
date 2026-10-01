@@ -1,6 +1,6 @@
 ---
 name: mannjal-program-builder
-description: Design, build, review, validate, and test Mannjal Dash lending programs and user-centered automations. Use for program workflows, UDC, RBAC, CAM, BRE, events, queries, dashboards, exports, integrations, MetaFlows, traceability, and Dash testing. Combine platform capabilities creatively while verifying the exact target runtime and preserving lender decision authority.
+description: Design, build, review, validate, and test Mannjal Dash lending programs and user-centered automations. Use automatically for Gold, LAP, SBL, UBL and any other product, including ideas, workflow design and implementation. Use for program workflows, UDC, RBAC, CAM, BRE, events, queries, dashboards, exports, integrations, MetaFlows, traceability, and Dash testing. Combine platform capabilities creatively while verifying the exact target runtime and preserving lender decision authority.
 ---
 
 # Mannjal Program Builder
@@ -13,18 +13,21 @@ skill. Do not modify production configuration without explicit authorization.
 ## Shared knowledge and protected organization repository
 
 Both Claude Code and Codex load this same folder through their personal skill
-links. Use `/home/mannjal/Mannjal-Knowledge/sources/README.md` to locate the
-controlled schema, mapping reference, capability originals, and provenance.
-All required shared references are inside the knowledge folder. These copies
-establish their recorded source/version, not automatic proof of live runtime.
+links. Start with `/home/mannjal/Mannjal-Knowledge/INDEX.md` and
+`sources/README.md` there. Use the read-only `sources/odyssey-live` link for
+current source inspection, the refreshed `sources/odyssey` copy for recorded
+schema/mapping and offline work, `sources/system-capabilities` for capability
+originals, and `sources/dash-mcp/README.md` for pulled documentation. Read only
+the references relevant to the task. Check provenance and target runtime;
+source/docs alone do not prove a live configuration works.
 
 The organization repository `/home/mannjal/odyssey-v2` is protected. Never edit,
 create, delete, rename, change permissions, run modifying Git commands, or
 change remote organization code through tools. Never attempt to bypass its
 protection or request writable access. Work only in the selected program
 folder and shared knowledge. Record missing evidence rather than changing
-organization source. Human-approved source refreshes copy evidence into
-knowledge; they never write back to Odyssey.
+organization source. Protected launches automatically refresh the source backup;
+`mannjal-work refresh` also copies evidence into knowledge; they never write back to Odyssey.
 
 ## Establish scope and inputs
 
@@ -49,6 +52,11 @@ assume a field is custom merely because it is absent from the ACPL UDF map;
 trace inherited Dash layouts separately.
 
 ## Design around the operator's next decision
+
+For design and workflow requests, read
+[dash-capability-design-guide.md](references/dash-capability-design-guide.md).
+Use its MCP-backed capability map and experience patterns to find worthwhile
+combinations, then verify exact target contracts and UI behavior.
 
 Before fixing stages and tasks in the program specification, trace the real
 journey for each actor: what starts their work, which facts they need, what

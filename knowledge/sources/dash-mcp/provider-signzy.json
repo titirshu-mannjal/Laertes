@@ -1,0 +1,285 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "make_request/3"
+      ],
+      "module": "Dash.Integrations.Signzy.Bureau.EquifaxLite.API",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.DocumentQualityAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.CompleteContractApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.DeleteContractApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.DeleteSignerApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.GenerateQueryApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.InitiateContractApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.InitiateQueryApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.PullContractApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Esign.RemindSignerApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.GSTR.GstrFetchDataAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.GSTR.GstrOcrCreateRequestAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2",
+        "call_api/3"
+      ],
+      "module": "Dash.Integrations.Signzy.ITR.ItrOcrFetchReportsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.ITR.ItrOcrPullAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/2",
+        "call_api/3"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.BusinessPanVerificationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.DocClassificationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Extraction.CoiAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Extraction.FssaiAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Extraction.GstRcAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Extraction.UdyamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyb.Udyam.PanToMsmeValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Udyam.PanToUdyamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.KYB.Udyam.PhoneToUdyamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyb.Udyam.UdyamRegistrationDetailsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "generate_otp/1",
+        "generate_otp/2",
+        "submit_otp/1",
+        "submit_otp/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyb.Udyam.UdyamCertificateWithOTPAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.AadharExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.DrivingLicenseExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.ExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.IDClassificationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.PanExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.PanKycIdLinkStatusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.SingleKYCUtilityExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.Kyc.VoterIdExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Signzy.OtherDocs.ChequeExtractionApi",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "signzy",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "signzy"
+  }
+}

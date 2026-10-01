@@ -1,0 +1,19 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Scoreme.BSAWithPayloadAPI",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "scoreme",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "scoreme"
+  }
+}

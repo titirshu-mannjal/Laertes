@@ -1,0 +1,126 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Originator — Pending Tasks",
+    "description": "Operational view of active pending and in-progress work for shared FOS and B SBL. Stage values come from each product's active task records.",
+    "settings": {},
+    "auto_refresh_seconds": 180
+  },
+  "queries": [
+    {
+      "key": "pending_total",
+      "name": "Pending task count",
+      "description": "Active pending and in-progress tasks across non-archived applications.",
+      "statement": "SELECT COUNT(*)::numeric AS task_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) AND t.maker_status::text IN ('pending','in_progress')",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "tasks_by_stage",
+      "name": "Pending tasks by stage",
+      "description": "Top stages by active pending and in-progress task volume.",
+      "statement": "SELECT COALESCE(NULLIF(t.stage_name,''),'Unknown') AS stage, COUNT(*)::numeric AS task_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) AND t.maker_status::text IN ('pending','in_progress') GROUP BY 1 ORDER BY 2 DESC LIMIT 12",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "tasks_by_status",
+      "name": "Pending task status",
+      "description": "Active task status distribution.",
+      "statement": "SELECT COALESCE(NULLIF(t.maker_status::text,''),'Not started') AS maker_status, COUNT(*)::numeric AS task_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) AND t.maker_status::text IN ('pending','in_progress') GROUP BY 1 ORDER BY 2 DESC LIMIT 6",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "tasks_by_branch",
+      "name": "Pending tasks by branch",
+      "description": "Top normalized branches by active task volume.",
+      "statement": "WITH normalized AS (SELECT CASE WHEN LOWER(TRIM(a.branch_name)) IN ('bengaluru','banglore','bangalore','blr') THEN 'Bengaluru' ELSE COALESCE(NULLIF(TRIM(a.branch_name),''),'Not set') END AS branch FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) AND t.maker_status::text IN ('pending','in_progress')) SELECT branch, COUNT(*)::numeric AS task_count FROM normalized GROUP BY 1 ORDER BY 2 DESC LIMIT 12",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "overdue_by_stage",
+      "name": "Overdue pending tasks",
+      "description": "Top stages with active tasks past their deadline.",
+      "statement": "SELECT COALESCE(NULLIF(t.stage_name,''),'Unknown') AS stage, COUNT(*)::numeric AS overdue_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) AND t.maker_status::text IN ('pending','in_progress') AND t.deadline_at < CURRENT_TIMESTAMP GROUP BY 1 ORDER BY 2 DESC LIMIT 12",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "pending_total_kpi",
+      "type": "query",
+      "title": "Active pending tasks",
+      "description": "Pending and in-progress tasks requiring attention.",
+      "query_key": "pending_total",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "kpi", "value_field": "task_count"},
+      "content": {},
+      "position": 0,
+      "layout": {"w": 4, "h": 3}
+    },
+    {
+      "key": "stage_bar",
+      "type": "query",
+      "title": "Pending tasks by stage",
+      "description": "Where operational work is accumulating.",
+      "query_key": "tasks_by_stage",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "horizontal_bar", "x_field": "stage", "y_field": "task_count", "labels": "always"},
+      "content": {},
+      "position": 1,
+      "layout": {"w": 8, "h": 6}
+    },
+    {
+      "key": "status_donut",
+      "type": "query",
+      "title": "Pending task status",
+      "description": "Pending versus in-progress work.",
+      "query_key": "tasks_by_status",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "donut", "x_field": "maker_status", "y_field": "task_count"},
+      "content": {},
+      "position": 2,
+      "layout": {"w": 4, "h": 5}
+    },
+    {
+      "key": "branch_bar",
+      "type": "query",
+      "title": "Pending tasks by branch",
+      "description": "Top normalized branches by active task volume.",
+      "query_key": "tasks_by_branch",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "horizontal_bar", "x_field": "branch", "y_field": "task_count", "labels": "always"},
+      "content": {},
+      "position": 3,
+      "layout": {"w": 8, "h": 6}
+    },
+    {
+      "key": "overdue_bar",
+      "type": "query",
+      "title": "Overdue tasks by stage",
+      "description": "Stages with active work past its deadline.",
+      "query_key": "overdue_by_stage",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "horizontal_bar", "x_field": "stage", "y_field": "overdue_count", "labels": "always"},
+      "content": {},
+      "position": 4,
+      "layout": {"w": 8, "h": 6}
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

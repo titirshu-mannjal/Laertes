@@ -1,0 +1,34 @@
+{
+  "topic": "verification",
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "ingestion_does_not_prove": [
+    "The encoded configuration function returns a valid DAG for every persisted state.",
+    "Dependencies, eligibility functions, step functions, forms, integrations, permissions, and external effects work with real data.",
+    "An application run reaches the intended terminal state."
+  ],
+  "ingestion_proves": [
+    "The source evaluates.",
+    "workflow_config is a two-element executor configuration whose encoded value is a binary.",
+    "orchestrator is present.",
+    "The source attachment and derived values were stored through the Dash.Workflows context."
+  ],
+  "runtime_sequence": [
+    "Read the saved workflow and confirm its attachment metadata and updated_at.",
+    "Start a run against representative non-production application data.",
+    "Inspect the run after each message, form completion, or lifecycle action.",
+    "After reproducing a failure, call get_recent_logs with low_code_only=true and workflow/application identifiers."
+  ],
+  "safety": [
+    "Do not execute external effects merely to validate source shape.",
+    "Do not expose credentials, decrypted application files, or unrelated logs."
+  ]
+}

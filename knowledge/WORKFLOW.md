@@ -1,6 +1,7 @@
 # Shared Mannjal work
 
-Applies to Mannjal program work in this folder. Shared knowledge is at
+Applies to every Mannjal product, including Gold, LAP, SBL, UBL, and other
+programs, from workflow design through implementation and testing. Shared knowledge is at
 `/home/mannjal/Mannjal-Knowledge`; client work stays under
 `/home/mannjal/Mannjal-Programs` and must not be added to the knowledge repository.
 
@@ -9,20 +10,22 @@ At the start of work:
 1. Read this project's `STATUS.md`, requirements, specification/workflow, and
    recorded decisions. Continue from evidence in those files; do not assume a
    previous conversation's contents are available.
-2. Load the latest `mannjal-program-builder` skill from the shared folder and
+2. Read the shared `INDEX.md`. Load the latest `mannjal-program-builder` skill from the shared folder and
    only the references needed for the current task. Use the same skill for
    design, implementation, review, and validation.
 3. Record the knowledge Git commit and any relevant uncommitted changes in
    `STATUS.md`. If knowledge changed since the preceding phase, assess its
    effect on completed work and rerun affected checks before proceeding.
-4. Read `sources/README.md` in shared knowledge. Use its controlled schema,
+4. Read `sources/README.md` in shared knowledge. Use its read-only live source or refreshed backup, schema,
    mapping reference, capability documents, and provenance. Confirm required
    Dash tool access and applicability to the target runtime.
 5. The organization repository `/home/mannjal/odyssey-v2` is protected.
    Never modify its files, permissions, Git state, or remote source through
    any tool. Never bypass protection or request write access. All required
-   shared evidence is copied into knowledge; record missing evidence as a
-   blocker. Run model sessions through `mannjal-work` for OS write protection.
+   shared evidence is indexed inside knowledge. The live symlink is read-only
+   during protected launches; refreshed source copies supply offline backup.
+   Run `mannjal-work refresh` before using source evidence if launching
+   directly; never pull Odyssey yourself. Record missing evidence as a blocker. Run model sessions through `mannjal-work` for OS write protection.
 
 During work:
 
@@ -45,3 +48,9 @@ During work:
 
 The user may choose either model for any phase. These files are the handoff,
 not a requirement to copy conversation histories between models.
+
+For program/workflow design, read
+`skills/mannjal-program-builder/references/dash-capability-design-guide.md`.
+Start with each actor's job, reduce navigation and repeated entry, make the next
+action clear, and design missing-data, rejection and recovery paths. Consider
+useful capability combinations, with target proof and measurable user benefit.

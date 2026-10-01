@@ -1,0 +1,46 @@
+{
+  "boundary": "Dash.Automation.Workflows.Executors.DAG executes steps. The related LiveComponents display and control runs; they do not execute the DAG themselves.",
+  "topic": "components",
+  "authorization": "A host that exposes WorkflowComponent controls must pass its actual authorization function; the component default allows actions.",
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "dag_executor_component": {
+    "module": "DashWeb.WorkflowsLive.DagExecutorComponent",
+    "required_assigns": [
+      "id",
+      "workflow_run_id",
+      "orchestrator",
+      "application"
+    ],
+    "use_when": "A concrete workflow_run_id already exists and the page must display its DAG state or waiting form."
+  },
+  "form_save_relay": {
+    "event": "{form_module, {:saved, item, {:executor_form_save, executor_save_info}}}",
+    "consequence": "Without this host LiveView relay, the record saves but the waiting workflow step does not resume.",
+    "host_action": "send_update(executor_save_info.module, Map.merge(executor_save_info, %{saved_item: item}))"
+  },
+  "workflow_component": {
+    "module": "DashWeb.WorkflowsLive.WorkflowComponent",
+    "identity": [
+      "workflow_stub",
+      "application_id",
+      "run_stub"
+    ],
+    "use_when": "The page must resolve or create a logical run and expose Start, Pause, Resume, or Cancel.",
+    "important_assigns": [
+      "inputs",
+      "current_user",
+      "authorize",
+      "embed_ui?",
+      "presentation"
+    ]
+  }
+}

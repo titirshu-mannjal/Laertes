@@ -1,0 +1,2691 @@
+{
+  "benchmark_version": "1.0.0",
+  "schema_version": "1.0.0",
+  "purpose": "Gold expectations for regression-testing the unified CAM extraction schema against the three benchmark CAMs.",
+  "comparison_rules": {
+    "amount_tolerance": 1,
+    "percentage_tolerance_points": 0.05,
+    "date_format": "YYYY-MM-DD",
+    "string_comparison": "trimmed, case-sensitive for normalized values; case-insensitive for borrower_source_name matching",
+    "array_record_matching": "Match borrower records by borrower_reference.source_name after honorific/whitespace normalization; do not rely only on array index.",
+    "null_policy": "null and zero are never equivalent",
+    "critical_failure_examples": [
+      "wrong borrower attribution",
+      "forced enum mapping",
+      "reversed insurance premiums",
+      "mixed loan stages",
+      "non-applicable branch populated",
+      "middle name dropped"
+    ]
+  },
+  "cases": {
+    "girish": {
+      "source_document": "15-CAM REPORT.pdf",
+      "application_number": "SH/L/778",
+      "case_characteristics": [
+        "Salaried documented income",
+        "Three borrowers",
+        "Two employed formal borrowers",
+        "One non-working borrower",
+        "OCR-corrupted CIR row"
+      ],
+      "assertions": [
+        {
+          "scope": "root",
+          "path": "document_metadata.application_number",
+          "expected": "SH/L/778",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "document_metadata.report_date",
+          "expected": "2025-07-17",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "application.login_date",
+          "expected": "2025-06-16",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "application.sanction_date",
+          "expected": "2025-07-17",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.raw",
+          "expected": "Salaried Documented Income",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.normalized",
+          "expected": "SALARIED_DOCUMENTED",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.raw",
+          "expected": "Housing Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.normalized",
+          "expected": "Home",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.loan_purpose.raw",
+          "expected": "New Unit-Regular",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.requested_loan_amount",
+          "expected": 1800000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "household.number_of_members",
+          "expected": 4,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "residence.accommodation_type.normalized",
+          "expected": "Rented",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "residence.rent_per_month",
+          "expected": 6500,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "property.property_type.normalized",
+          "expected": "Residential",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.carpet_area_sq_ft",
+          "expected": 635,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.agreement_value",
+          "expected": 1800000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.market_value",
+          "expected": 3123360,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.stamp_duty_and_registration",
+          "expected": 175000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.property_ownership.normalized",
+          "expected": "Individual",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.declared_total_monthly_income",
+          "expected": 91000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.assessed_total_net_monthly_income",
+          "expected": 88002,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.considered_monthly_obligations",
+          "expected": 1681,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_amount",
+          "expected": 1550000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.general_insurance_amount",
+          "expected": 8744,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.life_insurance_amount",
+          "expected": 28832,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.total_insurance_amount",
+          "expected": 37576,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.loan_including_insurance_excluding_pending_fee",
+          "expected": 1587576,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.pending_processing_fee",
+          "expected": 30977,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_plus_pending_processing_fee",
+          "expected": 1580977,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.final_loan_amount",
+          "expected": 1618553,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.interest_rate_percent",
+          "expected": 14,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.tenure_months",
+          "expected": 240,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.emi",
+          "expected": 20127,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.total_application_fees",
+          "expected": 37467,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.initial_application_fees",
+          "expected": 6490,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.balance_fees",
+          "expected": 30977,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.approved_loan_amount_excluding_pending_fee",
+          "expected": 1587576,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.emi_excluding_pending_fee",
+          "expected": 19742,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_foir_percent",
+          "expected": 24.78,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_iir_percent",
+          "expected": 22.87,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_ltv_percent",
+          "expected": 51.82,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_lcr_percent",
+          "expected": 89.92,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.lcr_deviation_percent",
+          "expected": 4.92,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "identity.first_name",
+          "expected": "GIRISH",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "identity.middle_name",
+          "expected": "PRAKASH",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "identity.last_name",
+          "expected": "SONAWANE",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "identity.age_years",
+          "expected": 34,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "education.raw",
+          "expected": "Graduate",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "education.normalized",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "education.normalization_status",
+          "expected": "UNMAPPED_ENUM",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "marital_status.normalized",
+          "expected": "Unmarried",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "profile_segment.normalized",
+          "expected": "Employed Formal",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "employment_info.employer_name",
+          "expected": "Doms Industries Limited",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "employment_info.joining_date",
+          "expected": "2024-11-26",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "employment_info.designation",
+          "expected": "Manager",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "employment_info.current_experience_years",
+          "expected": 1,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "employment_info.total_experience_years",
+          "expected": 10,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "salary_info.declared_monthly_income",
+          "expected": 55000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "salary_info.assessed_monthly_income",
+          "expected": 52236,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 11
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "business_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "pension_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 675,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].loan_type.normalized",
+          "expected": "Unsecured",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].loan_subtype.normalized",
+          "expected": "Personal Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].loan_amount",
+          "expected": 227500,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].outstanding_amount",
+          "expected": 94927,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].monthly_obligation",
+          "expected": 1681,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. GIRISH PRAKASH SONAWANE",
+          "path": "existing_loans[0].obligated_for_foir",
+          "expected": true,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "identity.first_name",
+          "expected": "DIPAK",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "identity.middle_name",
+          "expected": "PRAKASH",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "identity.last_name",
+          "expected": "SONAWANE",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "identity.age_years",
+          "expected": 32,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "education.raw",
+          "expected": "Graduate",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "education.normalized",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "profile_segment.normalized",
+          "expected": "Employed Formal",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "employment_info.employer_name",
+          "expected": "Sun Led Products LLP",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "employment_info.joining_date",
+          "expected": "2025-05-24",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "employment_info.designation",
+          "expected": "Sr. Engineer",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "employment_info.total_experience_years",
+          "expected": 8,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "salary_info.declared_monthly_income",
+          "expected": 36000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "salary_info.assessed_monthly_income",
+          "expected": 35766,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 11
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. DIPAK PRAKASH SONAWANE",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 790,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "identity.first_name",
+          "expected": "INDIRA",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "identity.middle_name",
+          "expected": "PRAKASH",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "identity.last_name",
+          "expected": "PATIL",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "identity.age_years",
+          "expected": 54,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "profile_segment.normalized",
+          "expected": "Not Working",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "employment_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "salary_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "business_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. INDIRA PRAKASH PATIL",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 166,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        }
+      ],
+      "expected_branch_states": [
+        {
+          "borrower": "MR. GIRISH PRAKASH SONAWANE",
+          "employment_info": "POPULATED",
+          "salary_info": "POPULATED",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "NULL"
+        },
+        {
+          "borrower": "MR. DIPAK PRAKASH SONAWANE",
+          "employment_info": "POPULATED",
+          "salary_info": "POPULATED",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "NULL"
+        },
+        {
+          "borrower": "MRS. INDIRA PRAKASH PATIL",
+          "employment_info": "NULL",
+          "salary_info": "NULL",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "NULL"
+        }
+      ],
+      "known_source_conflicts": [
+        {
+          "field": "Girish existing-loan product/amount/outstanding",
+          "preferred": {
+            "loan_product": "Personal Loan",
+            "loan_amount": 227500,
+            "outstanding_amount": 94927
+          },
+          "alternate": {
+            "loan_product": "Prepayment",
+            "sanction_amount": 327500,
+            "outstanding_amount": 9427
+          },
+          "reason": "CIR narrative is explicit and the OCR table is visibly malformed."
+        }
+      ],
+      "must_not_happen": [
+        "All borrowers classified Self Employed",
+        "PRAKASH dropped from any borrower name",
+        "Graduate mapped to 12th",
+        "All three bureau scores nested under Girish",
+        "Prepayment used as loan_subtype",
+        "Property and life premiums reversed",
+        "Household information duplicated under every borrower",
+        "Deviation level inferred as Credit Manager"
+      ],
+      "formula_checks": [
+        {
+          "name": "loan including insurance",
+          "expression": "1550000 + 8744 + 28832",
+          "expected": 1587576,
+          "tolerance": 1
+        },
+        {
+          "name": "base plus pending fee",
+          "expression": "1550000 + 30977",
+          "expected": 1580977,
+          "tolerance": 1
+        },
+        {
+          "name": "final loan",
+          "expression": "1550000 + 30977 + 8744 + 28832",
+          "expected": 1618553,
+          "tolerance": 1
+        },
+        {
+          "name": "IIR",
+          "expression": "20127 / 88002 * 100",
+          "expected": 22.87,
+          "tolerance": 0.05
+        },
+        {
+          "name": "FOIR",
+          "expression": "(20127 + 1681) / 88002 * 100",
+          "expected": 24.78,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LTV",
+          "expression": "1618553 / 3123360 * 100",
+          "expected": 51.82,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LCR",
+          "expression": "1618553 / 1800000 * 100",
+          "expected": 89.92,
+          "tolerance": 0.05
+        }
+      ],
+      "expected_conflicts": [
+        {
+          "field_path": "borrowers[0].existing_loans[0].outstanding_amount",
+          "entity_type": "EXISTING_LOAN",
+          "borrower_name_raw": "MR. GIRISH PRAKASH SONAWANE",
+          "candidate_values": [
+            94927,
+            9427
+          ],
+          "expected_resolution_status": "SYSTEM_SUGGESTED",
+          "expected_suggested_value": 94927
+        }
+      ]
+    },
+    "sachin": {
+      "source_document": "15-CAM REPORT_Sachin.pdf",
+      "application_number": "SH/L/805",
+      "case_characteristics": [
+        "Self-employed assessed income",
+        "Two borrowers",
+        "One self-employed borrower",
+        "One non-working spouse",
+        "Placeholder employment date"
+      ],
+      "assertions": [
+        {
+          "scope": "root",
+          "path": "document_metadata.application_number",
+          "expected": "SH/L/805",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "document_metadata.report_date",
+          "expected": "2025-08-23",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "application.login_date",
+          "expected": "2025-07-25",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "application.sanction_date",
+          "expected": "2025-08-23",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.raw",
+          "expected": "Self Employed Assess Income",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.normalized",
+          "expected": "SELF_EMPLOYED_ASSESSED",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.raw",
+          "expected": "Housing Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.normalized",
+          "expected": "Home",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.loan_purpose.raw",
+          "expected": "New Unit-Regular",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.requested_loan_amount",
+          "expected": 2100000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "household.number_of_members",
+          "expected": 4,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "residence.accommodation_type.normalized",
+          "expected": "Owned",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "residence.residence_market_value",
+          "expected": 2000000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "property.property_type.normalized",
+          "expected": "Residential",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.builder_name",
+          "expected": "MHADA",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.carpet_area_sq_ft",
+          "expected": 437,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.agreement_value",
+          "expected": 2282769,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.market_value",
+          "expected": 2452320,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.stamp_duty_and_registration",
+          "expected": 150000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.property_ownership.normalized",
+          "expected": "Joint",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.declared_total_monthly_income",
+          "expected": 150000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.assessed_total_gross_monthly_income",
+          "expected": 122667,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.assessed_total_net_monthly_income",
+          "expected": 122667,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "note": "Eligibility sheet uses 122667 as APPR. Net Income for final ratios; borrower business branch separately records assessed_net_monthly_income 117367 after the 5300 expense."
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.considered_monthly_obligations",
+          "expected": 13812,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_amount",
+          "expected": 1900000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.general_insurance_amount",
+          "expected": 35465,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.life_insurance_amount",
+          "expected": 71221,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.total_insurance_amount",
+          "expected": 106686,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.loan_including_insurance_excluding_pending_fee",
+          "expected": 2006686,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.pending_processing_fee",
+          "expected": 40868,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_plus_pending_processing_fee",
+          "expected": 1940868,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.final_loan_amount",
+          "expected": 2047554,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.interest_rate_percent",
+          "expected": 14,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.tenure_months",
+          "expected": 240,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.emi",
+          "expected": 25462,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.total_application_fees",
+          "expected": 47358,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.initial_application_fees",
+          "expected": 6490,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.balance_fees",
+          "expected": 40868,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.approved_loan_amount_excluding_pending_fee",
+          "expected": 2006686,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.emi_excluding_pending_fee",
+          "expected": 24729,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_foir_percent",
+          "expected": 32.02,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_iir_percent",
+          "expected": 20.76,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_ltv_percent",
+          "expected": 83.49,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_lcr_percent",
+          "expected": 89.7,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.lcr_deviation_percent",
+          "expected": 4.7,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "identity.first_name",
+          "expected": "SACHIN",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "identity.middle_name",
+          "expected": "JOTIRAM",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "identity.last_name",
+          "expected": "YADAV",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "identity.age_years",
+          "expected": 43,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "education.raw",
+          "expected": "HSC",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "education.normalized",
+          "expected": "12th",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "marital_status.normalized",
+          "expected": "Married",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "profile_segment.normalized",
+          "expected": "Self Employed",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_info.business_name",
+          "expected": "Jwellery Design",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1,
+          "note": "Preserve source spelling; a later normalization may standardize Jewellery Design."
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_info.business_start_date",
+          "expected": "2007-01-01",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_info.years_in_business",
+          "expected": 15,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_info.constitution.normalized",
+          "expected": "Proprietorship",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_income_info.declared_monthly_income",
+          "expected": 150000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_income_info.assessed_gross_monthly_income",
+          "expected": 122667,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 13
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_income_info.business_expenses",
+          "expected": 5300,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "business_income_info.assessed_net_monthly_income",
+          "expected": 117367,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "employment_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "salary_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "pension_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 767,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].loan_type.normalized",
+          "expected": "Secured",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].loan_subtype.normalized",
+          "expected": "Housing Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].sanction_amount",
+          "expected": 1400000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].outstanding_amount",
+          "expected": 1077107,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].monthly_obligation",
+          "expected": 13812,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. SACHIN JOTIRAM YADAV",
+          "path": "existing_loans[0].obligated_for_foir",
+          "expected": true,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "identity.first_name",
+          "expected": "DIPALI",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "identity.middle_name",
+          "expected": "SACHIN",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "identity.last_name",
+          "expected": "YADAV",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "identity.age_years",
+          "expected": 38,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "education.raw",
+          "expected": "SSC",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "education.normalized",
+          "expected": "10th",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "profile_segment.normalized",
+          "expected": "Not Working",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "employment_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "salary_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "business_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. DIPALI SACHIN YADAV",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 788,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        }
+      ],
+      "expected_branch_states": [
+        {
+          "borrower": "MR. SACHIN JOTIRAM YADAV",
+          "employment_info": "NULL",
+          "salary_info": "NULL",
+          "business_info": "POPULATED",
+          "business_income_info": "POPULATED",
+          "pension_info": "NULL"
+        },
+        {
+          "borrower": "MRS. DIPALI SACHIN YADAV",
+          "employment_info": "NULL",
+          "salary_info": "NULL",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "NULL"
+        }
+      ],
+      "known_source_conflicts": [
+        {
+          "field": "Sachin existing-loan EMI",
+          "preferred": 13812,
+          "alternate": 13424,
+          "reason": "CIR narrative contains 13424 while the CIR table and fixed-obligation table show 13812; final considered obligation is 13812."
+        },
+        {
+          "field": "Declared versus assessed business income",
+          "preferred_interpretation": {
+            "declared": 150000,
+            "assessed_gross": 122667,
+            "assessed_net": 117367
+          },
+          "reason": "These are distinct business stages, not duplicate conflicting values."
+        },
+        {
+          "field": "Business assessed net versus eligibility net income",
+          "candidates": [
+            117367,
+            122667
+          ],
+          "preferred_interpretation": {
+            "borrower_business_income_info.assessed_net_monthly_income": 117367,
+            "case_income_summary.assessed_total_net_monthly_income": 122667
+          },
+          "reason": "Income-analysis/eligibility sections use different stages. Preserve both in their defined fields rather than overwriting one with the other."
+        }
+      ],
+      "must_not_happen": [
+        "Sachin classified salaried",
+        "Dipali assigned business income",
+        "Dipali placeholder date 1970-01-01 treated as genuine joining date",
+        "Declared 150000 overwritten by assessed 122667",
+        "Business expenses returned as zero",
+        "Housing loan classified unsecured",
+        "All bureau records nested under Sachin"
+      ],
+      "formula_checks": [
+        {
+          "name": "assessed net business income",
+          "expression": "122667 - 5300",
+          "expected": 117367,
+          "tolerance": 1
+        },
+        {
+          "name": "loan including insurance",
+          "expression": "1900000 + 35465 + 71221",
+          "expected": 2006686,
+          "tolerance": 1
+        },
+        {
+          "name": "base plus pending fee",
+          "expression": "1900000 + 40868",
+          "expected": 1940868,
+          "tolerance": 1
+        },
+        {
+          "name": "final loan",
+          "expression": "1900000 + 40868 + 35465 + 71221",
+          "expected": 2047554,
+          "tolerance": 1
+        },
+        {
+          "name": "IIR",
+          "expression": "25462 / 122667 * 100",
+          "expected": 20.76,
+          "tolerance": 0.05
+        },
+        {
+          "name": "FOIR",
+          "expression": "(25462 + 13812) / 122667 * 100",
+          "expected": 32.02,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LTV",
+          "expression": "2047554 / 2452320 * 100",
+          "expected": 83.49,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LCR",
+          "expression": "2047554 / 2282769 * 100",
+          "expected": 89.7,
+          "tolerance": 0.05
+        }
+      ],
+      "expected_conflicts": [
+        {
+          "field_path": "borrowers[0].existing_loans[0].monthly_obligation",
+          "entity_type": "EXISTING_LOAN",
+          "borrower_name_raw": "MR. SACHIN JOTIRAM YADAV",
+          "candidate_values": [
+            13812,
+            13424
+          ],
+          "expected_resolution_status": "SYSTEM_SUGGESTED",
+          "expected_suggested_value": 13812
+        }
+      ]
+    },
+    "vinod": {
+      "source_document": "15-CAM REPORT_Vinod.pdf",
+      "application_number": "SH/L/768",
+      "case_characteristics": [
+        "Mixed pension and cash-salary income",
+        "Two borrowers",
+        "Pensioner primary borrower",
+        "Informally employed co-borrower",
+        "Existing housing loan to close before disbursement",
+        "Age and IIR deviations"
+      ],
+      "assertions": [
+        {
+          "scope": "root",
+          "path": "document_metadata.application_number",
+          "expected": "SH/L/768",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "document_metadata.report_date",
+          "expected": "2025-06-20",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "application.login_date",
+          "expected": "2025-06-07",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1,
+          "note": "The CAM header is OCR-labelled Date of birth but the eligibility sheet confirms Application Date 07/06/2025."
+        },
+        {
+          "scope": "root",
+          "path": "application.sanction_date",
+          "expected": "2025-06-20",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.raw",
+          "expected": "Pension Income and Cash Salary Income",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_scheme.normalized",
+          "expected": "MIXED_INCOME",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.raw",
+          "expected": "Housing Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.product.normalized",
+          "expected": "Home",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.loan_purpose.raw",
+          "expected": "New Unit-Regular",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "loan_requirement.requested_loan_amount",
+          "expected": 2000000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "household.number_of_members",
+          "expected": 2,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "residence.accommodation_type.normalized",
+          "expected": "Rented",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "residence.rent_per_month",
+          "expected": 11200,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "property.property_type.normalized",
+          "expected": "Residential",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.builder_name",
+          "expected": "SHREE GIRIDHAR ENTERPRISES",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.carpet_area_sq_ft",
+          "expected": 405,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.rera_number",
+          "expected": "P99000032953",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.agreement_value",
+          "expected": 3000000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.market_value",
+          "expected": 2806650,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.stamp_duty_and_registration",
+          "expected": 240000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "property.property_ownership.normalized",
+          "expected": "Joint",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "own_contribution.total_amount",
+          "expected": 550000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "own_contribution.arranged_from.personal_savings",
+          "expected": 550000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.declared_total_monthly_income",
+          "expected": 42000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.assessed_total_gross_monthly_income",
+          "expected": 41220,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.assessed_total_net_monthly_income",
+          "expected": 41220,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "case_income_summary.considered_monthly_obligations",
+          "expected": 0,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_amount",
+          "expected": 1650000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.general_insurance_amount",
+          "expected": 7519,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.life_insurance_amount",
+          "expected": 48607,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.total_insurance_amount",
+          "expected": 56126,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.loan_including_insurance_excluding_pending_fee",
+          "expected": 1706126,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.pending_processing_fee",
+          "expected": 33775,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.base_loan_plus_pending_processing_fee",
+          "expected": 1683775,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.final_loan_amount",
+          "expected": 1739901,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.interest_rate_percent",
+          "expected": 14,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.tenure_months",
+          "expected": 180,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "recommendation.emi",
+          "expected": 23171,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 3
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.total_application_fees",
+          "expected": 40265,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.initial_application_fees",
+          "expected": 6490,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "application_fees.balance_fees",
+          "expected": 33775,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.approved_loan_amount_excluding_pending_fee",
+          "expected": 1706126,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.emi_excluding_pending_fee",
+          "expected": 22721,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.eligible_foir_percent",
+          "expected": 55,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.foir_deviation_percent",
+          "expected": 2,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.corrected_foir_percent",
+          "expected": 57,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_foir_percent",
+          "expected": 56.21,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_iir_percent",
+          "expected": 56.21,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_ltv_percent",
+          "expected": 61.99,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "root",
+          "path": "eligibility.final_lcr_percent",
+          "expected": 58,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 6,
+          "tolerance": 0.05
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "identity.first_name",
+          "expected": "VINOD",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "identity.middle_name",
+          "expected": "DAYABHAI",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "identity.last_name",
+          "expected": "KHUMAN",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "identity.age_years",
+          "expected": 58,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "identity.dob",
+          "expected": "1966-08-10",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 5
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "education.raw",
+          "expected": "SSC",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "education.normalized",
+          "expected": "10th",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "profile_segment.raw",
+          "expected": "Retired",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "profile_segment.normalized",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "profile_segment.normalization_status",
+          "expected": "UNMAPPED_ENUM",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1,
+          "note": "Pensioner/Retired has no exact current Dash profile_segment option."
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "employment_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "salary_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "pension_info.former_employer",
+          "expected": "Bmc",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "pension_info.retirement_date",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "pension_info.declared_monthly_pension",
+          "expected": 27000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "pension_info.assessed_monthly_pension",
+          "expected": 26220,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 17
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MR. VINOD DAYABHAI KHUMAN",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 657,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "identity.first_name",
+          "expected": "MANISHA",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "identity.middle_name",
+          "expected": "VINOD",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "identity.last_name",
+          "expected": "KHUMAN",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "identity.age_years",
+          "expected": 44,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "identity.dob",
+          "expected": "1980-10-06",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 5
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "education.raw",
+          "expected": "SSC",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "education.normalized",
+          "expected": "10th",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "profile_segment.normalized",
+          "expected": "Employed Informal",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "employment_info.employer_name",
+          "expected": "Anupama Awasthi",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "employment_info.joining_date",
+          "expected": "2022-04-01",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "employment_info.designation",
+          "expected": "Housemaid",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1,
+          "note": "Normalize OCR Housemaidq to Housemaid."
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "salary_info.income_mode.normalized",
+          "expected": "Cash Salary",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "salary_info.declared_monthly_income",
+          "expected": 15000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "salary_info.assessed_monthly_income",
+          "expected": 15000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 17
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "business_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "pension_info",
+          "expected": null,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 1
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "bureau_reports[0].credit_score",
+          "expected": 746,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].loan_type.normalized",
+          "expected": "Secured",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].loan_subtype.normalized",
+          "expected": "Housing Loan",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].sanction_amount",
+          "expected": 2175000,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].outstanding_amount",
+          "expected": 2038356,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].monthly_obligation",
+          "expected": 19275,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].obligated_for_foir",
+          "expected": false,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].considered_monthly_obligation",
+          "expected": 0,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].closure_required_before_disbursement",
+          "expected": true,
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].closure_or_prepayment_status_raw",
+          "expected": "Loan to be closed before disbursement",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        },
+        {
+          "scope": "borrower",
+          "borrower_source_name": "MRS. MANISHA VINOD KHUMAN",
+          "path": "existing_loans[0].repayment_track",
+          "expected": "Loan to be closed before disbursement",
+          "criticality": "CRITICAL",
+          "match": "EXACT",
+          "source_page": 2
+        }
+      ],
+      "expected_branch_states": [
+        {
+          "borrower": "MR. VINOD DAYABHAI KHUMAN",
+          "employment_info": "NULL",
+          "salary_info": "NULL",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "POPULATED"
+        },
+        {
+          "borrower": "MRS. MANISHA VINOD KHUMAN",
+          "employment_info": "POPULATED",
+          "salary_info": "POPULATED",
+          "business_info": "NULL",
+          "business_income_info": "NULL",
+          "pension_info": "NULL"
+        }
+      ],
+      "known_source_conflicts": [
+        {
+          "field": "Application date header",
+          "preferred": "2025-06-07",
+          "alternate_label": "Date of birth",
+          "reason": "Eligibility sheet identifies 07/06/2025 as Application Date; the CAM header label is OCR/structurally wrong."
+        },
+        {
+          "field": "Manisha experience",
+          "candidates": [
+            "Current Experience 14 Years",
+            "Total Experience 4 Years",
+            "Working here from April 2022"
+          ],
+          "reason": "The CAM contains inconsistent experience values; do not silently select 14 years as current tenure."
+        },
+        {
+          "field": "Applicant age deviation",
+          "candidates": [
+            "3 years",
+            "13 years"
+          ],
+          "preferred": "3 years",
+          "reason": "Main deviation and remarks state 3 years; eligibility row displays 13 years and conflicts."
+        }
+      ],
+      "must_not_happen": [
+        "Vinod pension populated as salary or business income",
+        "Manisha cash salary populated as business income",
+        "Vinod forced to Self Employed",
+        "Pensioner forced to Not Working without an explicit product decision",
+        "Manisha housing loan obligation included in FOIR despite No/closure condition",
+        "General and life insurance premiums reversed",
+        "Existing housing loan nested under Vinod instead of Manisha"
+      ],
+      "formula_checks": [
+        {
+          "name": "assessed income total",
+          "expression": "26220 + 15000",
+          "expected": 41220,
+          "tolerance": 1
+        },
+        {
+          "name": "loan including insurance",
+          "expression": "1650000 + 7519 + 48607",
+          "expected": 1706126,
+          "tolerance": 1
+        },
+        {
+          "name": "base plus pending fee",
+          "expression": "1650000 + 33775",
+          "expected": 1683775,
+          "tolerance": 1
+        },
+        {
+          "name": "final loan",
+          "expression": "1650000 + 33775 + 7519 + 48607",
+          "expected": 1739901,
+          "tolerance": 1
+        },
+        {
+          "name": "IIR",
+          "expression": "23171 / 41220 * 100",
+          "expected": 56.21,
+          "tolerance": 0.05
+        },
+        {
+          "name": "FOIR",
+          "expression": "(23171 + 0) / 41220 * 100",
+          "expected": 56.21,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LTV",
+          "expression": "1739901 / 2806650 * 100",
+          "expected": 61.99,
+          "tolerance": 0.05
+        },
+        {
+          "name": "LCR",
+          "expression": "1739901 / 3000000 * 100",
+          "expected": 58.0,
+          "tolerance": 0.05
+        }
+      ],
+      "expected_conflicts": [
+        {
+          "field_path": "borrowers[1].employment_info.current_experience_years",
+          "entity_type": "BORROWER",
+          "borrower_name_raw": "MRS. MANISHA VINOD KHUMAN",
+          "candidate_values_raw": [
+            "14 Years",
+            "4 Years",
+            "Working here from April 2022"
+          ],
+          "expected_resolution_status": "UNRESOLVED"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "runtime": "Template selector functions execute with application and current_user bindings.",
+  "files": "One or more files. Encode binary XLSX bytes as base64 and set content_type to application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.",
+  "summary": "Product document-export templates replace the product's complete template attachment set.",
+  "example": {
+    "filename": "offer.xlsx",
+    "source": "BASE64_ENCODED_XLSX",
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "ownership": "product"
+}

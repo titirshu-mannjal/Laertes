@@ -1,0 +1,180 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "download_file",
+      "signature": "download_file/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "initial_decentro_transaction_id",
+            "file_urn",
+            "reference_id",
+            "consent",
+            "consent_purpose"
+          ],
+          "optional": [],
+          "note": "The response may contain a base64 file; handle it as sensitive document content."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "download_file",
+      "signature": "download_file/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "initial_decentro_transaction_id",
+            "file_urn",
+            "reference_id",
+            "consent",
+            "consent_purpose"
+          ],
+          "optional": [],
+          "note": "The response may contain a base64 file; handle it as sensitive document content."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "initiate_session",
+      "signature": "initiate_session/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "reference_id",
+            "consent",
+            "consent_purpose",
+            "redirect_url"
+          ],
+          "optional": [
+            "redirect_to_signup",
+            "abstract_access_token"
+          ]
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "initiate_session",
+      "signature": "initiate_session/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "reference_id",
+            "consent",
+            "consent_purpose",
+            "redirect_url"
+          ],
+          "optional": [
+            "redirect_to_signup",
+            "abstract_access_token"
+          ]
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "issued_files",
+      "signature": "issued_files/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "initial_decentro_transaction_id",
+            "reference_id",
+            "consent",
+            "consent_purpose"
+          ],
+          "optional": []
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "issued_files",
+      "signature": "issued_files/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "initial_decentro_transaction_id",
+            "reference_id",
+            "consent",
+            "consent_purpose"
+          ],
+          "optional": []
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Decentro.KYC.DigiLockerAPI",
+  "topic": "api",
+  "provider": "decentro",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

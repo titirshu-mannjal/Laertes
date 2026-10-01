@@ -1,0 +1,14 @@
+{
+  "runtime": "Each attachment evaluates with input = %{}.",
+  "files": "One or more UTF-8 Elixir files.",
+  "fields": {
+    "name": "Operator-facing job name.",
+    "cron": "Crontab-compatible cron expression interpreted in UTC."
+  },
+  "summary": "An environment cron record runs attached Elixir source on a UTC schedule.",
+  "example": {
+    "source": "input = Map.put(input, :started_at, DateTime.utc_now())",
+    "cron": "0 6 * * *"
+  },
+  "ownership": "environment"
+}

@@ -1,0 +1,520 @@
+{
+  "enum_contract_version": "1.0.0",
+  "schema_version": "1.0.0",
+  "policy": {
+    "normalized_value_rule": "normalized must equal one exact allowed value for the field or null",
+    "unsupported_value_rule": "preserve raw; normalized=null; normalization_status=UNMAPPED_ENUM",
+    "not_applicable_rule": "raw may be null; normalized=null; normalization_status=NOT_APPLICABLE",
+    "source": "Exact Dash option strings were taken from the supplied Mannjal master_schema.json where available. Extraction-only enums are explicitly separated."
+  },
+  "normalization_status": [
+    "MAPPED",
+    "EXACT",
+    "UNMAPPED_ENUM",
+    "NOT_APPLICABLE",
+    "NOT_FOUND",
+    "AMBIGUOUS",
+    "PLACEHOLDER_VALUE",
+    "SOURCE_CONFLICT"
+  ],
+  "dash_enums": {
+    "loan_requirement.product.normalized": [
+      "Home",
+      "LAP",
+      "BL",
+      "PL"
+    ],
+    "loan_requirement.end_use.normalized": [
+      "Construction of Residential Property",
+      "Construction of Commercial Property",
+      "Renovation / Extension of Residence",
+      "Renovation / Extension of Commercial Property",
+      "Working Capital",
+      "Machinery Purchase",
+      "Capex",
+      "Cattle Purchase",
+      "Agri / Allied Agri Inputs",
+      "Other Revenue Generation Activities",
+      "Consolidation of Loans",
+      "Children Education",
+      "Marriage",
+      "Healthcare",
+      "Other Personal Purpose"
+    ],
+    "residence.accommodation_type.normalized": [
+      "Rented",
+      "Leased",
+      "Owned",
+      "Shared Accomodation"
+    ],
+    "borrowers[].identity.gender.normalized": [
+      "Male",
+      "Female",
+      "Transgender",
+      "Others"
+    ],
+    "borrowers[].identity.nationality.normalized": [
+      "Indian",
+      "Others"
+    ],
+    "borrowers[].applicant_type.normalized": [
+      "Self",
+      "Applicant",
+      "Co-Applicant",
+      "Guarantor",
+      "Minor Applicant"
+    ],
+    "borrowers[].relationship_with_primary_applicant.normalized": [
+      "Self",
+      "Son",
+      "Spouse",
+      "Wife",
+      "Mother",
+      "Father",
+      "Brother",
+      "Sister",
+      "Uncle",
+      "Aunt",
+      "GrandFather",
+      "GrandMother",
+      "Niece"
+    ],
+    "borrowers[].profile_segment.normalized": [
+      "Employed Formal",
+      "Employed Informal",
+      "Self Employed",
+      "Not Working"
+    ],
+    "borrowers[].education.normalized": [
+      "Commerce",
+      "Science",
+      "Arts",
+      "MBA",
+      "MCA",
+      "Illiterate",
+      "5th",
+      "8th",
+      "10th",
+      "12th",
+      "BCom",
+      "BSc",
+      "BA",
+      "BBA",
+      "BCA",
+      "BTech",
+      "MTech",
+      "CA",
+      "ICWA",
+      "MA",
+      "MSc",
+      "LLB",
+      "MCom"
+    ],
+    "borrowers[].marital_status.normalized": [
+      "Unmarried",
+      "Married",
+      "Widowed",
+      "Divorced"
+    ],
+    "borrowers[].employment_info.employment_type.normalized": [
+      "Permanent",
+      "Temporary",
+      "Contract",
+      "Self Employed",
+      "Retired",
+      "Student",
+      "Housewife",
+      "Unemployed",
+      "Others"
+    ],
+    "borrowers[].salary_info.income_mode.normalized": [
+      "Bank Salary",
+      "Cash Salary",
+      "Job/Work",
+      "Daily Wages"
+    ],
+    "borrowers[].business_info.constitution.normalized": [
+      "Proprietorship",
+      "Limited",
+      "Partnership",
+      "Government",
+      "Private Limited",
+      "Limited Liability Partnership",
+      "Hindu Undivided Family",
+      "Trust & Society"
+    ],
+    "borrowers[].business_info.subprofile.normalized": [
+      "Audited Financials",
+      "Unaudited Financials With ITR",
+      "Only ITR",
+      "Purchase Bills",
+      "Kaccha Sales Bills",
+      "Agriculture Land",
+      "Rent Agreement",
+      "Work Contracts",
+      "Vehicle RC Copies",
+      "Other Documented Income",
+      "Assessed Income"
+    ],
+    "borrowers[].business_info.office_type.normalized": [
+      "Office Setup",
+      "Shop in Commercial Complex",
+      "Independent Shop",
+      "Residence-cum-Office/Shop",
+      "Residence Backyard",
+      "Warehouse",
+      "Factory",
+      "Road Side Temporary Structure",
+      "Tin/Wood Structure",
+      "Farmhouse",
+      "Agriculture Land",
+      "Open Land",
+      "No Setup"
+    ],
+    "borrowers[].business_income_info.income_assessment_method.normalized": [
+      "Audited Financials",
+      "Unaudited Financials With ITR",
+      "Only ITR",
+      "Purchase Bills",
+      "Kaccha Sales Bills",
+      "Agriculture Land",
+      "Rent Agreement",
+      "Work Contracts",
+      "Vehicle RC Copies",
+      "Other Documented Income",
+      "Assessed Income"
+    ],
+    "borrowers[].bank_accounts[].account_type.normalized": [
+      "Savings",
+      "Current",
+      "CC/OD"
+    ],
+    "borrowers[].bureau_reports[].credit_bureau": [
+      "CIBIL",
+      "CRIF Highmark",
+      "Experian",
+      "Equifax",
+      "CIBIL Commercial (CMR)",
+      "CIBIL Microfinance",
+      "CIBIL Credit & Fram",
+      "CRIF Business Credit",
+      "Equifax Commercial",
+      "Equifax Household Combined Credit",
+      "Equifax Graduation Score",
+      "Experian Commercial",
+      "Experian Microfinance",
+      "Hunter"
+    ],
+    "borrowers[].existing_loans[].loan_type.normalized": [
+      "Secured",
+      "Unsecured"
+    ],
+    "borrowers[].existing_loans[].loan_subtype.normalized": [
+      "Housing Loan",
+      "Loan Against Property",
+      "Loan Against Securities",
+      "Gold",
+      "Car",
+      "Commercial Vehicle",
+      "Two Wheeler",
+      "Over Draft",
+      "Cash Credit",
+      "Secured Term",
+      "Farm Equipment",
+      "Tractor",
+      "Construction Equipment",
+      "Agriculture",
+      "Other Secured",
+      "Personal Loan",
+      "Business Loan",
+      "Credit Card",
+      "Consumer",
+      "Unsecured Over Draft",
+      "Kissan Credit Card",
+      "Other Unsecured"
+    ],
+    "borrowers[].existing_loans[].loan_status.normalized": [
+      "Active",
+      "Suite Filed",
+      "Settled",
+      "Foreclosed",
+      "Closed",
+      "Restructured",
+      "Restructured due to COVID-19"
+    ],
+    "borrowers[].existing_loans[].asset_classification.normalized": [
+      "?"
+    ],
+    "borrowers[].existing_loans[].ownership_type.normalized": [
+      "Individual",
+      "Joint",
+      "Guarantor"
+    ],
+    "borrowers[].kyc_records[].document_type.normalized": [
+      "PAN",
+      "Aadhar",
+      "Passport",
+      "Driving License",
+      "Voter ID",
+      "Ration Card",
+      "Electricity Bill",
+      "Telephone Bill",
+      "Water Bill",
+      "Broadband Bill",
+      "Gas Bill",
+      "Bank Passbook",
+      "Photo",
+      "Form60",
+      "Dual Name Affidavit",
+      "Dual DOB Affidavit",
+      "Dual Address Affidavit",
+      "Dual Signature Affidavit",
+      "Other Affidavit",
+      "Form 60"
+    ],
+    "property.property_type.normalized": [
+      "Residential",
+      "Commercial",
+      "Mixed Use"
+    ],
+    "property.property_ownership.normalized": [
+      "Individual",
+      "Joint",
+      "Guarantor"
+    ],
+    "property.end_use.normalized": [
+      "Construction of Residential Property",
+      "Construction of Commercial Property",
+      "Renovation / Extension of Residence",
+      "Renovation / Extension of Commercial Property",
+      "Working Capital",
+      "Machinery Purchase",
+      "Capex",
+      "Cattle Purchase",
+      "Agri / Allied Agri Inputs",
+      "Other Revenue Generation Activities",
+      "Consolidation of Loans",
+      "Children Education",
+      "Marriage",
+      "Healthcare",
+      "Other Personal Purpose"
+    ],
+    "insurance[].type_of_insurance.normalized": [
+      "Life",
+      "Term",
+      "Health",
+      "Property",
+      "Car",
+      "Others"
+    ],
+    "verifications[].type_of_verification.normalized": [
+      "Virtual PD",
+      "Physical PD",
+      "Physical FI",
+      "Telephonic Verification",
+      "Reference Verification"
+    ],
+    "verifications[].place_of_verification": [
+      "Residence",
+      "Office",
+      "Factory",
+      "Property",
+      "RentalPremises",
+      "PermanentAddress"
+    ],
+    "verifications[].relationship_with_borrower": [
+      "Friend",
+      "Relative",
+      "Neighbour",
+      "Supplier",
+      "Customer",
+      "Collegue",
+      "Employer",
+      "Tenant"
+    ],
+    "verifications[].verification_status": [
+      "Positive",
+      "Negative",
+      "Refer",
+      "Pending"
+    ],
+    "approvals[].approval_type": [
+      "RECOMMENDED_BY",
+      "REPORT_PREPARED_BY",
+      "APPROVED_BY",
+      "OTHER"
+    ],
+    "source_evidence[].association_type": [
+      "SAME_KEY_VALUE_PAIR",
+      "SAME_TABLE_ROW",
+      "SAME_TABLE_COLUMN",
+      "EXPLICIT_NARRATIVE",
+      "CROSS_PAGE_CONTINUATION",
+      "REPEATED_CONFIRMATION",
+      "MULTIPLE_SOURCE_INFERENCE",
+      "SECTION_LEVEL_INFERENCE",
+      "UNKNOWN"
+    ],
+    "source_evidence[].explicit_or_inferred": [
+      "EXPLICIT",
+      "INFERRED"
+    ],
+    "extraction_issues[].issue_type": [
+      "MISSING",
+      "UNMAPPED_ENUM",
+      "AMBIGUOUS_BORROWER",
+      "STRUCTURAL_REVIEW",
+      "PLACEHOLDER_VALUE",
+      "FORMULA_MISMATCH",
+      "INVALID_FORMAT",
+      "WRONG_PROFILE_BRANCH_RISK",
+      "OTHER"
+    ],
+    "source_evidence[].entity_type": [
+      "CASE",
+      "APPLICATION",
+      "BORROWER",
+      "BANK_ACCOUNT",
+      "BUREAU_REPORT",
+      "EXISTING_LOAN",
+      "PROPERTY",
+      "INSURANCE",
+      "VERIFICATION",
+      "APPROVAL",
+      "OTHER"
+    ],
+    "conflicts[].resolution_status": [
+      "UNRESOLVED",
+      "SYSTEM_SUGGESTED",
+      "CHECKER_RESOLVED"
+    ]
+  },
+  "raw_or_extraction_only_enums": {
+    "case_income_scheme.normalized": [
+      "SALARIED_DOCUMENTED",
+      "SELF_EMPLOYED_ASSESSED",
+      "SELF_EMPLOYED_DOCUMENTED",
+      "PENSION_INCOME",
+      "CASH_SALARY_INCOME",
+      "MIXED_INCOME",
+      "RENTAL_INCOME",
+      "AGRICULTURE_INCOME",
+      "OTHER_INCOME"
+    ]
+  },
+  "raw_only_or_not_safely_configured": {
+    "loan_requirement.loan_purpose.normalized": {
+      "allowed_values": [],
+      "rule": "Preserve source value in raw and return normalized null until a product-specific Dash mapping is configured."
+    },
+    "borrowers[].profile_segment for Pensioner": {
+      "allowed_values": [
+        "Employed Formal",
+        "Employed Informal",
+        "Self Employed",
+        "Not Working"
+      ],
+      "rule": "Pensioner is not a current Dash option. Preserve raw Pensioner/Retired and return normalized null unless a product decision explicitly maps it."
+    },
+    "borrowers[].education for Graduate": {
+      "allowed_values": [
+        "Commerce",
+        "Science",
+        "Arts",
+        "MBA",
+        "MCA",
+        "Illiterate",
+        "5th",
+        "8th",
+        "10th",
+        "12th",
+        "BCom",
+        "BSc",
+        "BA",
+        "BBA",
+        "BCA",
+        "BTech",
+        "MTech",
+        "CA",
+        "ICWA",
+        "MA",
+        "MSc",
+        "LLB",
+        "MCom"
+      ],
+      "rule": "Graduate has no generic Dash option. Do not map it to 12th or another degree."
+    },
+    "borrowers[].existing_loans[].asset_classification.normalized": {
+      "allowed_values": [
+        "?"
+      ],
+      "rule": "The current supplied master schema exposes only '?'. Treat ordinary source classifications as raw/unmapped until the Dash option list is corrected."
+    }
+  },
+  "approved_source_mappings": {
+    "Housing Loan": {
+      "field": "loan_requirement.product.normalized",
+      "normalized": "Home"
+    },
+    "Loan Against Property": {
+      "field": "loan_requirement.product.normalized",
+      "normalized": "LAP"
+    },
+    "Business Loan": {
+      "field": "loan_requirement.product.normalized",
+      "normalized": "BL"
+    },
+    "Personal Loan": {
+      "field": "loan_requirement.product.normalized",
+      "normalized": "PL"
+    },
+    "Single": {
+      "field": "borrowers[].marital_status.normalized",
+      "normalized": "Unmarried"
+    },
+    "HSC": {
+      "field": "borrowers[].education.normalized",
+      "normalized": "12th"
+    },
+    "SSC": {
+      "field": "borrowers[].education.normalized",
+      "normalized": "10th"
+    },
+    "Salaried": {
+      "field": "borrowers[].profile_segment.normalized",
+      "normalized": "Employed Formal"
+    },
+    "Cash Salary": {
+      "field": "borrowers[].profile_segment.normalized",
+      "normalized": "Employed Informal"
+    },
+    "Housewife": {
+      "field": "borrowers[].profile_segment.normalized",
+      "normalized": "Not Working"
+    },
+    "Housing": {
+      "field": "borrowers[].existing_loans[].loan_subtype.normalized",
+      "normalized": "Housing Loan"
+    },
+    "Personal Loan product": {
+      "loan_type": "Unsecured",
+      "loan_subtype": "Personal Loan"
+    },
+    "Lombard INS": {
+      "field": "insurance[].type_of_insurance.normalized",
+      "normalized": "Property"
+    },
+    "Prudential INS": {
+      "field": "insurance[].type_of_insurance.normalized",
+      "normalized": "Life"
+    },
+    "JOINT": {
+      "field": "property.property_ownership.normalized",
+      "normalized": "Joint"
+    },
+    "INDIVIDUAL": {
+      "field": "property.property_ownership.normalized",
+      "normalized": "Individual"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "providers": [
+    {
+      "provider": "allcloud",
+      "module_count": 1
+    },
+    {
+      "provider": "decentro",
+      "module_count": 34
+    },
+    {
+      "provider": "digitap",
+      "module_count": 67
+    },
+    {
+      "provider": "equifax",
+      "module_count": 2
+    },
+    {
+      "provider": "protean",
+      "module_count": 1
+    },
+    {
+      "provider": "samfin",
+      "module_count": 1
+    },
+    {
+      "provider": "scoreme",
+      "module_count": 1
+    },
+    {
+      "provider": "signzy",
+      "module_count": 34
+    },
+    {
+      "provider": "transunion",
+      "module_count": 1
+    }
+  ],
+  "topic": "overview",
+  "purpose": "Find an existing Dash integration API and its inputs and returned values before authoring an action or workflow.",
+  "file_handling": {
+    "topic": "file_handling"
+  },
+  "next_call": {
+    "topic": "provider",
+    "provider": "one of the listed providers"
+  }
+}

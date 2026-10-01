@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Workflow Authoring"
+  short_description: "Author dependency-ordered Dash workflows"
+  default_prompt: "Use $dash-workflow-authoring to configure this workflow with the smallest readable DAG."

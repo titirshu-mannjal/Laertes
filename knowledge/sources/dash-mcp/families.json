@@ -1,0 +1,26 @@
+{
+  "families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "summaries": {
+    "action": "Run stage or task calculations, checks, summaries, extraction requests, and stage movement.",
+    "cron": "Run attached Elixir source on a UTC cron schedule.",
+    "dashboard": "Define a portable JSON dashboard with queries, cards, filters, and visualizations.",
+    "event": "React to an exact product event name and update application-related state or tasks.",
+    "export_template": "Store product document-export template files.",
+    "fos": "Deliver one environment FOS configuration file.",
+    "meta_flow": "Define environment-scoped inputs, workflow execution, run roles, and HTTP handlers.",
+    "role": "Define the complete product permission map for a role.",
+    "udc": "Define product fields, sections, layouts, and ordered application stages with tasks.",
+    "workflow": "Define a product-scoped executable workflow, commonly a dependency-ordered DAG."
+  }
+}

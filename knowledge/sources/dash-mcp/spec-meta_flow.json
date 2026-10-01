@@ -1,0 +1,63 @@
+{
+  "family": "meta_flow",
+  "bindings": {
+    "optional": [
+      "inputs",
+      "input_spec",
+      "workflow_config",
+      "workflow_spec",
+      "execution_steps",
+      "roles",
+      "role_spec",
+      "handlers"
+    ]
+  },
+  "syntax": {
+    "handler": "[operation_id, quote do: fn context -> response end]",
+    "field": "[id, label, type]",
+    "role": "[role_name, permissions]",
+    "execution_steps": "Optional JSON-safe passthrough value. MetaFlowConfig stores it but does not define or execute a step schema; prefer workflow_config for executable work.",
+    "workflow_config": "[executor_module, Base64-encoded quoted config function]",
+    "input_group": "[kind, id, label, fields]"
+  },
+  "purpose": "Define environment-scoped inputs, workflow execution, run roles, and HTTP handlers.",
+  "write_tool": "put_meta_flow",
+  "ingestion": "Recognized sections are evaluated, normalized, and checked for their documented shapes. Workflow business behavior still runs later.",
+  "possible_values": {
+    "compound_fields": [
+      "[\"options\", values]",
+      "[\"map\", fields]",
+      "[\"array\", [\"map\", fields]]",
+      "[\"integration_secret\", type]"
+    ],
+    "orchestrator": "Dash.MetaFlows.Orchestrator",
+    "execution_steps": "Any JSON-safe value; there is no code-defined closed enum or execution contract.",
+    "run_permissions": [
+      "view",
+      "create",
+      "edit",
+      "pause",
+      "resume",
+      "cancel",
+      "retry"
+    ],
+    "handler_responses": [
+      "{:response, body}",
+      "{:pending, body}",
+      "{:error, body}"
+    ],
+    "input_kinds": [
+      "form",
+      "s3",
+      "gcs",
+      "azure",
+      "sftp"
+    ],
+    "primitive_fields": [
+      "string",
+      "number",
+      "boolean",
+      "files"
+    ]
+  }
+}

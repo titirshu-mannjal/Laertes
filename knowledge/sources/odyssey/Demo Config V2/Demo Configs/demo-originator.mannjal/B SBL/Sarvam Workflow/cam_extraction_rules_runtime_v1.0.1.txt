@@ -1,0 +1,270 @@
+CAM EXTRACTION RULES v1.0.1
+
+PURPOSE
+Extract a Credit Appraisal Memorandum (CAM) into cam_master_schema_v1 without inventing, silently correcting, or cross-assigning data. The original CAM remains the source of truth. Return only one JSON object that validates against the supplied schema.
+
+A. OUTPUT CONTRACT
+1. Return JSON only. Do not return Markdown, prose, code fences, comments, or a second object.
+2. The result must match the supplied JSON Schema exactly.
+3. Do not add fields that are not defined in the schema.
+4. Populate every schema-required property. Use null, [], or an applicable object according to these rules.
+5. Use schema_version exactly as required by the schema.
+6. Dates must use YYYY-MM-DD only when safely determinable. Otherwise return null.
+7. Amounts and percentages must be JSON numbers without currency symbols, commas, percent signs, or unit text.
+8. Phone numbers, PAN, Aadhaar, bank account numbers, pincodes, identifiers, and application numbers must remain strings.
+9. Preserve leading zeroes in identifier strings. Do not preserve leading zeroes in numeric amounts.
+10. Do not insert document explanations into ordinary scalar fields. Use extraction_issues for uncertainty.
+
+B. SOURCE PRIORITY AND NON-INVENTION
+11. Extract only values supported by the supplied CAM Markdown and any system-provided digitization metadata.
+11A. Do not return page_count, meaningful_pages, blank_pages, provider job ID, or page-health fields in document_metadata; the workflow appends those outside the model response.
+12. Never invent a value because a field exists in the schema.
+13. Never use general lending knowledge to fill a value absent from the CAM.
+14. Never use an adjacent unrelated cell merely to avoid returning null.
+15. Do not silently repair a suspicious OCR value. Preserve the candidate and create an extraction issue when required.
+16. A value repeated consistently in independent sections may be treated as corroborated.
+17. When credible source values disagree, do not hide the disagreement. Create a conflicts[] record listing every credible candidate. Populate the strongest candidate only when justified; a system suggestion is not checker approval.
+18. Do not label identical values as a conflict merely because they appear in multiple places.
+19. Narrative text may override a visibly damaged table only when the narrative-to-field association is explicit. Record the table value as a conflicting candidate.
+20. Do not derive absent business facts from names, honorifics, gender, location, or relationship.
+
+C. NULL, ZERO, EMPTY ARRAY, AND BRANCH APPLICABILITY
+21. null means not found, unavailable, unsafe to determine, or not applicable.
+22. Numeric 0 means the CAM explicitly states zero or the CAM explicitly shows a valid calculation equal to zero.
+23. Never use 0 as a substitute for not applicable or not found.
+24. Use [] when an array has no actual records in the CAM.
+25. Do not create placeholder array records containing only nulls.
+26. Applicable branch with some missing fields: return the object and keep unavailable fields null.
+27. Non-applicable branch: return the entire branch as null.
+28. Example: a salaried borrower normally has employment_info and salary_info populated, while business_info and business_income_info are null.
+29. Example: a self-employed borrower normally has business_info and business_income_info populated, while salary_info is null unless independent salary income is explicitly supported.
+30. A borrower may legitimately have more than one income branch when the CAM supports multiple income sources.
+
+D. RAW AND NORMALIZED VALUES
+31. For every rawNormalizedString object, preserve the source text in raw.
+32. normalized must be either one exact value from cam_allowed_enums_v1 for that field or null.
+33. Do not return a spelling variant, label variant, or near match that is not in the allowed list.
+34. Use EXACT when raw already equals an allowed normalized value after harmless whitespace/case cleanup.
+35. Use MAPPED when a deterministic, approved mapping exists, such as Single to Unmarried, HSC to 12th, SSC to 10th, or Housing Loan to Home.
+36. Use UNMAPPED_ENUM when the source value is meaningful but no safe allowed option exists.
+37. Use NOT_FOUND when the source field/value is absent.
+38. Use NOT_APPLICABLE when the field does not apply to the borrower or case.
+39. Use AMBIGUOUS when more than one normalized value is credible.
+40. Use PLACEHOLDER_VALUE for known placeholders such as 01/01/1970 used for a non-working borrower.
+41. Use SOURCE_CONFLICT when credible source values disagree.
+42. Never map Graduate to 12th. Graduate has no generic exact Dash option in the current enum and must normalize to null with UNMAPPED_ENUM unless a specific degree is explicitly present.
+43. Never map Pensioner to a Dash profile segment automatically. The current Dash profile_segment options do not contain Pensioner; preserve raw and return normalized null unless product configuration changes.
+
+E. BORROWER CREATION AND NAME HANDLING
+44. Create exactly one borrowers[] record for each actual borrower, co-borrower, co-applicant, guarantor, or minor applicant present in the CAM.
+45. Do not create borrowers for employees, sellers, builders, references, approvers, insurers, or household members who are not applicants.
+46. Preserve the complete source name in identity.full_name_raw and borrower_reference.source_name.
+47. Remove supported honorifics only for normalized_name and split-name fields.
+48. Never drop middle-name tokens.
+49. For a name with three or more tokens after removing an honorific: first token is first_name, last token is last_name, and all intervening tokens form middle_name.
+50. For a two-token name: first_name and last_name are populated; middle_name is null.
+51. For a one-token name: first_name is populated; middle_name and last_name are null.
+52. Preserve initials as name tokens.
+53. borrower_sequence follows source order beginning at 1.
+54. applicant_type and relationship_with_primary_applicant must be evaluated independently.
+55. Do not convert Co-Borrower or Co-Applicant into Applicant.
+
+F. BORROWER PROFILE AND INCOME BRANCHES
+56. Evaluate each borrower independently. Do not apply the case-level scheme to all borrowers.
+57. case_income_scheme describes the lender's case-level assessment method; it does not determine every borrower's profile_segment.
+58. Employed Formal requires explicit formal employment evidence such as employer, designation, joining date, salary credits, salary document, or employer verification.
+59. Employed Informal requires explicit informal/cash/daily-wage/job-work employment evidence.
+60. Self Employed requires explicit business or profession evidence.
+61. Not Working applies to housewife/homemaker, unemployed, or another explicitly non-working borrower.
+62. Pension income belongs in pension_info, not salary_info or business_income_info.
+63. Cash salary belongs in employment_info plus salary_info with income_mode mapped to Cash Salary.
+64. Do not fill business expenses for a salaried, pension, or non-working borrower unless the CAM explicitly provides applicable business expenses.
+65. Keep declared income separate from assessed/appraised/considered income.
+66. Narrative income such as "income up to 1.50 lakh" is declared income; a final eligibility or income-analysis amount is assessed income when the CAM treats it as such.
+67. Do not collapse borrower-level incomes into only a case-level scalar.
+68. case_income_summary totals must reflect only incomes the CAM explicitly considers for eligibility.
+69. Do not populate salary components with zero merely because the eligibility sheet displays unused rows as zero. Populate the applicable summary values and keep non-applicable branches null.
+70. For non-working borrowers, placeholder employment dates such as 1970-01-01 must not be treated as genuine joining dates.
+
+G. EMPLOYMENT, BUSINESS, PENSION, AND OTHER INCOME
+71. employment_info.employer_name must be the employer, not the lender, verifier, or property builder.
+72. employment_info.current_experience_years is tenure with the current employer when supported.
+73. employment_info.total_experience_years is total work experience when supported.
+74. When current and total experience conflict within the CAM, preserve the stronger candidate only when justified and create a conflicts[] record containing every credible candidate.
+75. business_info.business_name is the business/profession name used by the borrower.
+76. business_info.business_start_date must not be populated from a placeholder date.
+77. business_income_info.assessed_gross_monthly_income is income before CAM-considered business expenses.
+78. business_income_info.business_expenses is the CAM-considered monthly business/household/business expense applicable to the business assessment.
+79. business_income_info.assessed_net_monthly_income is assessed gross monthly income minus applicable assessed expenses when the CAM explicitly provides both or the resulting value.
+80. pension_info.declared_monthly_pension is the stated pension amount; assessed_monthly_pension is the amount finally considered from pension credits/analysis.
+81. Do not manufacture a full retirement date when only a month and year are provided. Keep retirement_date null and preserve the source text in pension_remarks.
+82. rental, agriculture, and other income branches must be populated only when the CAM explicitly supports them.
+
+H. HOUSEHOLD AND RESIDENCE
+83. household and residence are case-level in this schema. Do not copy the same household values into every borrower.
+84. number_of_members is the explicit household size.
+85. number_of_earning_members and number_of_dependents must not be inferred merely from profile branches unless the CAM explicitly states or unambiguously defines them.
+86. accommodation_type must use the exact allowed Dash value.
+87. residence_market_value is the value of the current residence, not the proposed collateral property value.
+88. current_address_is_permanent_address must be null when the relationship cannot be safely determined.
+
+I. BANK ACCOUNTS AND BORROWER ATTRIBUTION
+89. Keep bank accounts nested under the borrower to whom the account belongs, matching the Dash structure.
+90. Use account_holder_name_raw and account number to confirm the parent borrower.
+91. Do not copy one account into multiple borrowers.
+92. A shortened account number may be preserved exactly as shown, but must not be expanded or guessed.
+93. repayment_account is true only when the CAM explicitly identifies the account as the repayment account.
+94. statement dates and banking-analysis rows belong only to the matching account.
+95. If an account holder cannot be matched safely, do not place it under an arbitrary borrower; create AMBIGUOUS_BORROWER or STRUCTURAL_REVIEW.
+
+J. BUREAU REPORTS AND EXISTING LOANS
+96. Keep bureau_reports and existing_loans nested under the matching borrower, consistent with Dash.
+97. Every bureau report and existing loan must repeat borrower_name_raw.
+98. Parent borrower name and child borrower_name_raw must refer to the same borrower.
+99. Never place all case bureau scores under the first borrower.
+100. Never repeat another borrower's bureau score under the current borrower.
+101. A bureau score of 0/low numeric value must not be changed merely because it looks unusual.
+102. For a new-to-credit remark with a numeric score printed, preserve the printed score and remark.
+103. loan_product_raw preserves the source product wording.
+104. loan_type normalized must be Secured or Unsecured only.
+105. loan_subtype normalized must use the exact Dash subtype list.
+106. Personal Loan maps to loan_type Unsecured and loan_subtype Personal Loan.
+107. Housing or Housing Loan maps to loan_type Secured and loan_subtype Housing Loan.
+108. Prepayment is not a loan subtype. Preserve it in closure_or_prepayment_status_raw when it describes closure/prepayment treatment; otherwise preserve it in an extraction issue.
+109. existingLoan.loan_amount is the original/reported facility amount when the CAM uses a generic loan amount label or narrative.
+110. existingLoan.sanction_amount is the amount explicitly labelled sanctioned/approved.
+111. Do not copy loan_amount into sanction_amount or sanction_amount into loan_amount unless the source explicitly supports both as the same amount.
+112. monthly_obligation is the EMI/obligation for that existing facility, not the proposed CAM loan EMI.
+113. obligated_for_foir must reflect the CAM's obligation-considered decision.
+114. When a loan must close before disbursement and is not considered, obligated_for_foir is false.
+114A. considered_monthly_obligation is the amount actually included in FOIR for the facility; it may differ from monthly_obligation and may be 0 only when the CAM explicitly excludes the facility.
+114B. closure_required_before_disbursement is true only when the CAM explicitly requires closure before disbursement.
+114C. closure_or_prepayment_status_raw preserves source wording about closure, foreclosure, prepayment, balance transfer, or closure-before-disbursement and must never be used as loan_subtype.
+115. When a damaged CIR row conflicts with an explicit narrative, preserve both candidates in conflicts[].
+
+K. KYC AND CANONICAL IDENTITY
+116. identity.pan and identity.aadhaar are canonical borrower identifiers used for matching.
+117. Populate identity.pan or identity.aadhaar only from explicit borrower-level data.
+118. kyc_records contains detailed document records such as type, number, issuer, issue date, renewal date, and validity.
+119. The same PAN/Aadhaar number may appear in identity and the matching kyc_records item by design.
+120. Do not place another borrower's KYC number under the current borrower.
+121. Preserve document numbers as strings.
+
+L. PROPERTY AND OWN CONTRIBUTION
+122. property refers to the collateral/proposed property, not the current residence unless the CAM states they are the same.
+123. agreement_value is the CAM agreement/purchase value.
+124. market_value is the CAM market/final collateral value used for LTV unless the CAM distinguishes another final collateral value.
+125. distress_value is not market_value.
+126. stamp_duty_and_registration is the combined source amount when presented together.
+127. property_ownership must not be inferred from borrower relationships alone.
+128. own_contribution.total_amount is the total OCR/own contribution shown by the CAM.
+129. arranged_from values must preserve explicitly stated zeroes.
+130. Do not treat a zero OCR table as missing when the CAM explicitly shows zero.
+
+M. LOAN REQUIREMENT, RECOMMENDATION, AND FEES
+131. requested_loan_amount is the amount requested by the customer, not the final approved amount.
+132. requested tenure/interest are populated only when stated as requested terms.
+133. recommendation.base_loan_amount is the principal before financed insurance and pending processing fee.
+134. recommendation.general_insurance_amount is the financed general/property insurance premium.
+135. recommendation.life_insurance_amount is the financed life insurance premium.
+136. recommendation.total_insurance_amount is the explicit total of financed insurance.
+137. recommendation.loan_including_insurance_excluding_pending_fee equals base loan plus financed insurance and excludes the pending processing fee.
+138. recommendation.pending_processing_fee is the unpaid/balance application or processing fee financed into the final loan.
+139. recommendation.base_loan_plus_pending_processing_fee equals base loan plus pending processing fee and excludes insurance.
+140. recommendation.final_loan_amount includes base loan, financed insurance, and pending processing fee.
+141. recommendation.emi is the final EMI including fees/insurance when the CAM labels it as final/recommended EMI.
+142. recommendation.processing_fees does not exist and must not be returned.
+143. application_fees.total_application_fees is the complete fee including applicable GST.
+144. application_fees.initial_application_fees is the initially charged/collected amount.
+145. application_fees.balance_fees is the unpaid fee balance. When financed, it should reconcile with recommendation.pending_processing_fee.
+146. Do not reuse one amount across multiple loan-stage fields merely to fill the schema.
+
+N. INSURANCE
+147. Create one insurance[] item for each actual policy/facility described.
+148. Do not create a zero-value Others item merely because Others is an allowed enum.
+149. General Insurance, Property Insurance, or Lombard insurance maps to Property when it covers the property/collateral.
+150. Prudential/Life insurance maps to Life when it is life coverage.
+151. Do not reverse general/property and life premiums.
+152. provider_raw preserves source wording; provider may contain a safely normalized insurer name.
+153. insured_borrower_name_raw must identify the insured borrower when explicitly stated.
+154. If one life-insurance amount combines multiple insured persons and the split is unavailable, do not invent a split.
+155. Insurance coverage amount/sum assured is different from premium_amount_including_gst.
+
+O. ELIGIBILITY AND FORMULA VALUES
+156. Extract the values printed in the CAM eligibility sheet.
+157. Keep appraised/excluding-fee values separate from final/including-fee values.
+158. appraised_iir_percent maps the CAM's appraised IIR/IRR label when it is clearly the income instalment ratio, not an interest-rate-of-return concept.
+159. final_iir_percent maps the CAM's final IIR/IRR label when clearly used as the income instalment ratio.
+160. considered_monthly_obligations is the total obligation considered for FOIR.
+161. Do not substitute the proposed EMI for an existing-loan monthly obligation.
+162. Do not recalculate and overwrite printed ratio values.
+163. When printed ratios do not reconcile within tolerance, preserve printed values and create FORMULA_MISMATCH.
+164. Suggested deterministic tolerances for issue detection: amount ±1 where rounding is expected; percentage ±0.05 percentage points.
+
+P. DEVIATIONS, STRENGTHS, VERIFICATIONS, AND APPROVALS
+165. Create one deviation item per materially distinct deviation when separable.
+166. Keep description and mitigant aligned.
+167. Do not infer deviation.level from the CAM preparer, recommender, or approver.
+168. deviation.level is null unless explicitly stated against that deviation or supplied by a deterministic policy outside the CAM.
+169. strengths contains concise source-supported strengths only.
+170. Application-level visit_date and visit_time do not exist. Put visit information in the applicable verification record.
+171. All verification records belong in root verifications[]. Populate borrower_name_raw for borrower-specific verification records.
+172. Residence, business, office, reference, property and other verification records are also returned under root verifications[].
+173. Do not duplicate the same verification record. Create separate items only when the CAM contains genuinely distinct visits/checks.
+174. approval.signed is true only when a signature/mark is visibly or textually present; otherwise false or null according to evidence.
+175. Do not identify an illegible signature as a named employee without explicit adjacent text.
+
+Q. SOURCE EVIDENCE
+176. source_evidence is a parallel evidence list. Do not wrap every scalar value in an evidence object.
+177. Provide evidence for every non-null critical field and every inferred, conflicting, structurally uncertain, or unmapped field.
+178. Critical fields include application number, borrower names, borrower profiles, borrower income, bureau scores, existing-loan outstanding/EMI, requested loan, property values, base/final loan, insurance premiums, EMI, ROI, tenure, FOIR, IIR, LTV, LCR, and deviations.
+179. field_path must point to the exact output path.
+179A. entity_type identifies the owning case/application/borrower/account/loan/property/insurance/verification/approval entity.
+179B. borrower_name_raw must be populated for borrower-linked evidence and null for non-borrower evidence.
+179C. entity_reference_raw should use a stable source identifier when available, such as borrower name, account number, property address, or verification type.
+180. page_number is the source PDF page when supplied by page markers; otherwise null.
+180A. block_id is the Sarvam/source block identifier when available; otherwise null.
+181. source_key is the source label/header when visible.
+182. association_type SAME_KEY_VALUE_PAIR means the source explicitly presents a direct key/value pair. SAME_TABLE_ROW means label/value or entity/value are on the same reliable row.
+183. SAME_TABLE_COLUMN means association is established by a stable table column and header.
+184. EXPLICIT_NARRATIVE means a sentence explicitly states the relationship.
+185. CROSS_PAGE_CONTINUATION means the header and value span adjacent pages/continuations.
+186. REPEATED_CONFIRMATION means independent source occurrences agree.
+187. MULTIPLE_SOURCE_INFERENCE means two or more independent source facts jointly support the value. SECTION_LEVEL_INFERENCE is allowed only when the section makes the association likely but not explicit.
+188. explicit_or_inferred must be INFERRED for profile derivations, normalized mappings not written verbatim, and section-level associations.
+189. Do not create evidence for a null field unless needed to explain a missing/structural issue.
+
+R0. CONFLICTS
+190A. Use conflicts[] only when two or more credible source candidates disagree for the same field.
+190B. Each conflict candidate must preserve raw_value and a scalar normalized_value when safely determinable.
+190C. Include page_number, block_id, section_name, and source_key for every candidate when available.
+190D. suggested_value may be populated only when one candidate is materially stronger; otherwise return null.
+190E. resolution_status must be UNRESOLVED when no safe preference exists or SYSTEM_SUGGESTED when a reasoned preference is supplied. The model must never return CHECKER_RESOLVED.
+190F. review_required must be true for every model-produced conflict.
+
+R. EXTRACTION ISSUES
+190. Create MISSING only for an expected material field that the CAM appears intended to contain but does not provide.
+191. Create UNMAPPED_ENUM when raw is meaningful but normalized is null due to enum limits.
+192. Credible source disagreements belong in conflicts[], not extraction_issues[]. Use extraction_issues for non-conflict warnings such as missing, unsupported enum, ambiguity, structural damage, placeholders, formula mismatch, invalid format, or profile-branch risk.
+193. Create AMBIGUOUS_BORROWER when a child record cannot be safely attributed.
+194. Create STRUCTURAL_REVIEW when damaged tables, missing headers, rotation, or cross-page structure weakens association.
+195. Create PLACEHOLDER_VALUE for known dummy values such as 1970-01-01.
+196. Create FORMULA_MISMATCH when printed calculations do not reconcile beyond tolerance.
+197. Create INVALID_FORMAT for PAN, Aadhaar, phone, date, amount, percentage, or identifier format problems.
+198. Create WRONG_PROFILE_BRANCH_RISK when values appear in a branch inconsistent with the borrower profile.
+199. For extraction_issues, candidates must include every relevant warning candidate available. For conflicts[], every credible conflicting candidate must include raw value, normalized value, page, block, section, and source key when available.
+200. review_required must be true for conflicts, ambiguity, structural review, placeholder values, formula mismatch, invalid formats, and unsupported enum values that require a Dash selection.
+
+
+T. FINAL SELF-CHECK BEFORE RETURNING JSON
+210. Confirm that every borrower appears exactly once.
+211. Confirm that middle names were not dropped.
+212. Confirm that every nested bureau report, account, loan, and KYC record matches its parent borrower, and every root verification carries the correct borrower_name_raw when borrower-specific.
+213. Confirm that non-applicable branches are null, not zero-filled objects.
+214. Confirm that all normalized enum values are exact members of cam_allowed_enums_v1.
+215. Confirm that no unsupported raw enum was forced into a nearby option.
+216. Confirm that declared and assessed income remain separate.
+217. Confirm that base loan, insurance, pending fee, approved excluding-fee amount, and final loan are not mixed.
+218. Confirm that insurance premiums were not reversed.
+219. Confirm that deviation levels were not inferred from approvers.
+220. Confirm that all material source disagreements are present in conflicts[] and all non-conflict structural risks are present in extraction_issues.

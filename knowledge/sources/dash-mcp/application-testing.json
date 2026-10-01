@@ -1,0 +1,165 @@
+{
+  "instructions": [
+    "Call get_application_testing_instructions first, then search for the named operation you need.",
+    "Pass an existing actor user and the role id/name used by the current operation.",
+    "Create and update calls invoke the same LiveComponent function as the browser without mounting or clicking it.",
+    "Pass the component's ancestor ids and display assigns in parent_ids, and custom values in udf_data.",
+    "Read the record after every mutation and use task actions instead of writing task status.",
+    "Generate Insights summaries by uploading a stage Action with put_action, moving into that stage, then reading list_application_summaries.",
+    "After changing application data, rerun the affected stage Action and poll both list_application_checks and list_application_summaries for updated_at and expected values.",
+    "Use different existing actor users for maker and checker operations.",
+    "Do not create borrowers, borrower descendants, queries, or messages."
+  ],
+  "resources": [
+    "address",
+    "collection",
+    "deviation",
+    "disbursal_details",
+    "dispute",
+    "insurance",
+    "invoice",
+    "loan_application_fee",
+    "loan_requirement",
+    "property_info",
+    "repayment_info",
+    "repayment",
+    "sanction_details",
+    "sanction_letter_fee",
+    "vehicle_info",
+    "write_off",
+    "company",
+    "company_business_info",
+    "company_credit_info",
+    "company_existing_loans",
+    "company_kyc_info",
+    "company_ownership_info",
+    "company_verification_details",
+    "company_assets",
+    "company_balance_sheet",
+    "company_bank_account",
+    "company_banking_analysis",
+    "company_banking_analysis_breakdown",
+    "company_gst_return",
+    "company_itr_and_financials",
+    "company_liabilities",
+    "company_office_address",
+    "company_profit_and_loss_account",
+    "partnership_firm",
+    "partnership_business_info",
+    "partnership_credit_info",
+    "partnership_existing_loans",
+    "partnership_kyc_info",
+    "partnership_ownership_info",
+    "partnership_verification_details",
+    "partnership_firm_assets",
+    "partnership_firm_balance_sheet",
+    "partnership_firm_bank_account",
+    "partnership_firm_banking_analysis",
+    "partnership_firm_banking_analysis_breakdown",
+    "partnership_firm_gst_return",
+    "partnership_firm_itr_and_financial",
+    "partnership_firm_liabilities",
+    "partnership_firm_office_address",
+    "partnership_firm_other_income_and_expenses",
+    "partnership_firm_profit_and_loss_account",
+    "sole_proprietorship",
+    "soleprop_business_info",
+    "soleprop_credit_info",
+    "soleprop_dependent_info",
+    "soleprop_family_info",
+    "soleprop_existing_loans",
+    "soleprop_kyc_info",
+    "soleprop_verification_details",
+    "soleprop_sole_proprietorship_assets",
+    "soleprop_sole_proprietorship_balance_sheet",
+    "soleprop_sole_proprietorship_bank_account",
+    "soleprop_sole_proprietorship_banking_analysis",
+    "soleprop_sole_proprietorship_banking_analysis_breakdown",
+    "soleprop_sole_proprietorship_cash_flow_statement",
+    "soleprop_sole_proprietorship_gst_return",
+    "soleprop_sole_proprietorship_income_sources",
+    "soleprop_sole_proprietorship_itr_and_financials",
+    "soleprop_sole_proprietorship_liabilities",
+    "soleprop_sole_proprietorship_office_address",
+    "soleprop_sole_proprietorship_other_income_and_expenses",
+    "soleprop_sole_proprietorship_business_expenses",
+    "soleprop_sole_proprietorship_personal_expenses",
+    "soleprop_sole_proprietorship_profit_and_loss_account",
+    "soleprop_sole_proprietorship_salary"
+  ],
+  "excluded": [
+    "borrowers",
+    "borrower_descendants",
+    "queries",
+    "query_messages",
+    "application_messages",
+    "cleanup"
+  ],
+  "actor": {
+    "required": [
+      "user_id"
+    ],
+    "optional": [
+      "role_id",
+      "role_name"
+    ],
+    "note": "Use an existing user. Role parameters reproduce the role values passed by the UI; existing callbacks still enforce their normal application access checks."
+  },
+  "entity_write": {
+    "required": [
+      "application_id",
+      "resource",
+      "attributes",
+      "actor"
+    ],
+    "udf": "Pass UDF values in udf_data. They are merged into udfd by the existing NetworkForm callback.",
+    "udv": "NetworkForm runs an assigned UDV function. No current application FormComponent assigns one, so this API does not invent a separate validation path.",
+    "parent_ids": "Pass every ancestor assign used by the browser component, including foreign keys and display context such as company_name or financial_year.",
+    "update_also_requires": [
+      "id"
+    ]
+  },
+  "workflows": {
+    "events": [
+      "trigger_application_event",
+      "list_application_event_runs",
+      "get_application_event_run",
+      "retry_application_event"
+    ],
+    "application_data": [
+      "list_applications",
+      "get_application",
+      "create_application",
+      "update_application",
+      "create_application_entity",
+      "update_application_entity"
+    ],
+    "tasks": [
+      "list_application_tasks",
+      "get_application_task",
+      "update_application_task_assignments"
+    ],
+    "stages": [
+      "move_application_to_previous_stage",
+      "move_application_to_next_stage"
+    ],
+    "workflows": [
+      "list_application_workflow_runs",
+      "get_application_workflow_run",
+      "start_application_workflow",
+      "continue_application_workflow",
+      "control_application_workflow"
+    ],
+    "configured_results": [
+      "rerun_application_checks_and_summaries",
+      "list_application_checks",
+      "list_application_summaries"
+    ],
+    "generate_summary": [
+      "describe_configuration_format",
+      "put_action",
+      "move_application_to_next_stage",
+      "list_application_summaries"
+    ]
+  }
+}

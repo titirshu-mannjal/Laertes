@@ -1,0 +1,11 @@
+{
+  "runtime": "Each script receives info as %Dash.Automation.Runner{}. Rebind info with check/4, summary/4, move_application_to_stage/2, or extraction helpers provided by that runner. Summary visualization helpers infer fields from tabular header rows and return descriptors accepted by the generic recursive renderer; call describe_summary_visualizations for the fixed 24-helper catalog, exact columns, examples, failures, and runtime verification.",
+  "files": "One or more UTF-8 Elixir files. The stored attachment map does not define a stable execution order.",
+  "fields": {
+    "description": "Human-readable purpose.",
+    "when": "Caller-defined action condition/name used by the product configuration."
+  },
+  "summary": "A product stage or task action evaluates one or more Elixir scripts.",
+  "example": "chart = meter(\"FOIR utilization\", current_foir, policy_foir_limit)\ninfo = summary(info, \"FOIR utilization\", :visualization, chart)",
+  "ownership": "product"
+}

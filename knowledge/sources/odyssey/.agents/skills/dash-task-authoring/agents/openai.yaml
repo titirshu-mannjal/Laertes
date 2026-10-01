@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Task Authoring"
+  short_description: "Configure ordered stage tasks and dependencies"
+  default_prompt: "Use $dash-task-authoring to add or revise this Dash stage task without over-engineering it."

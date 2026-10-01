@@ -1,0 +1,112 @@
+{
+  "diagnostics": {
+    "retention": "Log reads default to bounded recent memory and can explicitly query local disk or configured S3 archives.",
+    "meta_flows": [
+      "Call list_meta_flow_runs to find the relevant run.",
+      "Call get_meta_flow_run_debug for persisted inputs, state, step results, events, errors, and correlated logs.",
+      "Read the authored file with get_meta_flow include_source=true, update it through put_meta_flow using expected_updated_at, start a fresh run, and poll the debug tool until terminal."
+    ],
+    "application_actions": "Exercise the owning action with representative application data, then use get_recent_logs after reproducing a failure."
+  },
+  "authoring_start": {
+    "status": "intent_required",
+    "next_call": {
+      "name": "search_low_code_examples",
+      "arguments": {
+        "query": "the user's outcome"
+      }
+    }
+  },
+  "ambiguity": "When search_low_code_examples returns several possible_families and a clarification, answer that question or use inferred_family as the documented default.",
+  "family_selection": {
+    "action": "Checks, summaries, calculations, extraction requests, and application-stage movement. Summary chart or graph requests use the fixed action-summary helper catalog, not dashboard cards.",
+    "event": "Behavior triggered by an exact event name emitted by a caller.",
+    "role": "Complete stage-keyed product permission maps.",
+    "workflow": "Product-scoped encoded executor configuration.",
+    "cron": "Environment UTC schedule plus stored scripts.",
+    "udc": "Product fields (UDF), layouts (UDL), pass-through UDS, ordered stages, and stage tasks.",
+    "dashboard": "Portable dashboard JSON with explicit validation and execution tools. Use this only for dashboards, dashboard cards, or dashboard pages.",
+    "meta_flow": "Environment inputs, roles, handlers, and workflow automation.",
+    "fos": "Environment-delivered configuration content, not server-executed Elixir.",
+    "export_template": "Product document templates, including base64 XLSX files."
+  },
+  "ingestion_truth": {
+    "caveat": "A successful write is not proof that later business behavior succeeds with real application data. There is no separate generic validation or verification phase.",
+    "evaluated_during_write": [
+      "udc",
+      "role",
+      "workflow",
+      "meta_flow"
+    ],
+    "explicit_validation": {
+      "dashboard": "Use validate_dashboard; dashboard JSON retains its own validator."
+    },
+    "stored_for_later_behavior": [
+      "action",
+      "event",
+      "cron",
+      "fos",
+      "export_template"
+    ]
+  },
+  "large_inputs": {
+    "external": "Clients, ingress, WAFs, and reverse proxies may impose lower size or duration limits.",
+    "endpoint": "The current Dash HTTP request limit is 200 MB.",
+    "ingestion": "No internal MCP source-size, evaluation-time, or arbitrary multi-file count limit."
+  },
+  "minimal_input_workflow": [
+    {
+      "call": "dash_tool_search",
+      "arguments": {
+        "query": "the user's short outcome"
+      },
+      "step": 1,
+      "purpose": "Find guidance and concrete operations without guessing tool names."
+    },
+    {
+      "call": "search_low_code_examples",
+      "arguments": {
+        "query": "the same outcome"
+      },
+      "step": 2,
+      "purpose": "Infer likely families and retrieve focused source."
+    },
+    {
+      "call": "explain_low_code_spec",
+      "arguments": {
+        "family": "inferred_family"
+      },
+      "step": 3,
+      "purpose": "Read runtime-derived bindings, shapes, possible values, and caveats."
+    },
+    {
+      "call": "the matching get or list tool",
+      "step": 4,
+      "purpose": "Read existing state and retain updated_at before changing it."
+    },
+    {
+      "call": "dash_tool_search",
+      "arguments": {
+        "include_schema": true,
+        "query": "exact write tool"
+      },
+      "step": 5,
+      "purpose": "Retrieve the exact write arguments."
+    },
+    {
+      "call": "dash_tool_call",
+      "step": 6,
+      "purpose": "Call the selected write tool once with its exact argument schema."
+    }
+  ],
+  "read_before_write": {
+    "reason": "Updates use optimistic locking and source_files is a complete replacement when supplied.",
+    "rules": [
+      "Create without id or expected_updated_at unless the selected schema says otherwise.",
+      "Update with the latest id and expected_updated_at returned by the matching read.",
+      "Omit source_files on update to retain attachments; supplying it replaces the complete attachment set.",
+      "Do not edit derived UDF, UDS, UDL, or stages independently; replace UDC source through put_udc_source."
+    ]
+  },
+  "source_of_truth": "Tool schemas and runtime-derived family specs override examples or prose when they disagree. Existing product configuration should be read before authoring a replacement."
+}

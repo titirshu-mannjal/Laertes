@@ -34,15 +34,25 @@ def main():
     assert original.is_symlink() and original.resolve() == capabilities
     for relative, expected in manifest["capability_sha256"].items():
         assert digest(capabilities / relative) == expected, f"Capability changed: {relative}"
-    assert not (ROOT / "sources/odyssey-live").exists()
-    assert not (ROOT / "sources/odyssey-live").is_symlink()
+    assert (ROOT / "sources/odyssey-live").is_symlink()
+    assert (ROOT / "sources/odyssey-live").resolve() == HOME / "odyssey-v2"
     provenance = json.loads((ROOT / "sources/odyssey/PROVENANCE.json").read_text())
     for name, expected in provenance["sha256"].items():
         path = ROOT / "sources/odyssey" / name
         assert not path.is_symlink() and digest(path) == expected, name
+    capture = json.loads((ROOT / "sources/dash-mcp/CAPTURE.json").read_text())
+    assert len(capture["documents"]) == 198
+    for doc in capture["documents"]:
+        assert digest(ROOT / "sources/dash-mcp" / doc["file"]) == doc["sha256"], doc["file"]
+    import re
+    from urllib.parse import unquote
+    for path in (ROOT / "skills/mannjal-program-builder").rglob("*.md"):
+        for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+            if not target.startswith(('https:', 'http:', '#')):
+                assert (path.parent / unquote(target.split('#')[0])).exists(), (path, target)
     assert (skill / "references/mapping fields.ex").resolve() == ROOT / "sources/odyssey/mapping fields.ex"
     assert all(not p.is_symlink() or p.resolve().is_relative_to(ROOT)
-               for p in ROOT.rglob("*") if "skill-library" not in p.parts)
+               for p in ROOT.rglob("*") if "skill-library" not in p.parts and p != ROOT / "sources/odyssey-live")
     json.loads((ROOT / "sources/snapshots/odyssey/master_schema.json").read_text())
     assert digest(ROOT / "sources/snapshots/odyssey/master_schema.json") == manifest["schema_sha256"]
     for filename in ("AGENTS.md", "CLAUDE.md"):
@@ -59,13 +69,13 @@ def main():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     with tempfile.TemporaryDirectory() as temporary, patch.object(module, "PROGRAMS", Path(temporary)):
-        target = module.create_project("SBL smoke test")
+        target = module.create_project("Generic program smoke test")
         assert (target / "AGENTS.md").resolve() == ROOT / "WORKFLOW.md"
         assert (target / "CLAUDE.md").resolve() == ROOT / "WORKFLOW.md"
         assert "Created from commit:" in (target / "STATUS.md").read_text()
         assert target.stat().st_mode & 0o777 == 0o700
         try:
-            module.create_project("SBL smoke test")
+            module.create_project("Generic program smoke test")
         except FileExistsError:
             pass
         else:
@@ -92,7 +102,9 @@ def main():
     probe_code = """import os, errno, tempfile
 from pathlib import Path
 for name in ('master_schema.json', '.git/config'):
-    path = Path.home() / 'odyssey-v2' / name
+  for base in (Path.home() / 'odyssey-v2', Path.home() / 'Mannjal-Knowledge/sources/odyssey-live'):
+    path = base / name
+    assert path.read_bytes()
     try:
         fd = os.open(path, os.O_WRONLY)
     except OSError as exc:

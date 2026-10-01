@@ -1,0 +1,42 @@
+{
+  "family": "workflow",
+  "bindings": {
+    "output": [
+      "workflow_config",
+      "orchestrator"
+    ]
+  },
+  "syntax": {
+    "step": "[step_id, step_name, run_condition, execute_function]",
+    "workflow_config": "[executor_module, Base64-encoded quoted three-argument config function]",
+    "config_function": "fn workflow_inputs, workflow_state, application -> [steps, opts] end",
+    "execute_function": "fn workflow_inputs, step_results, message, context -> result end"
+  },
+  "purpose": "Define a product-scoped executable workflow, commonly a dependency-ordered DAG.",
+  "write_tool": "put_workflow",
+  "ingestion": "Source is evaluated and must produce a binary encoded executor configuration and an orchestrator.",
+  "possible_values": {
+    "results": [
+      "{:ok, value}",
+      "{:error, value}",
+      "{:completed, value}",
+      "{:failed, reason}",
+      "waiting forms/messages"
+    ],
+    "orchestrator": "Dash.Automation.Workflows.Orchestrator",
+    "common_executor": "Dash.Automation.Workflows.Executors.DAG"
+  },
+  "detailed_guidance": {
+    "tool": "describe_workflow_authoring",
+    "topics": [
+      "overview",
+      "source",
+      "dag",
+      "interactions",
+      "integrations",
+      "components",
+      "lifecycle",
+      "verification"
+    ]
+  }
+}

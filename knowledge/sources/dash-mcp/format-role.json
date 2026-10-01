@@ -1,0 +1,7 @@
+{
+  "runtime": "Source starts with permissions = %{} and must rebind permissions to the complete role permission map.",
+  "files": "Exactly one UTF-8 Elixir file when creating or replacing role source.",
+  "summary": "A product role source evaluates to a permissions map.",
+  "example": "permissions = %{\"Review\" => %{\"application\" => [\"read\"], \"summary\" => [], \"actions\" => [\"ASSIGN_TASK|Review|maker\"]}}",
+  "ownership": "product"
+}

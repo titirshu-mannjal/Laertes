@@ -1,0 +1,460 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "create_finance",
+      "signature": "create_finance/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE LeadDetailId from lead creation and FinanceId 0 for creation. The ACE document marks some fields mandatory while also saying Ignore or making them conditional; confirm those rules for the scheme. ACE master IDs, EMIStartDate, and AgreementNo need caller-supplied mappings or values.",
+          "conditional_or_conflicting": [
+            "DealerId",
+            "PLSalaryBorrower",
+            "VASs",
+            "PLAssetDetailDTO",
+            "PaymentTaskDTO"
+          ],
+          "documented_required": [
+            "LeadDetailId",
+            "ProductTypeId",
+            "LoanStateForPL",
+            "LoanCategoryId",
+            "CompanyRoleId",
+            "LeadSourceId",
+            "LeadSourceDetailId",
+            "SchemeId",
+            "LoanSegmentId",
+            "lstLeadCustomers",
+            "LeadFinanceDTO"
+          ],
+          "nested_documented_required": {
+            "LeadFinanceDTO": [
+              "FinanceId",
+              "TotalAmount",
+              "Duration",
+              "YearlyInterest",
+              "StartDate",
+              "EMI",
+              "EMIStartDate",
+              "AgreementNo",
+              "SanctionAmount",
+              "EMITypeId",
+              "LPCAmount",
+              "LPCType",
+              "LPCInterest",
+              "InstallmentTypeId"
+            ],
+            "lstLeadCustomers": [
+              "BorrowerId",
+              "BorrowerTypeId",
+              "OrderTypeId",
+              "RelationToBorrower"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "create_finance",
+      "signature": "create_finance/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE LeadDetailId from lead creation and FinanceId 0 for creation. The ACE document marks some fields mandatory while also saying Ignore or making them conditional; confirm those rules for the scheme. ACE master IDs, EMIStartDate, and AgreementNo need caller-supplied mappings or values.",
+          "conditional_or_conflicting": [
+            "DealerId",
+            "PLSalaryBorrower",
+            "VASs",
+            "PLAssetDetailDTO",
+            "PaymentTaskDTO"
+          ],
+          "documented_required": [
+            "LeadDetailId",
+            "ProductTypeId",
+            "LoanStateForPL",
+            "LoanCategoryId",
+            "CompanyRoleId",
+            "LeadSourceId",
+            "LeadSourceDetailId",
+            "SchemeId",
+            "LoanSegmentId",
+            "lstLeadCustomers",
+            "LeadFinanceDTO"
+          ],
+          "nested_documented_required": {
+            "LeadFinanceDTO": [
+              "FinanceId",
+              "TotalAmount",
+              "Duration",
+              "YearlyInterest",
+              "StartDate",
+              "EMI",
+              "EMIStartDate",
+              "AgreementNo",
+              "SanctionAmount",
+              "EMITypeId",
+              "LPCAmount",
+              "LPCType",
+              "LPCInterest",
+              "InstallmentTypeId"
+            ],
+            "lstLeadCustomers": [
+              "BorrowerId",
+              "BorrowerTypeId",
+              "OrderTypeId",
+              "RelationToBorrower"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "create_lead",
+      "signature": "create_lead/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use LeadDetailId \"0\" for creation and ACE CustomerIds as BorrowerId. Product, branch, source, scheme, segment, borrower type, and relationship values need ACE mappings. Salary, organization, and vehicle groups depend on the borrower and product.",
+          "documented_required": [
+            "LeadDetailId",
+            "ProductTypeId",
+            "CompanyRoleId",
+            "LoanCategoryId",
+            "LoanState",
+            "LoanAmount",
+            "LoanTenure",
+            "LeadSourceId",
+            "LeadSourceDetailId",
+            "SchemeId",
+            "LoanSegmentId",
+            "LstLeadCustomers"
+          ],
+          "nested_documented_required": {
+            "LstLeadCustomers": [
+              "BorrowerId",
+              "BorrowerTypeId",
+              "OrderTypeId",
+              "RelationToBorrower"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "create_lead",
+      "signature": "create_lead/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use LeadDetailId \"0\" for creation and ACE CustomerIds as BorrowerId. Product, branch, source, scheme, segment, borrower type, and relationship values need ACE mappings. Salary, organization, and vehicle groups depend on the borrower and product.",
+          "documented_required": [
+            "LeadDetailId",
+            "ProductTypeId",
+            "CompanyRoleId",
+            "LoanCategoryId",
+            "LoanState",
+            "LoanAmount",
+            "LoanTenure",
+            "LeadSourceId",
+            "LeadSourceDetailId",
+            "SchemeId",
+            "LoanSegmentId",
+            "LstLeadCustomers"
+          ],
+          "nested_documented_required": {
+            "LstLeadCustomers": [
+              "BorrowerId",
+              "BorrowerTypeId",
+              "OrderTypeId",
+              "RelationToBorrower"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "record_repayment",
+      "signature": "record_repayment/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE FinanceId from finance creation. LedgerCode, LoanReceiptMode, and BankChannelType need ACE-approved values; Dash has no automatic mapping for them.",
+          "documented_required": [
+            "FinanceId",
+            "LedgerCode",
+            "ReceivedDate",
+            "Amount",
+            "LoanReceiptMode",
+            "BankChannelType"
+          ]
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "record_repayment",
+      "signature": "record_repayment/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE FinanceId from finance creation. LedgerCode, LoanReceiptMode, and BankChannelType need ACE-approved values; Dash has no automatic mapping for them.",
+          "documented_required": [
+            "FinanceId",
+            "LedgerCode",
+            "ReceivedDate",
+            "Amount",
+            "LoanReceiptMode",
+            "BankChannelType"
+          ]
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "save_customer",
+      "signature": "save_customer/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use CustomerId 0 for creation and retain the returned ACE customer ID. Name, gender, caste, area, and state mappings need approved values, especially for Corporate customers.",
+          "documented_required": [
+            "CustomerId",
+            "FirstName",
+            "LastName",
+            "EntityType",
+            "Gender",
+            "Caste",
+            "PrimaryAddressLine1",
+            "PrimaryArea",
+            "PrimaryTown",
+            "PrimaryPostcode",
+            "PrimaryStateId"
+          ]
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "save_customer",
+      "signature": "save_customer/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use CustomerId 0 for creation and retain the returned ACE customer ID. Name, gender, caste, area, and state mappings need approved values, especially for Corporate customers.",
+          "documented_required": [
+            "CustomerId",
+            "FirstName",
+            "LastName",
+            "EntityType",
+            "Gender",
+            "Caste",
+            "PrimaryAddressLine1",
+            "PrimaryArea",
+            "PrimaryTown",
+            "PrimaryPostcode",
+            "PrimaryStateId"
+          ]
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "upload_customer_document",
+      "signature": "upload_customer_document/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE CustomerId from customer creation. Map DocType to an ACE allowed value and send file content as Base64. The ACE document is inconsistent about whether UploadDocumentDTO is an object or array; confirm its shape in live Swagger.",
+          "documented_required": [
+            "CustomerId",
+            "UploadDocumentDTO"
+          ],
+          "nested_documented_required": {
+            "UploadDocumentDTO": [
+              "DocType",
+              "FileName",
+              "UploadDocBase64"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "upload_customer_document",
+      "signature": "upload_customer_document/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "note": "Use the ACE CustomerId from customer creation. Map DocType to an ACE allowed value and send file content as Base64. The ACE document is inconsistent about whether UploadDocumentDTO is an object or array; confirm its shape in live Swagger.",
+          "documented_required": [
+            "CustomerId",
+            "UploadDocumentDTO"
+          ],
+          "nested_documented_required": {
+            "UploadDocumentDTO": [
+              "DocType",
+              "FileName",
+              "UploadDocBase64"
+            ]
+          }
+        },
+        "note": "These fields come from the ACE document; Dash checks only that payload is a JSON-encodable map. The caller supplies ACE IDs and unresolved mappings. Credentials come from ALLCLOUD_ACE_API_CONFIG; the client generates a fresh authorization token for each call.",
+        "positional_arguments": [
+          "payload: caller-supplied ACE JSON map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, provider_response_body}",
+        "failure": "{:error, Dash.Integrations.Allcloud.Ace.Error.t()}",
+        "note": "The client returns Req.Response.body without mapping it to an ACE schema or persisting response IDs."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Allcloud.Ace",
+  "topic": "api",
+  "provider": "allcloud",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

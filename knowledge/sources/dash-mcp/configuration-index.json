@@ -1,0 +1,27 @@
+{
+  "errors": "A write can still reject malformed arguments, stale updated_at values, source that cannot produce required derived values, storage failures, or database constraints. Use get_recent_logs only to diagnose authored Elixir that fails later at runtime.",
+  "families": {
+    "action": "A product stage or task action evaluates one or more Elixir scripts.",
+    "cron": "An environment cron record runs attached Elixir source on a UTC schedule.",
+    "event": "A named product event evaluates attached Elixir source when that event is dispatched.",
+    "export_template": "Product document-export templates replace the product's complete template attachment set.",
+    "fos": "Environment FOS configuration is delivered content, not server-executed Elixir.",
+    "meta_flow": "An environment MetaFlow file defines workflow automation sections.",
+    "role": "A product role source evaluates to a permissions map.",
+    "udc": "Product UDC source derives UDF, UDS, UDL, and stages.",
+    "workflow": "A product workflow source selects an orchestrator and encoded executor function."
+  },
+  "source_files": {
+    "size": "MCP ingestion has no source-size or evaluation-time limit, and multi-file families have no arbitrary attachment-count limit. Formats documented as single-source still require exactly one file. The HTTP endpoint, client, and reverse proxy can impose request limits.",
+    "encoding": "source is UTF-8 text. Binary document-export files use base64 and the application/vnd.openxmlformats-officedocument.spreadsheetml.sheet content type.",
+    "order": "Files are evaluated in array order only where the family contract explicitly says so.",
+    "replacement": "When supplied, source_files replaces the complete attachment set; it is not a patch."
+  },
+  "write_workflow": [
+    "Call describe_configuration_format with a family before authoring source.",
+    "List or get the current record and retain updated_at.",
+    "Create without id or expected_updated_at; update with both values.",
+    "Provide source_files to replace all stored files. Omit source_files on update to retain them.",
+    "The write response completes the operation; there is no separate validation or verification call."
+  ]
+}

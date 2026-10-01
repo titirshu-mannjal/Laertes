@@ -1,0 +1,118 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "generate_otp",
+      "signature": "generate_otp/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "mobile",
+            "udyam_number"
+          ],
+          "optional": [
+            "otp_via"
+          ],
+          "note": "otp_via defaults to mobile; udyamNo and otpVia are also accepted as input keys."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, %{result: decoded_string_keyed_map}}",
+        "failure": "{:error, reason}",
+        "note": "Use declared_types and the function documentation for the documented result fields."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "generate_otp",
+      "signature": "generate_otp/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "mobile",
+            "udyam_number"
+          ],
+          "optional": [
+            "otp_via"
+          ],
+          "note": "otp_via defaults to mobile; udyamNo and otpVia are also accepted as input keys."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, %{result: decoded_string_keyed_map}}",
+        "failure": "{:error, reason}",
+        "note": "Use declared_types and the function documentation for the documented result fields."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "submit_otp",
+      "signature": "submit_otp/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "request_id",
+            "otp"
+          ],
+          "optional": [],
+          "note": "Pass the refId returned by generate_otp as request_id; refId is also accepted."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, %{result: decoded_string_keyed_map}}",
+        "failure": "{:error, reason}",
+        "note": "Use declared_types and the function documentation for the documented result fields."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "submit_otp",
+      "signature": "submit_otp/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "request_id",
+            "otp"
+          ],
+          "optional": [],
+          "note": "Pass the refId returned by generate_otp as request_id; refId is also accepted."
+        }
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, %{result: decoded_string_keyed_map}}",
+        "failure": "{:error, reason}",
+        "note": "Use declared_types and the function documentation for the documented result fields."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Signzy.Kyb.Udyam.UdyamCertificateWithOTPAPI",
+  "topic": "api",
+  "provider": "signzy",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

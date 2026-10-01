@@ -1,0 +1,17 @@
+{
+  "family": "role",
+  "bindings": {
+    "output": "Rebind permissions to the complete map.",
+    "initial": "permissions = %{}"
+  },
+  "syntax": {
+    "permissions": "%{exact_stage_name => %{\"application\" => [...], \"summary\" => [...], \"actions\" => [...]}}",
+    "task_assignment": "ASSIGN_TASK|<stage name>|maker or ASSIGN_TASK|<stage name>|checker"
+  },
+  "purpose": "Define the complete product permission map for a role.",
+  "write_tool": "put_role",
+  "ingestion": "Source is evaluated to obtain permissions; product authorization behavior is exercised later.",
+  "possible_values": {
+    "permission_names": "Permission strings are interpreted by their owning UI/context; there is no single closed global enum."
+  }
+}

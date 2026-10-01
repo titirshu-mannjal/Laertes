@@ -1,0 +1,36 @@
+{
+  "topic": "overview",
+  "purpose": "Author one product-scoped executable workflow stored as a UTF-8 Elixir source attachment.",
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "authoring_sequence": [
+    "Call get_workflow with include_source=true when updating an existing workflow.",
+    "Read the source topic, then request only the additional topic needed by the use case.",
+    "Call dash_tool_search for put_workflow with include_schema=true.",
+    "Create without id or expected_updated_at; update with both values from the latest get_workflow response.",
+    "Read the saved workflow again and exercise it with representative application data."
+  ],
+  "current_modules": {
+    "orchestrator": "Dash.Automation.Workflows.Orchestrator",
+    "executor": "Dash.Automation.Workflows.Executors.DAG",
+    "controls": "DashWeb.WorkflowsLive.WorkflowComponent",
+    "run_display": "DashWeb.WorkflowsLive.DagExecutorComponent"
+  },
+  "topic_selection": {
+    "source": "Top-level bindings, callback arities, serialization, and upload behavior.",
+    "components": "WorkflowComponent, DagExecutorComponent, and the host LiveView save relay.",
+    "verification": "What ingestion proves, runtime checks, and log diagnostics.",
+    "lifecycle": "Run identity, statuses, start, pause, resume, cancel, and continuation.",
+    "integrations": "Existing integration API modules, credentials, and safe persisted results.",
+    "dag": "Steps, dependencies, eligibility, concurrency, results, and dynamic definitions.",
+    "interactions": "Messages, scheduled wakeups, forms, rendered content, and attachments."
+  }
+}

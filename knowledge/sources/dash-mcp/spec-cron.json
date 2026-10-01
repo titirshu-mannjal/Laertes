@@ -1,0 +1,16 @@
+{
+  "family": "cron",
+  "bindings": {
+    "input": "input = %{}"
+  },
+  "syntax": {
+    "source": "One or more independent Elixir attachments.",
+    "schedule": "Crontab-compatible UTC expression"
+  },
+  "purpose": "Run attached Elixir source on a UTC cron schedule.",
+  "write_tool": "put_cron",
+  "ingestion": "Source is stored without executing the scheduled job.",
+  "possible_values": {
+    "example_schedule": "0 6 * * *"
+  }
+}

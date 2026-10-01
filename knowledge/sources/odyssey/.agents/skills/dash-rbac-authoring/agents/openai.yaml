@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash RBAC Authoring"
+  short_description: "Author complete product role permission maps"
+  default_prompt: "Use $dash-rbac-authoring to update this Dash role with least privilege and exact stage keys."

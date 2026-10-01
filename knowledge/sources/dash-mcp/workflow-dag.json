@@ -1,0 +1,50 @@
+{
+  "step": "[step_id, step_name, run_condition, execute_function]",
+  "returns": {
+    "waiting": [
+      "{:waiting, wait_spec}",
+      "{:waiting, wait_spec, result}",
+      "{:waiting, wait_spec, result, attachment_delta}"
+    ],
+    "run_completed": [
+      "{:completed, result}",
+      "{:completed, result, attachment_delta}"
+    ],
+    "run_failed": [
+      "{:failed, reason}",
+      "{:failed, reason, attachment_delta}"
+    ],
+    "step_completed": [
+      "{:ok, result}",
+      "{:ok, result, attachment_delta}"
+    ],
+    "step_failed": [
+      "{:error, result}",
+      "{:error, result, attachment_delta}"
+    ]
+  },
+  "execution": [
+    "All currently eligible steps start concurrently; source-list order does not serialize them.",
+    "Every dependency must name a defined stable step ID.",
+    "A failed dependency satisfies depends_on; use an eligibility function when success is required.",
+    "The encoded configuration function runs on every executor pass and must preserve IDs for persisted work.",
+    "External effects must be idempotent or protected by dependencies and persisted state."
+  ],
+  "topic": "dag",
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "compatibility": "Dash.Automation.Workflows.DAGExecutor is a stored-configuration compatibility wrapper; do not select it in new source.",
+  "root_step": "Use [[]] for a step with no dependencies.",
+  "run_conditions": [
+    "[depends_on]",
+    "[depends_on, eligibility_function]"
+  ]
+}

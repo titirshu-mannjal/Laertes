@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Action Authoring"
+  short_description: "Author stage and task action source"
+  default_prompt: "Use $dash-action-authoring to implement this Dash action with minimal source and runtime-safe checks."

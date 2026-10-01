@@ -1,0 +1,277 @@
+[
+  {
+    "name": "get_application_testing_instructions",
+    "path": "application/testing",
+    "description": "Start here to discover application-testing workflows, tools, supported records, actor parameters, and exclusions.",
+    "category": "application/testing",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "score": 59.642139,
+    "matched_terms": [
+      "get",
+      "instructions",
+      "instruction",
+      "event"
+    ]
+  },
+  {
+    "name": "get_low_code_usage_instructions",
+    "path": "configuration/guidance",
+    "description": "Learn the effective Dash MCP authoring workflow: identify a configuration family, inspect runtime-derived syntax and examples, read current state, write safely, and understand what ingestion does not prove.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "description": "Optional short user outcome. When supplied, return an inferred family, examples, runtime spec, and exact read/write tools in one call.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "score": 58.289225,
+    "matched_terms": [
+      "get",
+      "low",
+      "code",
+      "usage",
+      "instructions",
+      "instruction",
+      "spec",
+      "configuration"
+    ]
+  },
+  {
+    "name": "explain_low_code_spec",
+    "path": "configuration/guidance",
+    "description": "Explain the code-derived authoring contract for one Dash low-code family: bindings, syntax shapes, supported values, ingestion behavior, and the correct write tool. Omit family for an index.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "enum": [
+            "action",
+            "cron",
+            "dashboard",
+            "event",
+            "export_template",
+            "fos",
+            "meta_flow",
+            "role",
+            "udc",
+            "workflow"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "score": 33.858588,
+    "matched_terms": [
+      "low",
+      "code",
+      "explain",
+      "spec",
+      "event",
+      "rbac"
+    ]
+  },
+  {
+    "name": "search_low_code_examples",
+    "path": "configuration/guidance",
+    "description": "Search concise Dash-owned examples for practical low-code authoring use cases. Results include focused source, accepted bindings, the write tool, and an honest runtime caveat.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "enum": [
+            "action",
+            "cron",
+            "dashboard",
+            "event",
+            "export_template",
+            "fos",
+            "meta_flow",
+            "role",
+            "udc",
+            "workflow"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "score": 25.891771,
+    "matched_terms": [
+      "low",
+      "code",
+      "event",
+      "rbac",
+      "integration"
+    ]
+  },
+  {
+    "name": "describe_configuration_format",
+    "path": "configuration",
+    "description": "Read Halo-oriented authoring contracts, Elixir bindings, examples, attachment handling, and save workflows for every non-dashboard configuration family.",
+    "category": "configuration",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "description": "Optional configuration family. Omit it to return the index and summaries for all families.",
+          "enum": [
+            "udc",
+            "action",
+            "event",
+            "role",
+            "workflow",
+            "cron",
+            "fos",
+            "meta_flow",
+            "export_template"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "score": "exact",
+    "matched_terms": [
+      "describe",
+      "configuration",
+      "format"
+    ]
+  },
+  {
+    "name": "describe_integration_authoring",
+    "path": "configuration/guidance",
+    "description": "Find a Dash provider API module and read its actual callable functions, arguments, documented results, and file attachment helpers for authoring actions and workflows. Omit arguments for a provider index.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "description": "Exact module name from the provider list; required for api.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "provider": {
+          "description": "Required for provider and api topics.",
+          "enum": [
+            "allcloud",
+            "decentro",
+            "digitap",
+            "equifax",
+            "protean",
+            "samfin",
+            "scoreme",
+            "signzy",
+            "transunion"
+          ],
+          "type": "string"
+        },
+        "topic": {
+          "description": "Use provider for a provider's module list, api for one module, or file_handling for attachment helpers. Omit for overview.",
+          "enum": [
+            "overview",
+            "provider",
+            "api",
+            "file_handling"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "score": "exact",
+    "matched_terms": [
+      "describe",
+      "integration",
+      "authoring"
+    ]
+  },
+  {
+    "name": "describe_workflow_authoring",
+    "path": "configuration/guidance",
+    "description": "Read one focused part of the product-workflow authoring contract, including DAG execution, interactions, integrations, LiveComponents, lifecycle, and verification.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "description": "One workflow subject to return. Defaults to overview.",
+          "enum": [
+            "overview",
+            "source",
+            "dag",
+            "interactions",
+            "integrations",
+            "components",
+            "lifecycle",
+            "verification"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "score": "exact",
+    "matched_terms": [
+      "describe",
+      "workflow",
+      "authoring"
+    ]
+  },
+  {
+    "name": "describe_summary_visualizations",
+    "path": "configuration/guidance",
+    "description": "Read the fixed action-summary visualization helper catalog with selection guidance, exact input columns, examples, failure modes, and runtime verification guidance.",
+    "category": "configuration/guidance",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "score": "exact",
+    "matched_terms": [
+      "describe",
+      "summary",
+      "visualizations",
+      "visualization"
+    ]
+  },
+  {
+    "name": "describe_dashboard_format",
+    "path": "dashboards",
+    "description": "Read the portable dashboard format, supported visualizations, limits, and viewer-scoped query variables.",
+    "category": "dashboards",
+    "input_schema": {
+      "properties": {},
+      "type": "object"
+    },
+    "score": "exact",
+    "matched_terms": [
+      "describe",
+      "dashboard",
+      "format"
+    ]
+  }
+]

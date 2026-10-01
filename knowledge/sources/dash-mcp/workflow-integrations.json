@@ -1,0 +1,23 @@
+{
+  "example": "case Dash.Integrations.Decentro.KYC.IdExtractionAPI.call_api(document_type, attachments) do\n  {:ok, response, uploaded} -> {:ok, %{\"response\" => response}, %{add: uploaded}}\n  {:error, reason} -> {:error, %{\"reason\" => inspect(reason)}}\nend\n",
+  "topic": "integrations",
+  "rules": [
+    "Call the existing Dash integration API module that owns the external operation.",
+    "Do not construct provider requests with Req, Finch, :httpc, or another HTTP client in workflow source.",
+    "Do not duplicate provider URLs, headers, request encoding, or response decoding.",
+    "Call the integration module without a credentials argument so its existing secret lookup is used.",
+    "Do not query IntegrationSecrets, read secret environment variables, or embed client IDs, secrets, keys, tokens, authorization headers, or provider base URLs.",
+    "Persist only the business result, sanitized failures, and encrypted attachment metadata needed by later steps."
+  ],
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "discovery": "Call describe_integration_authoring through Dash MCP. Start with no arguments, select a provider, then request one exact module. Use its file_handling topic for encrypted attachments."
+}

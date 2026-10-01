@@ -1,0 +1,45 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Synthetic application overview",
+    "description": "Minimal example with no customer data",
+    "settings": {},
+    "auto_refresh_seconds": null
+  },
+  "queries": [
+    {
+      "key": "applications_by_stage",
+      "name": "Applications by stage",
+      "description": null,
+      "statement": "SELECT * FROM (VALUES ('Review', 18), ('Approval', 7), ('Approved', 11)) AS t(stage, count)",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "applications_by_stage_card",
+      "type": "query",
+      "title": "Applications by stage",
+      "description": "Synthetic counts",
+      "query_key": "applications_by_stage",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "bar",
+        "x_field": "stage",
+        "y_field": "count"
+      },
+      "content": {},
+      "position": 0,
+      "layout": {
+        "w": 12,
+        "h": 4
+      }
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

@@ -1,0 +1,15 @@
+{
+  "family": "dashboard",
+  "bindings": {},
+  "syntax": {
+    "source": "Portable dashboard JSON; call describe_dashboard_format for the complete current schema and chart catalog.",
+    "card_layout": "%{\"w\" => 1..12, \"h\" => positive_integer}; w and h set the initial card size. Existing x and y values are accepted but ignored."
+  },
+  "purpose": "Define a portable JSON dashboard with queries, cards, filters, and visualizations.",
+  "write_tool": "create_dashboard or update_dashboard",
+  "ingestion": "Dashboard JSON validates each card's initial w and h. The browser densely packs cards at runtime; interactive resizing is temporary and is not written back to the definition.",
+  "possible_values": {
+    "execution_tool": "execute_dashboard_definition",
+    "validation_tool": "validate_dashboard"
+  }
+}

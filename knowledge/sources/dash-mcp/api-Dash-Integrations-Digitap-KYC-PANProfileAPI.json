@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "arity": 2,
+      "name": "call",
+      "signature": "call/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "client_ref_num",
+            "pan"
+          ],
+          "optional": []
+        },
+        "positional_arguments": [
+          "params: atom-keyed map",
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Digitap.Error.t()}"
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Digitap.KYC.PANProfileAPI",
+  "topic": "api",
+  "provider": "digitap",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

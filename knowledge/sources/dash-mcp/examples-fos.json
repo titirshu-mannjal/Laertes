@@ -1,0 +1,44 @@
+{
+  "family": "fos",
+  "query": "fos",
+  "results": [
+    {
+      "id": "fos-content",
+      "family": "fos",
+      "title": "Store delivered FOS configuration",
+      "source": "{\"sections\":[{\"id\":\"applicant\",\"title\":\"Applicant\",\"fields\":[\"name\",\"mobile_number\"]}]}\n",
+      "score": 19,
+      "guidance": "FOS content is delivered text, not server-evaluated Elixir.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_fos_config"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "fos"
+    }
+  },
+  "possible_families": [
+    "fos"
+  ],
+  "inferred_family": "fos",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

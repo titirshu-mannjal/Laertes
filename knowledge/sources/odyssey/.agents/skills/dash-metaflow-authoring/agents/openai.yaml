@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash MetaFlow Authoring"
+  short_description: "Author maintainable MetaFlow configuration"
+  default_prompt: "Use $dash-metaflow-authoring to design and configure this MetaFlow from the current contract."

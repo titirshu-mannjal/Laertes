@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash UDC Authoring"
+  short_description: "Author product UDC, UDF, UDL, and stages"
+  default_prompt: "Use $dash-udc-authoring to update this product UDC safely through source inspection and Dash MCP."

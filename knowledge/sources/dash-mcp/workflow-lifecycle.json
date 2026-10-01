@@ -1,0 +1,47 @@
+{
+  "tools": {
+    "control": "control_application_workflow",
+    "start": "start_application_workflow",
+    "inspect": [
+      "list_application_workflow_runs",
+      "get_application_workflow_run"
+    ],
+    "continue": "continue_application_workflow"
+  },
+  "identity": {
+    "application_id": "Selects the product application and product scope.",
+    "workflow_stub": "Selects the uploaded product workflow definition.",
+    "run_stub": "Caller-selected logical run key; it is not a database uniqueness constraint.",
+    "workflow_run_id": "Identifies one concrete execution row."
+  },
+  "topic": "lifecycle",
+  "rules": [
+    "Continue a waiting step with a message containing its exact step_id.",
+    "Pending messages remain durable while a run is paused and are considered again after resume.",
+    "Changing workflow or step stubs can prevent callers or active persisted state from matching the intended definition."
+  ],
+  "statuses": [
+    "not_started",
+    "in_progress",
+    "waiting",
+    "paused",
+    "failed",
+    "completed",
+    "cancelled"
+  ],
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "controls": [
+    "pause",
+    "resume",
+    "cancel"
+  ]
+}

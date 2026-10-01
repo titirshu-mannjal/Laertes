@@ -1,0 +1,13 @@
+{
+  "family": "fos",
+  "bindings": {},
+  "syntax": {
+    "source": "Exactly one UTF-8 configuration file; its text becomes file_content."
+  },
+  "purpose": "Deliver one environment FOS configuration file.",
+  "write_tool": "put_fos_config",
+  "ingestion": "The first and only source becomes file_content.",
+  "possible_values": {
+    "content": "Format is interpreted by FOS consumers, not evaluated as server Elixir during ingestion."
+  }
+}

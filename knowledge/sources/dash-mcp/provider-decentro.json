@@ -1,0 +1,292 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Bytes.CompanyFinancialsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Bytes.CreditReportAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Bytes.CreditReportSummaryAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "fetch_score/1",
+        "fetch_score/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Bytes.CreditScoreAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Bytes.CustomerDataPullAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Enach.CheckBankSupportApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Enach.CheckMandateExecutionStatusApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Enach.MandateExecutionApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Enach.MandateExecutionCancelApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Enach.MandateRegistrationApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYB.PanToGstinAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYB.PanToUdyamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYB.ShopEstablishmentAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "generate_otp/1",
+        "generate_otp/2",
+        "validate_otp/1",
+        "validate_otp/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.CkycDownloadAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.CkycSearchAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "download_file/1",
+        "download_file/2",
+        "initiate_session/1",
+        "initiate_session/2",
+        "issued_files/1",
+        "issued_files/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.DigiLockerAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.FaceMatchAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/2",
+        "call_api/3"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.IdExtractionAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.PassiveLivenessAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/2",
+        "call_api/3",
+        "call_api/4"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.PublicRegistryValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "classify_callback/1",
+        "generate_link/1",
+        "generate_link/2",
+        "normalize_callback/1"
+      ],
+      "module": "Dash.Integrations.Decentro.KYC.UistreamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.BankAccountValidationApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.BankAccountValidationV3API",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.BulkBankAccountValidationApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.PennyPullIntentApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.TransactionStatusApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.VerificationStatusV3API",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.Payments.VerifyPayV3API",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UpiAutopay.CancelMandateApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UpiAutopay.CheckMandateExecuteStatusApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UpiAutopay.CheckMandateStatusApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UPIAutopay.CreateMandateAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UpiAutopay.MandateExecuteApi",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call_api/1",
+        "call_api/2"
+      ],
+      "module": "Dash.Integrations.Decentro.UpiAutopay.PreDebitNotificationApi",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "decentro",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "decentro"
+  }
+}

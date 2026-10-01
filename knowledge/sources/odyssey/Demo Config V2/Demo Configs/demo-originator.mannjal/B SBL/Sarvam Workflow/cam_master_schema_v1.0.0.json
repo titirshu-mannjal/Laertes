@@ -1,0 +1,2299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mannjal.com/schemas/unified-cam-extraction.schema.json",
+  "title": "Unified CAM Extraction Schema",
+  "description": "Unified model-facing schema for CAM extraction across salaried, self-employed, pension, cash-salary, rental, agriculture, mixed-income and non-working borrower profiles. The structure mirrors Dash section nesting. Application-level visit dates/times are excluded; visit details belong to verification records. Canonical PAN/Aadhaar identifiers remain under borrower.identity while detailed document records remain under borrower.kyc_records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "document_metadata",
+    "application",
+    "case_income_scheme",
+    "loan_requirement",
+    "household",
+    "residence",
+    "borrowers",
+    "property",
+    "own_contribution",
+    "case_income_summary",
+    "insurance",
+    "application_fees",
+    "eligibility",
+    "deviations",
+    "strengths",
+    "recommendation",
+    "verifications",
+    "approvals",
+    "source_evidence",
+    "conflicts",
+    "extraction_issues"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "document_metadata": {
+      "$ref": "#/$defs/documentMetadata"
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "case_income_scheme": {
+      "$ref": "#/$defs/rawNormalizedString"
+    },
+    "loan_requirement": {
+      "$ref": "#/$defs/loanRequirement"
+    },
+    "household": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/household"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "residence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/residence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "borrowers": {
+      "type": "array",
+      "description": "Create exactly one record for each actual borrower/co-borrower/co-applicant present in the CAM. Do not create placeholders.",
+      "items": {
+        "$ref": "#/$defs/borrower"
+      },
+      "minItems": 1
+    },
+    "property": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/property"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "own_contribution": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ownContribution"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "case_income_summary": {
+      "$ref": "#/$defs/caseIncomeSummary"
+    },
+    "insurance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/insurance"
+      }
+    },
+    "application_fees": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/applicationFees"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "eligibility": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/eligibility"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deviations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/deviation"
+      }
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommendation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/recommendation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verifications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verification"
+      },
+      "description": "All verification records belong here, including borrower-specific, residence, business, office, property, reference and telephonic verifications. Use borrower_name_raw when a verification belongs to a borrower. Do not duplicate a verification elsewhere."
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/approval"
+      }
+    },
+    "source_evidence": {
+      "type": "array",
+      "description": "Evidence records for extracted fields. Include evidence for every non-null critical field and every field with a conflict or inference.",
+      "items": {
+        "$ref": "#/$defs/sourceEvidence"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "description": "Credible source disagreements preserved as independent candidates. The model may suggest a value but must not treat the suggestion as checker approval.",
+      "items": {
+        "$ref": "#/$defs/conflict"
+      }
+    },
+    "extraction_issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/extractionIssue"
+      },
+      "description": "Non-conflict extraction warnings and review issues. Credible source disagreements belong in conflicts[]."
+    }
+  },
+  "$defs": {
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nullableNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "nullableInteger": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nullableBoolean": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "dateString": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO date YYYY-MM-DD when safely determinable; otherwise null. Preserve non-ISO source text separately where required."
+    },
+    "rawNormalizedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw",
+        "normalized",
+        "normalization_status"
+      ],
+      "properties": {
+        "raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "normalized": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "normalization_status": {
+          "type": "string",
+          "enum": [
+            "MAPPED",
+            "EXACT",
+            "UNMAPPED_ENUM",
+            "NOT_APPLICABLE",
+            "NOT_FOUND",
+            "AMBIGUOUS",
+            "PLACEHOLDER_VALUE",
+            "SOURCE_CONFLICT"
+          ]
+        }
+      }
+    },
+    "documentMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_type",
+        "application_number",
+        "report_date"
+      ],
+      "properties": {
+        "document_type": {
+          "type": "string",
+          "const": "CAM"
+        },
+        "application_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "report_date": {
+          "$ref": "#/$defs/dateString"
+        }
+      },
+      "description": "Business metadata extracted from the CAM. Page count, meaningful pages, blank pages, provider job ID and page-health information are appended by the workflow from Sarvam manifest/audit and are not model response fields."
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "login_date",
+        "sanction_date",
+        "source_name"
+      ],
+      "properties": {
+        "login_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "sanction_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "source_name": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "description": "Application-level CAM details. Visit dates and times are intentionally not stored here because a CAM may contain multiple visits; verification-specific visit_date and visit_time remain under verification records."
+    },
+    "loanRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "loan_purpose",
+        "requested_loan_amount",
+        "requested_tenure_months",
+        "requested_interest_rate_percent",
+        "affordable_emi",
+        "end_use"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "loan_purpose": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "requested_loan_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "requested_tenure_months": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "requested_interest_rate_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "affordable_emi": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "end_use": {
+          "$ref": "#/$defs/rawNormalizedString"
+        }
+      }
+    },
+    "household": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number_of_members",
+        "number_of_earning_members",
+        "number_of_dependents",
+        "number_of_sons",
+        "number_of_daughters",
+        "member_details",
+        "standard_of_living",
+        "reference_check",
+        "covid_impact"
+      ],
+      "properties": {
+        "number_of_members": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "number_of_earning_members": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "number_of_dependents": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "number_of_sons": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "number_of_daughters": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "member_details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "standard_of_living": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "reference_check": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "covid_impact": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "residence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_address",
+        "permanent_address",
+        "current_address_is_permanent_address",
+        "accommodation_type",
+        "period_of_stay_years",
+        "rent_per_month",
+        "residence_market_value"
+      ],
+      "properties": {
+        "current_address": {
+          "$ref": "#/$defs/address"
+        },
+        "permanent_address": {
+          "$ref": "#/$defs/address"
+        },
+        "current_address_is_permanent_address": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "accommodation_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "period_of_stay_years": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "rent_per_month": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "residence_market_value": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_address",
+        "address_line",
+        "landmark",
+        "district",
+        "city",
+        "state",
+        "pincode",
+        "lat_long"
+      ],
+      "properties": {
+        "raw_address": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "address_line": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "landmark": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "district": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "city": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "state": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "pincode": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "lat_long": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "borrower": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "borrower_reference",
+        "identity",
+        "contact",
+        "applicant_type",
+        "relationship_with_primary_applicant",
+        "profile_segment",
+        "education",
+        "marital_status",
+        "personal_profile_summary",
+        "employment_info",
+        "salary_info",
+        "business_info",
+        "business_income_info",
+        "pension_info",
+        "rental_income_info",
+        "agriculture_income_info",
+        "other_income_info",
+        "bank_accounts",
+        "bureau_reports",
+        "existing_loans",
+        "kyc_records"
+      ],
+      "properties": {
+        "borrower_reference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_name",
+            "normalized_name",
+            "source_role",
+            "borrower_sequence"
+          ],
+          "properties": {
+            "source_name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "normalized_name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "source_role": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "borrower_sequence": {
+              "$ref": "#/$defs/nullableInteger"
+            }
+          }
+        },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "full_name_raw",
+            "first_name",
+            "middle_name",
+            "last_name",
+            "dob",
+            "age_years",
+            "gender",
+            "nationality",
+            "pan",
+            "aadhaar",
+            "differently_abled"
+          ],
+          "properties": {
+            "full_name_raw": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "first_name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "middle_name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "last_name": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "dob": {
+              "$ref": "#/$defs/dateString"
+            },
+            "age_years": {
+              "$ref": "#/$defs/nullableInteger"
+            },
+            "gender": {
+              "$ref": "#/$defs/rawNormalizedString"
+            },
+            "nationality": {
+              "$ref": "#/$defs/rawNormalizedString"
+            },
+            "pan": {
+              "$ref": "#/$defs/nullableString",
+              "description": "Canonical borrower PAN used for borrower identification and entity matching. Populate only from explicit borrower-level CAM data. Detailed PAN document metadata belongs in kyc_records."
+            },
+            "aadhaar": {
+              "$ref": "#/$defs/nullableString",
+              "description": "Canonical borrower Aadhaar number used for borrower identification and entity matching. Populate only from explicit borrower-level CAM data. Detailed Aadhaar document metadata belongs in kyc_records."
+            },
+            "differently_abled": {
+              "$ref": "#/$defs/nullableBoolean"
+            }
+          }
+        },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "email",
+            "mobile_number",
+            "alternate_mobile_number"
+          ],
+          "properties": {
+            "email": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "mobile_number": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "alternate_mobile_number": {
+              "$ref": "#/$defs/nullableString"
+            }
+          }
+        },
+        "applicant_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "relationship_with_primary_applicant": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "profile_segment": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "education": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "marital_status": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "personal_profile_summary": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "employment_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/employmentInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "salary_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/salaryInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/businessInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_income_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/businessIncomeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pension_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/pensionInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rental_income_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rentalIncomeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agriculture_income_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/agricultureIncomeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "other_income_info": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/otherIncomeInfo"
+          }
+        },
+        "bank_accounts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bankAccount"
+          }
+        },
+        "bureau_reports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bureauReport"
+          }
+        },
+        "existing_loans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/existingLoan"
+          }
+        },
+        "kyc_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/kycRecord"
+          },
+          "description": "Detailed KYC document records such as PAN, Aadhaar, Passport, Driving Licence or Voter ID, including issuing and validity information. The primary PAN/Aadhaar identifiers used for matching remain in identity.pan and identity.aadhaar."
+        }
+      }
+    },
+    "employmentInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "employer_name",
+        "employment_type",
+        "joining_date",
+        "designation",
+        "current_experience_years",
+        "total_experience_years",
+        "employment_address",
+        "employment_remarks"
+      ],
+      "properties": {
+        "employer_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "employment_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "joining_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "designation": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "current_experience_years": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "total_experience_years": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "employment_address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "employment_remarks": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "salaryInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "income_mode",
+        "declared_monthly_income",
+        "assessed_monthly_income",
+        "gross_fixed_salary",
+        "variable_salary",
+        "salary_credited_to_bank",
+        "income_document",
+        "salary_months"
+      ],
+      "properties": {
+        "income_mode": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "declared_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gross_fixed_salary": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "variable_salary": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "salary_credited_to_bank": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "income_document": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "salary_months": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "month",
+              "gross_salary",
+              "net_salary"
+            ],
+            "properties": {
+              "month": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "gross_salary": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "net_salary": {
+                "$ref": "#/$defs/nullableNumber"
+              }
+            }
+          }
+        }
+      }
+    },
+    "businessInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_name",
+        "constitution",
+        "nature_of_business",
+        "subprofile",
+        "business_start_date",
+        "years_in_business",
+        "number_of_employees",
+        "office_type",
+        "udyam_number",
+        "gstin",
+        "business_address",
+        "business_remarks"
+      ],
+      "properties": {
+        "business_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "constitution": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "nature_of_business": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "subprofile": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "business_start_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "years_in_business": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "number_of_employees": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "office_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "udyam_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "gstin": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "business_address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_remarks": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "businessIncomeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "income_assessment_method",
+        "declared_monthly_income",
+        "assessed_gross_monthly_income",
+        "business_expenses",
+        "assessed_net_monthly_income",
+        "average_gross_receipts_per_month",
+        "average_gross_profit_per_month",
+        "gross_profit_margin_percent",
+        "net_profit_margin_percent",
+        "income_document_type",
+        "income_source",
+        "financials",
+        "gst_returns"
+      ],
+      "properties": {
+        "income_assessment_method": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "declared_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_gross_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "business_expenses": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_net_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "average_gross_receipts_per_month": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "average_gross_profit_per_month": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gross_profit_margin_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "net_profit_margin_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "income_document_type": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "income_source": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "financials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/financialYear"
+          }
+        },
+        "gst_returns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gstReturn"
+          }
+        }
+      }
+    },
+    "financialYear": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finance_type",
+        "financial_year",
+        "itr",
+        "profit_and_loss",
+        "balance_sheet"
+      ],
+      "properties": {
+        "finance_type": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "financial_year": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "itr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itr_form",
+            "itr_filing_date",
+            "salary",
+            "house_property",
+            "capital_gains",
+            "profit_or_gain_from_business_or_profession",
+            "income_from_other_sources",
+            "gross_total_income",
+            "total_tax_liability",
+            "comments"
+          ],
+          "properties": {
+            "itr_form": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "itr_filing_date": {
+              "$ref": "#/$defs/dateString"
+            },
+            "salary": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "house_property": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "capital_gains": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "profit_or_gain_from_business_or_profession": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "income_from_other_sources": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "gross_total_income": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "total_tax_liability": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "comments": {
+              "$ref": "#/$defs/nullableString"
+            }
+          }
+        },
+        "profit_and_loss": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "total_revenue",
+                "gross_profit",
+                "ebitda",
+                "profit_before_tax",
+                "profit_after_tax",
+                "cash_profit",
+                "total_expenses",
+                "comments"
+              ],
+              "properties": {
+                "total_revenue": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "gross_profit": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "ebitda": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "profit_before_tax": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "profit_after_tax": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "cash_profit": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_expenses": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "comments": {
+                  "$ref": "#/$defs/nullableString"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "balance_sheet": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "total_assets",
+                "total_liabilities",
+                "total_capital",
+                "total_current_assets",
+                "total_current_liabilities",
+                "total_non_current_assets",
+                "total_non_current_liabilities",
+                "comments"
+              ],
+              "properties": {
+                "total_assets": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_liabilities": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_capital": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_current_assets": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_current_liabilities": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_non_current_assets": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "total_non_current_liabilities": {
+                  "$ref": "#/$defs/nullableNumber"
+                },
+                "comments": {
+                  "$ref": "#/$defs/nullableString"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "gstReturn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "gstin",
+        "gst_return",
+        "return_period_from",
+        "return_period_to",
+        "return_filing_date",
+        "gross_sales",
+        "gross_purchases",
+        "gross_profit",
+        "total_gst_liability",
+        "comments"
+      ],
+      "properties": {
+        "scheme": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "gstin": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "gst_return": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "return_period_from": {
+          "$ref": "#/$defs/dateString"
+        },
+        "return_period_to": {
+          "$ref": "#/$defs/dateString"
+        },
+        "return_filing_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "gross_sales": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gross_purchases": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gross_profit": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "total_gst_liability": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "comments": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "pensionInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "former_employer",
+        "retirement_date",
+        "declared_monthly_pension",
+        "assessed_monthly_pension",
+        "pension_credited_to_bank",
+        "pension_remarks"
+      ],
+      "properties": {
+        "former_employer": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "retirement_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "declared_monthly_pension": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_monthly_pension": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "pension_credited_to_bank": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "pension_remarks": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "rentalIncomeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property_description",
+        "declared_monthly_income",
+        "assessed_monthly_income"
+      ],
+      "properties": {
+        "property_description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "declared_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
+    },
+    "agricultureIncomeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "land_details",
+        "declared_monthly_income",
+        "assessed_monthly_income"
+      ],
+      "properties": {
+        "land_details": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "declared_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
+    },
+    "otherIncomeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "income_type_raw",
+        "description",
+        "declared_monthly_income",
+        "assessed_monthly_income"
+      ],
+      "properties": {
+        "income_type_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "declared_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
+    },
+    "bankAccount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_holder_name_raw",
+        "account_number",
+        "account_type",
+        "bank_name",
+        "remark",
+        "repayment_account",
+        "average_bank_balance",
+        "statement_from",
+        "statement_to",
+        "banking_analysis"
+      ],
+      "properties": {
+        "account_holder_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "account_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "account_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "bank_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "remark": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "repayment_account": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "average_bank_balance": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "statement_from": {
+          "$ref": "#/$defs/dateString"
+        },
+        "statement_to": {
+          "$ref": "#/$defs/dateString"
+        },
+        "banking_analysis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "month",
+              "balance_day_1",
+              "balance_day_2",
+              "balance_day_3",
+              "monthly_average_balance",
+              "deposit_amount",
+              "considered"
+            ],
+            "properties": {
+              "month": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "balance_day_1": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "balance_day_2": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "balance_day_3": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "monthly_average_balance": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "deposit_amount": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "considered": {
+                "$ref": "#/$defs/nullableBoolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "bureauReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "borrower_name_raw",
+        "credit_bureau",
+        "credit_score",
+        "score_date",
+        "remarks"
+      ],
+      "properties": {
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "credit_bureau": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "credit_score": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "score_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "remarks": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "existingLoan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "borrower_name_raw",
+        "loan_product_raw",
+        "loan_type",
+        "loan_subtype",
+        "lender_name",
+        "loan_amount",
+        "sanction_amount",
+        "outstanding_amount",
+        "monthly_obligation",
+        "considered_monthly_obligation",
+        "interest_rate_percent",
+        "loan_start_date",
+        "loan_closed_date",
+        "loan_status",
+        "closure_or_prepayment_status_raw",
+        "closure_required_before_disbursement",
+        "asset_classification",
+        "overdue_amount",
+        "obligated_for_foir",
+        "repayment_track",
+        "ownership_type",
+        "balance_tenure_months"
+      ],
+      "properties": {
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "loan_product_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "loan_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "loan_subtype": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "lender_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "loan_amount": {
+          "$ref": "#/$defs/nullableNumber",
+          "description": "Original or reported facility amount from the source CAM/bureau record. Keep separate from sanction_amount. Do not copy sanction_amount into this field unless the source explicitly presents both values as equal."
+        },
+        "sanction_amount": {
+          "$ref": "#/$defs/nullableNumber",
+          "description": "Amount sanctioned or approved by the lender/bureau. Keep separate from loan_amount even when both are present."
+        },
+        "outstanding_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "monthly_obligation": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "considered_monthly_obligation": {
+          "$ref": "#/$defs/nullableNumber",
+          "description": "Monthly amount actually considered in FOIR for this facility. Keep separate from the printed EMI/monthly_obligation. May be 0 only when the CAM explicitly excludes the facility from FOIR."
+        },
+        "interest_rate_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "loan_start_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "loan_closed_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "loan_status": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "closure_or_prepayment_status_raw": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Raw source wording about closure, foreclosure, prepayment, balance transfer or closure-before-disbursement. This is not a loan subtype."
+        },
+        "closure_required_before_disbursement": {
+          "$ref": "#/$defs/nullableBoolean",
+          "description": "True only when the CAM explicitly requires the facility to close before disbursement."
+        },
+        "asset_classification": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "overdue_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "obligated_for_foir": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "repayment_track": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "ownership_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "balance_tenure_months": {
+          "$ref": "#/$defs/nullableInteger"
+        }
+      }
+    },
+    "kycRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_type",
+        "document_uid",
+        "issued_by",
+        "issuing_date",
+        "last_renewal_date",
+        "valid_till"
+      ],
+      "properties": {
+        "document_type": {
+          "$ref": "#/$defs/rawNormalizedString",
+          "description": "Type of the detailed KYC document record."
+        },
+        "document_uid": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Document number/UID for this KYC record. For PAN or Aadhaar, this may repeat identity.pan or identity.aadhaar by design; identity stores the canonical matching identifier while kyc_records stores document-level details."
+        },
+        "issued_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "issuing_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "last_renewal_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "valid_till": {
+          "$ref": "#/$defs/dateString"
+        }
+      }
+    },
+    "property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "property_type",
+        "builder_name",
+        "carpet_area_sq_ft",
+        "authorized_by",
+        "rera_number",
+        "stage_of_construction_percent",
+        "agreement_value",
+        "market_value",
+        "distress_value",
+        "cost_of_land",
+        "stamp_duty_and_registration",
+        "property_ownership",
+        "property_age_years",
+        "end_use"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/address"
+        },
+        "property_type": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "builder_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "carpet_area_sq_ft": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "authorized_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "rera_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "stage_of_construction_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "agreement_value": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "market_value": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "distress_value": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "cost_of_land": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "stamp_duty_and_registration": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "property_ownership": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "property_age_years": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "end_use": {
+          "$ref": "#/$defs/rawNormalizedString"
+        }
+      }
+    },
+    "ownContribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_amount",
+        "payments",
+        "arranged_from"
+      ],
+      "properties": {
+        "total_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "payments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "date",
+              "amount",
+              "mode_of_payment",
+              "remark"
+            ],
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/dateString"
+              },
+              "amount": {
+                "$ref": "#/$defs/nullableNumber"
+              },
+              "mode_of_payment": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "remark": {
+                "$ref": "#/$defs/nullableString"
+              }
+            }
+          }
+        },
+        "arranged_from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "personal_savings",
+            "asset_disposal",
+            "family",
+            "other"
+          ],
+          "properties": {
+            "personal_savings": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "asset_disposal": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "family": {
+              "$ref": "#/$defs/nullableNumber"
+            },
+            "other": {
+              "$ref": "#/$defs/nullableNumber"
+            }
+          }
+        }
+      }
+    },
+    "caseIncomeSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared_total_monthly_income",
+        "assessed_total_gross_monthly_income",
+        "assessed_total_net_monthly_income",
+        "considered_monthly_obligations",
+        "income_assessment_narrative"
+      ],
+      "properties": {
+        "declared_total_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_total_gross_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "assessed_total_net_monthly_income": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "considered_monthly_obligations": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "income_assessment_narrative": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "insurance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider_raw",
+        "provider",
+        "insurance_description_raw",
+        "type_of_insurance",
+        "sum_assured",
+        "coverage_term_years",
+        "premium_before_tax",
+        "gst_amount",
+        "premium_amount_including_gst",
+        "insured_borrower_name_raw"
+      ],
+      "properties": {
+        "provider_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "provider": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "insurance_description_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "type_of_insurance": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "sum_assured": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "coverage_term_years": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "premium_before_tax": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gst_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "premium_amount_including_gst": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "insured_borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "applicationFees": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "loan_amount_for_fee_calculation",
+        "fee_percent",
+        "fee_before_gst",
+        "gst_amount",
+        "total_application_fees",
+        "initial_application_fees",
+        "waiver_fees",
+        "paid_fees",
+        "balance_fees"
+      ],
+      "properties": {
+        "loan_amount_for_fee_calculation": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "fee_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "fee_before_gst": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gst_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "total_application_fees": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "initial_application_fees": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "waiver_fees": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "paid_fees": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "balance_fees": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenure_months",
+        "roi_percent",
+        "eligible_foir_percent",
+        "foir_deviation_percent",
+        "corrected_foir_percent",
+        "eligible_loan_amount",
+        "approved_loan_amount_excluding_pending_fee",
+        "emi_excluding_pending_fee",
+        "appraised_foir_percent",
+        "appraised_iir_percent",
+        "appraised_lcr_percent",
+        "appraised_ltv_percent",
+        "final_loan_amount",
+        "final_emi",
+        "final_foir_percent",
+        "final_iir_percent",
+        "final_ltv_percent",
+        "eligibility_ltv_percent",
+        "ltv_deviation_percent",
+        "final_lcr_percent",
+        "eligibility_lcr_percent",
+        "lcr_deviation_percent",
+        "remarks"
+      ],
+      "properties": {
+        "tenure_months": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "roi_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "eligible_foir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "foir_deviation_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "corrected_foir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "eligible_loan_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "approved_loan_amount_excluding_pending_fee": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "emi_excluding_pending_fee": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "appraised_foir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "appraised_iir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "appraised_lcr_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "appraised_ltv_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_loan_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_emi": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_foir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_iir_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_ltv_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "eligibility_ltv_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "ltv_deviation_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_lcr_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "eligibility_lcr_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "lcr_deviation_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "remarks": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "deviation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "mitigant",
+        "level",
+        "borrower_name_raw",
+        "status"
+      ],
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "mitigant": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "level": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "status": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_loan_amount",
+        "general_insurance_amount",
+        "life_insurance_amount",
+        "total_insurance_amount",
+        "loan_including_insurance_excluding_pending_fee",
+        "pending_processing_fee",
+        "base_loan_plus_pending_processing_fee",
+        "final_loan_amount",
+        "interest_rate_percent",
+        "tenure_months",
+        "emi",
+        "recommendation_summary"
+      ],
+      "properties": {
+        "base_loan_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "general_insurance_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "life_insurance_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "total_insurance_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "loan_including_insurance_excluding_pending_fee": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "pending_processing_fee": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "base_loan_plus_pending_processing_fee": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "final_loan_amount": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "interest_rate_percent": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "tenure_months": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "emi": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "recommendation_summary": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type_of_verification",
+        "borrower_name_raw",
+        "place_of_verification",
+        "address",
+        "address_pincode",
+        "name_of_person_contacted",
+        "contact_number",
+        "relationship_with_borrower",
+        "verified_vintage",
+        "verification_status",
+        "tpc_reference",
+        "verification_comments",
+        "visit_by",
+        "visit_date",
+        "visit_time",
+        "verification_by",
+        "verification_date"
+      ],
+      "properties": {
+        "type_of_verification": {
+          "$ref": "#/$defs/rawNormalizedString"
+        },
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "place_of_verification": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address_pincode": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "name_of_person_contacted": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "contact_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "relationship_with_borrower": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verified_vintage": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "tpc_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verification_comments": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "visit_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "visit_date": {
+          "$ref": "#/$defs/dateString"
+        },
+        "visit_time": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verification_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "verification_date": {
+          "$ref": "#/$defs/dateString"
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approval_type",
+        "employee_id",
+        "employee_name",
+        "department",
+        "designation",
+        "signed"
+      ],
+      "properties": {
+        "approval_type": {
+          "type": "string",
+          "enum": [
+            "RECOMMENDED_BY",
+            "REPORT_PREPARED_BY",
+            "APPROVED_BY",
+            "OTHER"
+          ]
+        },
+        "employee_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "employee_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "department": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "designation": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "signed": {
+          "$ref": "#/$defs/nullableBoolean"
+        }
+      }
+    },
+    "sourceEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field_path",
+        "entity_type",
+        "borrower_name_raw",
+        "entity_reference_raw",
+        "raw_value",
+        "page_number",
+        "block_id",
+        "section",
+        "source_key",
+        "association_type",
+        "explicit_or_inferred"
+      ],
+      "properties": {
+        "field_path": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "CASE",
+            "APPLICATION",
+            "BORROWER",
+            "BANK_ACCOUNT",
+            "BUREAU_REPORT",
+            "EXISTING_LOAN",
+            "PROPERTY",
+            "INSURANCE",
+            "VERIFICATION",
+            "APPROVAL",
+            "OTHER"
+          ]
+        },
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Populate for borrower-linked evidence; otherwise null."
+        },
+        "entity_reference_raw": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Stable source identifier when available, such as borrower name, account number, loan product plus lender, property address or verification type."
+        },
+        "raw_value": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "page_number": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "block_id": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Sarvam/source block identifier when available; otherwise null."
+        },
+        "section": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "source_key": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "association_type": {
+          "type": "string",
+          "enum": [
+            "SAME_KEY_VALUE_PAIR",
+            "SAME_TABLE_ROW",
+            "SAME_TABLE_COLUMN",
+            "EXPLICIT_NARRATIVE",
+            "CROSS_PAGE_CONTINUATION",
+            "REPEATED_CONFIRMATION",
+            "MULTIPLE_SOURCE_INFERENCE",
+            "SECTION_LEVEL_INFERENCE",
+            "UNKNOWN"
+          ]
+        },
+        "explicit_or_inferred": {
+          "type": "string",
+          "enum": [
+            "EXPLICIT",
+            "INFERRED"
+          ]
+        }
+      }
+    },
+    "extractionIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field_path",
+        "issue_type",
+        "description",
+        "candidates",
+        "review_required"
+      ],
+      "properties": {
+        "field_path": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "issue_type": {
+          "type": "string",
+          "enum": [
+            "MISSING",
+            "UNMAPPED_ENUM",
+            "AMBIGUOUS_BORROWER",
+            "STRUCTURAL_REVIEW",
+            "PLACEHOLDER_VALUE",
+            "FORMULA_MISMATCH",
+            "INVALID_FORMAT",
+            "WRONG_PROFILE_BRANCH_RISK",
+            "OTHER"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "source_page",
+              "source_section"
+            ],
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              "source_page": {
+                "$ref": "#/$defs/nullableInteger"
+              },
+              "source_section": {
+                "$ref": "#/$defs/nullableString"
+              }
+            }
+          }
+        },
+        "review_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "conflictCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_value",
+        "normalized_value",
+        "page_number",
+        "block_id",
+        "section_name",
+        "source_key"
+      ],
+      "properties": {
+        "raw_value": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "normalized_value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "page_number": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "block_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "section_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "source_key": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field_path",
+        "entity_type",
+        "borrower_name_raw",
+        "entity_reference_raw",
+        "candidates",
+        "suggested_value",
+        "suggestion_reason",
+        "resolution_status",
+        "review_required"
+      ],
+      "properties": {
+        "field_path": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "CASE",
+            "APPLICATION",
+            "BORROWER",
+            "BANK_ACCOUNT",
+            "BUREAU_REPORT",
+            "EXISTING_LOAN",
+            "PROPERTY",
+            "INSURANCE",
+            "VERIFICATION",
+            "APPROVAL",
+            "OTHER"
+          ]
+        },
+        "borrower_name_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "entity_reference_raw": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/conflictCandidate"
+          }
+        },
+        "suggested_value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "suggestion_reason": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "resolution_status": {
+          "type": "string",
+          "enum": [
+            "UNRESOLVED",
+            "SYSTEM_SUGGESTED",
+            "CHECKER_RESOLVED"
+          ]
+        },
+        "review_required": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "family": "export_template",
+  "query": "export template",
+  "results": [
+    {
+      "id": "export-template-upload",
+      "family": "export_template",
+      "title": "Upload an XLSX export template",
+      "source": "{\"product_id\":\"<product UUID>\",\"expected_updated_at\":\"<updated_at from get_product_export_templates>\",\"source_files\":[{\"filename\":\"offer.xlsx\",\"content_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"encoding\":\"base64\",\"source\":\"<base64 XLSX bytes>\"}]}\n",
+      "score": 32,
+      "guidance": "Supply real XLSX bytes as base64 and replace the product template set with put_product_export_templates.",
+      "caveat": "Call get_product_export_templates first. The JSON shows the write arguments; replace all placeholders with its product/timestamp and real base64 XLSX bytes.",
+      "write_tool": "put_product_export_templates"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "export_template"
+    }
+  },
+  "possible_families": [
+    "export_template"
+  ],
+  "inferred_family": "export_template",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

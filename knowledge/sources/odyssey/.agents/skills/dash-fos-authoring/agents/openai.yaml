@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash FOS Authoring"
+  short_description: "Author maintainable Dash FOS configuration"
+  default_prompt: "Use $dash-fos-authoring to author and verify a minimal Dash FOS configuration."

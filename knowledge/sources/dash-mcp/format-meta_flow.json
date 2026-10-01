@@ -1,0 +1,7 @@
+{
+  "runtime": "Define at least one of inputs/input_spec, workflow_config/workflow_spec, execution_steps, roles/role_spec, or handlers.",
+  "files": "Exactly one UTF-8 Elixir file. The write evaluates and normalizes recognized sections before persistence.",
+  "summary": "An environment MetaFlow file defines workflow automation sections.",
+  "example": "input_spec = [[:form, \"request\", \"Request\", [[\"application_id\", \"Application ID\", \"string\"]]]]\nrole_spec = [[\"operator\", [\"view\", \"create\", \"edit\"]]]\nhandlers = []",
+  "ownership": "environment"
+}

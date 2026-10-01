@@ -1,0 +1,134 @@
+{
+  "family": "udc",
+  "query": "udc field stage task",
+  "results": [
+    {
+      "id": "udc-task-stage",
+      "family": "udc",
+      "title": "Define a field and task-based stage",
+      "source": "udf = %{\"application\" => [%{\"name\" => \"applicant_reference\", \"type\" => \"text\", \"label\" => \"Applicant Reference\"}]}\nuds = %{}\nudl = %{\"application\" => [[\"udfd\", \"Additional fields\", \"udf\"]]}\nstages = [[\"Application Review\", [[1, \"review_application\", \"Review application\", \"Check submitted details\", \"review\", [\"maker:role:reviewer\", \"checker:role:approver\"], [], []]]]]\n",
+      "score": 51,
+      "guidance": "Rebind all UDC values. Stages are ordered [stage_name, tasks] entries.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-task-dependency",
+      "family": "udc",
+      "title": "Make a task depend on another same-stage task",
+      "source": "udf = %{}\nuds = %{}\nudl = %{}\nstages = [[\"Review\", [[1, \"collect_documents\", \"Collect documents\", \"Collect required documents\", \"review\", [\"maker:role:reviewer\"], [], []], [2, \"approve\", \"Approve\", \"Approve after document collection\", \"review\", [\"maker:role:approver\"], [], [\"collect_documents\"]]]]]\n",
+      "score": 40,
+      "guidance": "Dependencies are same-stage task stubs; declare the prerequisite task first for readability.",
+      "caveat": "Unknown dependency stubs and dependency cycles are not rejected during UDC ingestion.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-application-fields",
+      "family": "udc",
+      "title": "Add text and multi-select application fields",
+      "source": "udf = %{\"application\" => [%{\"name\" => \"customer_note\", \"type\" => \"text\", \"label\" => \"Customer note\"}, %{\"name\" => \"segments\", \"type\" => \"options\", \"label\" => \"Segments\", \"options\" => [\"Retail\", \"Business\"], \"many\" => true}]}\nuds = %{}\nudl = %{\"application\" => [[\"udfd\", \"Additional fields\", \"udf\"]]}\nstages = [[\"Review\", []]]\n",
+      "score": 31,
+      "guidance": "UDF is keyed by entity kind; add a udf layout entry so the form renders the configured fields.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-mandatory-task",
+      "family": "udc",
+      "title": "Add a mandatory approval task",
+      "source": "udf = %{}\nuds = %{}\nudl = %{}\nstages = [[\"Approval\", [[1, \"approve_application**\", \"Approve application\", \"Review and decide\", \"approval\", [\"maker:role:approver\"], [], []]]]]\n",
+      "score": 30,
+      "guidance": "End the task stub with **. Runtime removes the suffix and marks the task mandatory.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-task-button-action",
+      "family": "udc",
+      "title": "Add a task button action",
+      "source": "action_source = ~S(fn _application, _user -> [[\"text\", \"Ready\"]] end)\nencoded_action = Base.encode64(action_source)\nudf = %{}\nuds = %{}\nudl = %{}\nstages = [[\"Review\", [[1, \"review\", \"Review\", \"Review application\", \"review\", [\"maker:role:reviewer\"], [[\"Preview\", encoded_action]], []]]]]\n",
+      "score": 25,
+      "guidance": "Encode source that evaluates to an arity-two function; each task action is [button_name, encoded_source].",
+      "caveat": "Ingestion stores the encoded function. Decoding, evaluation, rendering, and business behavior occur when the task action runs.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-task-deadline",
+      "family": "udc",
+      "title": "Add a task deadline",
+      "source": "udf = %{}\nuds = %{}\nudl = %{}\nstages = [[\"Approval\", [[1, \"approve\", \"Approve\", \"Review and decide\", \"approval\", [\"maker:role:approver\"], [], [], \"1d\"]]]]\n",
+      "score": 25,
+      "guidance": "The ninth task position is a duration such as 1d, 13h, or 2d12h30m.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-application-listing",
+      "family": "udc",
+      "title": "Configure application listing status options",
+      "source": "udf = %{}\nuds = %{}\nudl = %{\"application_listing\" => [[\"lender_unique_id\", \"Application ID\", \"text\"], [\"status\", \"Status\", [\"options\", [\"New\", \"In Review\", \"Approved\"]]], [\"priority\", \"Priority\", [\"options\", [\"High\", \"Medium\", \"Low\"]]]]}\nstages = [[\"Review\", []]]\n",
+      "score": 12,
+      "guidance": "application_listing only renders supported application-list fields; status options configure its select filter.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-nested-association-layout",
+      "family": "udc",
+      "title": "Render company, partnership, and sole proprietor association layouts",
+      "source": "udf = %{}\nuds = %{}\nudl = %{\"application\" => [[\"companies\", \"Companies\", [\"assoc\", [[\"name\", \"Company name\", \"text\"], [\"mobile_number\", \"Mobile number\", \"text\"]]]], [\"partnership_firms\", \"Partnership firms\", [\"assoc\", [[\"name\", \"Firm name\", \"text\"], [\"mobile_number\", \"Mobile number\", \"text\"]]]], [\"sole_proprietorships\", \"Sole proprietorships\", [\"assoc\", [[\"name\", \"Proprietor name\", \"text\"], [\"mobile_number\", \"Mobile number\", \"text\"]]]]]}\nstages = [[\"Review\", []]]\n",
+      "score": 12,
+      "guidance": "Association layouts recurse through existing Ecto association and field names.",
+      "caveat": "Borrowers and descendant schemas are legacy and must not be used for new configuration.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-legacy-borrower-redirect",
+      "family": "udc",
+      "title": "Replace a legacy borrower form with current business entity layouts",
+      "source": "udf = %{}\nuds = %{}\nudl = %{\"application\" => [[\"companies\", \"Companies\", [\"assoc\", [[\"name\", \"Company name\", \"text\"]]]], [\"partnership_firms\", \"Partnership firms\", [\"assoc\", [[\"name\", \"Firm name\", \"text\"]]]], [\"sole_proprietorships\", \"Sole proprietorships\", [\"assoc\", [[\"name\", \"Proprietor name\", \"text\"]]]]]}\nstages = [[\"Review\", []]]\n",
+      "score": 10,
+      "guidance": "Do not create a borrower or descendant layout. Select the application association that matches the business type.",
+      "caveat": "Borrowers and descendant schemas are legacy. This source uses only current Application associations.",
+      "write_tool": "put_udc_source"
+    },
+    {
+      "id": "udc-uds-pass-through",
+      "family": "udc",
+      "title": "Understand the current UDS binding",
+      "source": "udf = %{}\nuds = %{}\nudl = %{}\nstages = [[\"Review\", []]]\n",
+      "score": 10,
+      "guidance": "UDS is evaluated and stored, but current lib/dash and lib/dash_web runtime has no active consumer or closed authoring grammar.",
+      "caveat": "Do not invent UDS section syntax; use UDF and UDL for current runtime-rendered fields and layouts.",
+      "write_tool": "put_udc_source"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "udc"
+    }
+  },
+  "possible_families": [
+    "udc"
+  ],
+  "inferred_family": "udc",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

@@ -1,28 +1,33 @@
 # Shared knowledge sources
 
-Use these files from `/home/mannjal/Mannjal-Knowledge`; both models access the
-same files through the shared skill links and project instructions.
+Both models use the same files through `~/Mannjal-Knowledge`, an alias for
+`~/Laertes/knowledge`. Start with `../INDEX.md` and load the relevant evidence.
 
 | Path | Use |
 | --- | --- |
-| `sources/odyssey/master_schema.json` | Controlled core-schema evidence for fields, entities, types, and relationships. |
-| `sources/odyssey/mapping fields.ex` | Candidate mapping expressions; verify against schema, template, and target runtime. |
-| `sources/odyssey/PROVENANCE.json` | Original repository commit, copy time, and SHA-256 hashes. |
-| `sources/system-capabilities/` | Original Mannjal platform capability document. |
-| `skills/mannjal-program-builder/references/` | Standards, proven lessons, evidence policy, and validation guidance. |
-| `sources/snapshots/odyssey/` | Historical setup-time backup, retained for recovery rather than working reference. |
+| `odyssey-live/` | Ignored local symlink to the organization checkout; current source inspection, read-only in protected sessions. |
+| `odyssey/` | Git-backed working-tree copy of tracked Odyssey source plus local schema and mapping. No organization Git metadata. |
+| `odyssey/master_schema.json` | Core fields, entities, types and relationships; refreshed before model launch. |
+| `odyssey/mapping fields.ex` | Candidate expressions; verify schema, template and target runtime. |
+| `odyssey/PROVENANCE.json` | Source commit, worktree status, UTC copy time, exclusions and file SHA-256 hashes. |
+| `system-capabilities/` | Original platform capability document. |
+| `dash-mcp/README.md` | Index of 198 reusable documentation responses pulled from Dash MCP, with exact calls and hashes. |
+| `../skills/mannjal-program-builder/references/` | Standards, scoped lessons, evidence policy and validation guidance. |
+| `snapshots/odyssey/` | Historical initial schema/mapping snapshots for recovery. |
 
-The schema and mapping are independent copies, not links into organization
-source. The skill's `references/mapping fields.ex` links only to the copy
-inside this knowledge folder. The organization repository is never a writable
-workspace or a source to edit. Its old `sources/odyssey-live` link was removed.
+A human pull of Odyssey immediately changes what the live symlink reads.
+`mannjal-work claude NAME` and `mannjal-work codex NAME` refresh the backed-up
+copy before launching. `mannjal-work refresh` does the same without launching;
+`mannjal-work backup` refreshes, commits knowledge and pushes to Laertes.
+Nothing pulls or writes to organization source. Git does not follow a symlink
+and back up its target: the copy supplies the actual personal-repository backup.
+The local live link is ignored so another machine does not inherit a broken
+absolute link; `mannjal-work install` recreates it when the checkout exists.
 
-The source copies are authoritative only for the recorded source/version.
-Verify target Dash runtime separately. They do not update automatically when
-Odyssey changes. If they become stale, record the gap and ask the human to
-supply refreshed evidence. Do not pull, checkout, generate files, change Git
-state, or write into Odyssey to obtain it. A human can refresh these copies
-and update provenance without modifying organization source.
-
-The old capability-document location still points to `sources/system-capabilities/`
-for compatibility. All active skill instructions use this knowledge path.
+Refresh rejects external source symlinks, excludes credential-like filenames,
+checks consistency before replacing the previous copy, and records exclusions.
+The backup includes tracked working-tree source and the two supplied local
+references, not arbitrary untracked files or the organization Git history.
+Use the last recorded copy offline. Copied source and MCP docs establish their
+recorded version only; verify exact target runtime and integration API contracts.
+The skill's mapping link points to the refreshed copy inside knowledge.
