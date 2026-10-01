@@ -1,0 +1,7 @@
+interface:
+  display_name: "Mannjal Program Builder"
+  short_description: "Design and validate smarter lending workflows"
+  default_prompt: "Use $mannjal-program-builder to design a user-friendly Mannjal lending program and prove its workflows in Dash."
+
+policy:
+  allow_implicit_invocation: true

@@ -25,9 +25,9 @@ When present, the agent must:
    if a required mapping/template source cannot be identified.
 
 For the Odyssey evidence model, the controlled sources are
-`/home/mannjal/odyssey-v2/master_schema.json` and
-`references/mapping fields.ex` in this skill (an exact copy of the ignored
-`/home/mannjal/odyssey-v2/mapping fields.ex`). The latter is a reference
+`/home/mannjal/Mannjal-Knowledge/sources/odyssey/master_schema.json` and
+`references/mapping fields.ex` in this skill (an exact knowledge copy of
+`/home/mannjal/Mannjal-Knowledge/sources/odyssey/mapping fields.ex`). The latter is a reference
 library only and cannot authorize implementation.
 
 ## Mandatory traceability model

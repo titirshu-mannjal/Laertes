@@ -10,6 +10,22 @@ only the requested specification, configuration, validation, and integration
 results. Use the program-required role count. Do not use the UDC builder
 skill. Do not modify production configuration without explicit authorization.
 
+## Shared knowledge and protected organization repository
+
+Both Claude Code and Codex load this same folder through their personal skill
+links. Use `/home/mannjal/Mannjal-Knowledge/sources/README.md` to locate the
+controlled schema, mapping reference, capability originals, and provenance.
+All required shared references are inside the knowledge folder. These copies
+establish their recorded source/version, not automatic proof of live runtime.
+
+The organization repository `/home/mannjal/odyssey-v2` is protected. Never edit,
+create, delete, rename, change permissions, run modifying Git commands, or
+change remote organization code through tools. Never attempt to bypass its
+protection or request writable access. Work only in the selected program
+folder and shared knowledge. Record missing evidence rather than changing
+organization source. Human-approved source refreshes copy evidence into
+knowledge; they never write back to Odyssey.
+
 ## Establish scope and inputs
 
 First identify whether the task is to explore ideas, design, build, review,
@@ -26,7 +42,7 @@ Missing required policy, evidence, approval, or runtime access blocks the
 affected implementation or release gate. It does not block useful design
 ideas: label unverified mechanisms as proposals with a concrete proof step.
 
-Use `/home/mannjal/odyssey-v2/master_schema.json` as the current authoritative
+Use `/home/mannjal/Mannjal-Knowledge/sources/odyssey/master_schema.json` as the current authoritative
 Odyssey core-schema reference. Check it before adding, relabelling, mapping,
 or removing core fields in UDC, UDL, CAM extraction, BRE, or templates. Do not
 assume a field is custom merely because it is absent from the ACPL UDF map;

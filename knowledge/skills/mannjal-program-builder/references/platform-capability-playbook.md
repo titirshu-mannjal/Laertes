@@ -4,7 +4,7 @@ Use this when designing a new Mannjal program, rethinking an operator journey,
 or combining several Dash configuration surfaces. The source is the internal
 `Copy of Mannjal Platform_ Tech Stack & Key Capabilities_310826.docx`
 (document says updated 21 August 2026), at
-`/home/mannjal/Mannjal Zenden/System Capability/`. Its statements describe
+`/home/mannjal/Mannjal-Knowledge/sources/system-capabilities/`. Its statements describe
 platform capabilities and boundaries. They do not prove that a given feature,
 provider, helper, event name, or permission is enabled in the target instance.
 Confirm exact syntax and behavior in Dash and with the program owner before

@@ -95,7 +95,7 @@ When a repository supplies an authoritative core schema, register it before
 designing UDC, UDF, UDL, CAM, BRE, or template paths. For the Odyssey audit,
 the current controlled source is:
 
-- `/home/mannjal/odyssey-v2/master_schema.json`
+- `/home/mannjal/Mannjal-Knowledge/sources/odyssey/master_schema.json`
 
 The schema is authoritative for the repository/version it belongs to when
 recording core field keys, labels, types, options, entities, relationships,
@@ -118,7 +118,7 @@ When a mapping reference is supplied, register it separately from production
 truth. For the Odyssey audit, the controlled mapping reference is:
 
 - [mapping fields.ex](mapping%20fields.ex), an exact local safety copy of
-  `/home/mannjal/odyssey-v2/mapping fields.ex` (ignored by that repository)
+  `/home/mannjal/Mannjal-Knowledge/sources/odyssey/mapping fields.ex` (controlled knowledge copy)
 
 This file is a mapping-pattern reference, not automatically valid EEx, a
 complete CAM action, a template contract, or business truth. Every expression

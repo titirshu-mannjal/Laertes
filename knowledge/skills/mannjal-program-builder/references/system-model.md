@@ -13,7 +13,7 @@ schema source/version, runtime confirmation, classification
 ```
 
 The current controlled Odyssey source is
-`/home/mannjal/odyssey-v2/master_schema.json`. It is authoritative for the Odyssey repository
+`/home/mannjal/Mannjal-Knowledge/sources/odyssey/master_schema.json`. It is authoritative for the Odyssey repository
 snapshot's available core fields and relationships, but it does not establish
 global Dash behavior or business policy. A field must not be treated as a
 relabelled core field unless meaning, type, entity, and cardinality all match.
@@ -33,7 +33,7 @@ UNCERTAIN
 
 The controlled Odyssey mapping reference is
 [mapping fields.ex](mapping%20fields.ex), copied from
-`/home/mannjal/odyssey-v2/mapping fields.ex`. It is evidence for candidate
+`/home/mannjal/Mannjal-Knowledge/sources/odyssey/mapping fields.ex`. It is evidence for candidate
 mapping shapes only; it is not a valid action or an automatic system standard.
 
 Record each mapping as:

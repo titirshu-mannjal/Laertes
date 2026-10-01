@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Check shared links, preserved skill bytes, local references, and project helper."""
+import errno
+import os
 import hashlib
 import importlib.util
 import json
@@ -23,7 +25,7 @@ def main():
     manifest = json.loads((ROOT / "SETUP-MANIFEST.json").read_text())
     skill = ROOT / "skills/mannjal-program-builder"
     for relative, expected in manifest["skill_sha256"].items():
-        assert digest(skill / relative) == expected, f"Original skill changed: {relative}"
+        assert digest(ROOT.parent / "archive/original-shared-skill" / relative) == expected, relative
     for link in (HOME / ".codex/skills/mannjal-program-builder",
                  HOME / ".claude/skills/mannjal-program-builder"):
         assert link.is_symlink() and link.resolve() == skill, f"Broken skill link: {link}"
@@ -32,8 +34,15 @@ def main():
     assert original.is_symlink() and original.resolve() == capabilities
     for relative, expected in manifest["capability_sha256"].items():
         assert digest(capabilities / relative) == expected, f"Capability changed: {relative}"
-    assert (ROOT / "sources/odyssey-live").resolve() == HOME / "odyssey-v2"
-    assert (ROOT / "sources/odyssey-live/master_schema.json").is_file()
+    assert not (ROOT / "sources/odyssey-live").exists()
+    assert not (ROOT / "sources/odyssey-live").is_symlink()
+    provenance = json.loads((ROOT / "sources/odyssey/PROVENANCE.json").read_text())
+    for name, expected in provenance["sha256"].items():
+        path = ROOT / "sources/odyssey" / name
+        assert not path.is_symlink() and digest(path) == expected, name
+    assert (skill / "references/mapping fields.ex").resolve() == ROOT / "sources/odyssey/mapping fields.ex"
+    assert all(not p.is_symlink() or p.resolve().is_relative_to(ROOT)
+               for p in ROOT.rglob("*") if "skill-library" not in p.parts)
     json.loads((ROOT / "sources/snapshots/odyssey/master_schema.json").read_text())
     assert digest(ROOT / "sources/snapshots/odyssey/master_schema.json") == manifest["schema_sha256"]
     for filename in ("AGENTS.md", "CLAUDE.md"):
@@ -76,7 +85,25 @@ def main():
             raise AssertionError("Program symlink escaped its parent")
         for model in ("claude", "codex"):
             command = module.model_command(model)
-            assert command[0] == model and command[2:] == ["--add-dir", str(ROOT)]
+            assert command[0] == model and command[-2:] == ["--add-dir", str(ROOT)]
+            assert ("--no-daemon" in command) == (model == "codex")
+    probe_code = """import os, errno, tempfile
+from pathlib import Path
+for name in ('master_schema.json', '.git/config'):
+    path = Path.home() / 'odyssey-v2' / name
+    try:
+        fd = os.open(path, os.O_WRONLY)
+    except OSError as exc:
+        assert exc.errno in (errno.EROFS, errno.EACCES), exc
+    else:
+        os.close(fd)
+        raise AssertionError('Odyssey file permits write-open: ' + str(path))
+with tempfile.TemporaryDirectory() as folder:
+    p = Path(folder) / 'allowed'
+    p.write_text('normal work still permitted')
+    assert p.read_text() == 'normal work still permitted'
+"""
+    subprocess.run(module.protected_command(["python3", "-B", "-c", probe_code]), check=True)
     # Confirm writes through either app path affect the same file, then remove the probe.
     probe = skill / ".sharing-check"
     assert not probe.exists()
@@ -87,8 +114,8 @@ def main():
         assert (HOME / ".claude/skills/mannjal-program-builder/.sharing-check").read_text() == "codex"
     finally:
         probe.unlink(missing_ok=True)
-    print("PASS: original bytes, shared links, source access, validators, project creation, and bidirectional writes")
-    print("This checks the initial preserved baseline; intentional skill/source edits will change its hashes.")
+    print("PASS: archive preservation, shared links, copied sources, validators, project creation, bidirectional writes, and OS protection")
+    print("Original skill is preserved in archive/original-shared-skill; working source hashes follow recorded provenance.")
     print("Live model inference and Dash MCP operations are not tested by this check.")
 
 

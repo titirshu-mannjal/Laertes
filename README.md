@@ -6,7 +6,7 @@ conversations, configuration snapshots, and existing program backups.
 | Folder | Purpose |
 | --- | --- |
 | `knowledge/skills/mannjal-program-builder/` | Active shared skill; both local models use these exact files. |
-| `knowledge/sources/` | Capability originals, authoritative-source index, and labelled Odyssey backup snapshots. |
+| `knowledge/sources/` | Capability originals, controlled Odyssey copies, provenance, and historical backup snapshots. |
 | `knowledge/WORKFLOW.md` | Shared handoff and evidence instructions for program projects. |
 | `knowledge/scripts/` and `knowledge/templates/` | Project creation, model launch, verification, and handoff template. |
 | `knowledge/skill-library/claude-account/` | Preserved account-downloaded skill packages; organized for reference/recovery, not automatically installed. |
@@ -25,7 +25,7 @@ Local installation: this checkout lives at `~/Laertes`, and
 skill is connected to both applications; account/system/plugin skills are kept
 as recovery material and are not silently activated.
 
-The original skill and source bytes were verified. `knowledge/SETUP-MANIFEST.json`
+The initial skill is retained in `archive/original-shared-skill`; working instructions now reference knowledge copies and protect Odyssey. Original source bytes were verified. `knowledge/SETUP-MANIFEST.json`
 records the initial hashes and local rollback backup location.
 `archive/REORGANIZATION.json` maps every pre-existing tracked file to its new
 location and verifies that its contents were preserved. Existing files are

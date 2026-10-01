@@ -1,23 +1,28 @@
-# Knowledge sources
+# Shared knowledge sources
 
-`sources/system-capabilities/` holds the original capability documents. The old
-`/home/mannjal/Mannjal Zenden/System Capability` location points here, so either
-path edits the same documents. These files are included in the knowledge backup.
+Use these files from `/home/mannjal/Mannjal-Knowledge`; both models access the
+same files through the shared skill links and project instructions.
 
-`sources/odyssey-live` points to `/home/mannjal/odyssey-v2`. This link is ignored
-by Git: Odyssey remains the authoritative live repository, unchanged by setup.
-The original skill's absolute schema reference still works.
+| Path | Use |
+| --- | --- |
+| `sources/odyssey/master_schema.json` | Controlled core-schema evidence for fields, entities, types, and relationships. |
+| `sources/odyssey/mapping fields.ex` | Candidate mapping expressions; verify against schema, template, and target runtime. |
+| `sources/odyssey/PROVENANCE.json` | Original repository commit, copy time, and SHA-256 hashes. |
+| `sources/system-capabilities/` | Original Mannjal platform capability document. |
+| `skills/mannjal-program-builder/references/` | Standards, proven lessons, evidence policy, and validation guidance. |
+| `sources/snapshots/odyssey/` | Historical setup-time backup, retained for recovery rather than working reference. |
 
-`sources/snapshots/odyssey/master_schema.json` is the setup-time backup snapshot.
-Its source, date, and hash are in `SETUP-MANIFEST.json`. Treat it as historical
-evidence, not as proof that the running Dash system uses the same schema.
+The schema and mapping are independent copies, not links into organization
+source. The skill's `references/mapping fields.ex` links only to the copy
+inside this knowledge folder. The organization repository is never a writable
+workspace or a source to edit. Its old `sources/odyssey-live` link was removed.
 
-To refresh the schema backup deliberately:
+The source copies are authoritative only for the recorded source/version.
+Verify target Dash runtime separately. They do not update automatically when
+Odyssey changes. If they become stale, record the gap and ask the human to
+supply refreshed evidence. Do not pull, checkout, generate files, change Git
+state, or write into Odyssey to obtain it. A human can refresh these copies
+and update provenance without modifying organization source.
 
-```bash
-cp /home/mannjal/odyssey-v2/master_schema.json ~/Mannjal-Knowledge/sources/snapshots/odyssey/master_schema.json
-```
-
-Record the new source date/version in this file and review the diff before
-committing. The initial-baseline verification will then correctly report that
-the snapshot has changed.
+The old capability-document location still points to `sources/system-capabilities/`
+for compatibility. All active skill instructions use this knowledge path.

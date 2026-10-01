@@ -15,9 +15,14 @@ At the start of work:
 3. Record the knowledge Git commit and any relevant uncommitted changes in
    `STATUS.md`. If knowledge changed since the preceding phase, assess its
    effect on completed work and rerun affected checks before proceeding.
-4. Confirm access to required source files and Dash tools. The authoritative
-   schema remains `/home/mannjal/odyssey-v2/master_schema.json`; the tracked
-   schema snapshot is backup evidence, not automatic proof of current runtime.
+4. Read `sources/README.md` in shared knowledge. Use its controlled schema,
+   mapping reference, capability documents, and provenance. Confirm required
+   Dash tool access and applicability to the target runtime.
+5. The organization repository `/home/mannjal/odyssey-v2` is protected.
+   Never modify its files, permissions, Git state, or remote source through
+   any tool. Never bypass protection or request write access. All required
+   shared evidence is copied into knowledge; record missing evidence as a
+   blocker. Run model sessions through `mannjal-work` for OS write protection.
 
 During work:
 

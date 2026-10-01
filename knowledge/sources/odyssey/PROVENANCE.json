@@ -1,0 +1,11 @@
+{
+  "copied_at": "2026-10-01T15:02:49.078347+05:30",
+  "source_repository": "/home/mannjal/odyssey-v2",
+  "source_commit": "f4e15c8b2211f1770bb040e0c747e50b64ebf896",
+  "scope": "Controlled local evidence copy; verify applicability to target Dash runtime",
+  "sha256": {
+    "mapping fields.ex": "a91dd58c4f37021937750144f39b802b32459373a8a22814d13ca24beadc051e",
+    "master_schema.json": "7bda4b4f300ba9031cc9e31082f25ef39f237263f036270dc10bc6ecdda70c27"
+  },
+  "source_worktree_had_changes_at_copy": true
+}

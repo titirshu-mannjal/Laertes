@@ -7,6 +7,7 @@ import subprocess
 
 KNOWLEDGE = Path(__file__).resolve().parents[1]
 PROGRAMS = Path.home() / "Mannjal-Programs"
+ORGANIZATION = Path.home() / "odyssey-v2"
 
 
 def project_path(name):
@@ -45,7 +46,23 @@ def model_command(model):
               f"{KNOWLEDGE / 'skills/mannjal-program-builder/SKILL.md'}. "
               "Continue the next authorized action; update the handoff after work.")
     # Claude's --add-dir consumes multiple arguments; put the prompt before it.
-    return [model, prompt, "--add-dir", str(KNOWLEDGE)]
+    flags = ["--no-daemon"] if model == "codex" else []
+    return [model, *flags, prompt, "--add-dir", str(KNOWLEDGE)]
+
+
+def protected_command(command):
+    # Keep every local child process inside the same read-only organization mount.
+    if not ORGANIZATION.is_dir():
+        raise ValueError("Protected Odyssey directory is missing; refusing an unprotected launch.")
+    guard = Path(__file__).resolve()
+    prefix = ["bwrap", "--unshare-user", "--unshare-pid", "--die-with-parent",
+              "--bind", "/", "/", "--ro-bind", str(ORGANIZATION), str(ORGANIZATION),
+              "--proc", "/proc", "--dev-bind", "/dev", "/dev", "--cap-drop", "ALL",
+              "--ro-bind", str(guard), str(guard)]
+    for config in (Path.home() / ".codex/config.toml", Path.home() / ".claude/settings.json"):
+        if config.is_file():
+            prefix += ["--ro-bind", str(config), str(config)]
+    return prefix + ["--"] + command
 
 
 def main():
@@ -61,7 +78,8 @@ def main():
         if not target.is_dir():
             parser.error("Program folder does not exist. Run 'mannjal-work new NAME' first.")
         os.chdir(target)
-        os.execvp(args.action, model_command(args.action))
+        command = protected_command(model_command(args.action))
+        os.execvp(command[0], command)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"mannjal-work: {exc}\n")
 
