@@ -1,0 +1,42 @@
+# Shared Mannjal work
+
+Applies to Mannjal program work in this folder. Shared knowledge is at
+`/home/mannjal/Mannjal-Knowledge`; client work stays under
+`/home/mannjal/Mannjal-Programs` and must not be added to the knowledge repository.
+
+At the start of work:
+
+1. Read this project's `STATUS.md`, requirements, specification/workflow, and
+   recorded decisions. Continue from evidence in those files; do not assume a
+   previous conversation's contents are available.
+2. Load the latest `mannjal-program-builder` skill from the shared folder and
+   only the references needed for the current task. Use the same skill for
+   design, implementation, review, and validation.
+3. Record the knowledge Git commit and any relevant uncommitted changes in
+   `STATUS.md`. If knowledge changed since the preceding phase, assess its
+   effect on completed work and rerun affected checks before proceeding.
+4. Confirm access to required source files and Dash tools. The authoritative
+   schema remains `/home/mannjal/odyssey-v2/master_schema.json`; the tracked
+   schema snapshot is backup evidence, not automatic proof of current runtime.
+
+During work:
+
+- Keep client policy, thresholds, roles, applications, and outputs in this
+  program folder. Follow the existing skill's evidence and approval gates.
+- After meaningful progress and before handing off or ending a turn, update
+  `STATUS.md` with completed files, exact validation evidence, decisions,
+  uncertainties, and the next concrete action. Create `DECISIONS.md` only when
+  decisions need more space; link it from the status file.
+- Default to one active writer per project. When parallel work is explicitly
+  requested, use separate files or branches and reconcile changes before handoff.
+- When a lesson is demonstrably reusable, update the relevant shared reference
+  with evidence, prerequisites, and scope. Do not promote a single client's
+  policy or unverified model inference into a shared system rule.
+- For changed scripts, run an appropriate deterministic check. Review the Git
+  diff before recording a checkpoint. Do not claim Dash or production testing
+  passed unless it actually ran.
+- Commit only reviewed knowledge changes. Push only on an explicit backup
+  request; never include program folders, credentials, or unrelated changes.
+
+The user may choose either model for any phase. These files are the handoff,
+not a requirement to copy conversation histories between models.

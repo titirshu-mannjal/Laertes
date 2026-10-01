@@ -1,8 +1,12 @@
-# Never commit live login credentials or machine-local session plumbing.
-Agent Environments/Codex/.codex/auth.json
-Agent Environments/Claude/.claude/.credentials.json
+# Never add live credentials, runtime caches, or local client folders.
+**/auth.json
+**/.credentials.json
+**/.env
+**/.env.*
 **/*.sqlite-shm
 **/*.sqlite-wal
+**/__pycache__/
+**/*.py[cod]
 **/.tmp/
 **/mcp-oauth-locks/
 **/thread-writer-locks/
@@ -10,3 +14,5 @@ Agent Environments/Claude/.claude/.credentials.json
 **/shell-snapshots/
 **/paste-cache/
 **/.git/
+knowledge/sources/odyssey-live
+Mannjal-Programs/
