@@ -1,0 +1,71 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "DA Query Register",
+    "description": "All queries on pool loans, including archived loans (DA-Build-Plan.md s7.8 DB2).",
+    "settings": {},
+    "auto_refresh_seconds": null
+  },
+  "queries": [
+    {
+      "key": "query_table",
+      "name": "Queries",
+      "description": "Join on queries.application_id; archived loans included.",
+      "statement": "SELECT q.title, q.status, (CURRENT_DATE - q.inserted_at::date) AS age_days, COALESCE(q.assigned_to_meta->>'name', q.assigned_to_id::text) AS owner, a.udfd->>'orig_loan_id' AS loan_key, a.udfd->>'deal_code' AS deal_code FROM queries q JOIN applications a ON q.application_id = a.id WHERE a.udfd->>'orig_loan_id' IS NOT NULL ORDER BY q.inserted_at DESC LIMIT 1000",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "by_status",
+      "name": "Queries by status",
+      "description": "Open, InProgress, Request Review and Closed.",
+      "statement": "SELECT q.status, COUNT(*)::numeric AS query_count FROM queries q JOIN applications a ON q.application_id = a.id WHERE a.udfd->>'orig_loan_id' IS NOT NULL GROUP BY 1 ORDER BY 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "status_bar",
+      "type": "query",
+      "title": "Queries by status",
+      "description": "Queries that block final approval are those not Closed.",
+      "query_key": "by_status",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "status",
+        "y_field": "query_count",
+        "labels": "always"
+      },
+      "content": {},
+      "position": 0,
+      "layout": {
+        "w": 5,
+        "h": 5
+      }
+    },
+    {
+      "key": "query_table_card",
+      "type": "query",
+      "title": "Queries",
+      "description": "Table card config is PROVE (P-08). `owner` reads assigned_to_meta->>'name' (key unverified), else the user id.",
+      "query_key": "query_table",
+      "visualization_key": null,
+      "visualization_config": {},
+      "content": {},
+      "position": 1,
+      "layout": {
+        "w": 12,
+        "h": 8
+      }
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

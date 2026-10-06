@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DA Program on Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column (~72ch) with full-bleed figure panels; a sticky stage index on wide screens.
+   Palette: ledger paper + deal-stamp teal; red/amber/indigo/green carry rule semantics only. */
+:root{
+  --bg:#f4f6f4; --surface:#ffffff; --surface-2:#eaeeeb; --ink:#16201c; --muted:#5a6661; --line:#d2d9d5;
+  --accent:#0d6a58; --accent-soft:#dcefe9;
+  --hard:#b2372b; --hard-soft:#f7e2de;
+  --soft:#9a5d07; --soft-soft:#f6ebd6;
+  --data:#4357a3; --data-soft:#e3e7f6;
+  --ok:#2c7539; --ok-soft:#e0efe2;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101513; --surface:#171e1b; --surface-2:#1f2824; --ink:#e2e9e5; --muted:#98a59f; --line:#2d3833;
+    --accent:#52c2a7; --accent-soft:#163029;
+    --hard:#f0857a; --hard-soft:#3a1f1b;
+    --soft:#e3ab55; --soft-soft:#362913;
+    --data:#9aabf0; --data-soft:#1f2542;
+    --ok:#7cc78a; --ok-soft:#1a2e1e;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101513; --surface:#171e1b; --surface-2:#1f2824; --ink:#e2e9e5; --muted:#98a59f; --line:#2d3833;
+  --accent:#52c2a7; --accent-soft:#163029;
+  --hard:#f0857a; --hard-soft:#3a1f1b;
+  --soft:#e3ab55; --soft-soft:#362913;
+  --data:#9aabf0; --data-soft:#1f2542;
+  --ok:#7cc78a; --ok-soft:#1a2e1e;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);padding-inline:20px;padding-block:0 64px}
+.wrap{max-width:1120px;margin-inline:auto}
+.col{max-width:74ch}
+h1,h2,h3{font-family:var(--f-display);font-stretch:85%;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3.1rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.65rem;font-weight:750}
+h3{font-size:1.12rem;font-weight:700;font-stretch:90%}
+p{margin:0}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+.eyebrow{font:600 .72rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* header */
+header.top{padding-block:40px 28px;border-bottom:1px solid var(--line);display:grid;gap:14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .74rem/1 var(--f-mono);padding:6px 9px;border-radius:4px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.chip.st{background:var(--soft-soft);color:var(--soft);border-color:transparent}
+.lede{font-size:1.08rem;max-width:68ch;color:var(--ink)}
+.note{font-size:.84rem;color:var(--muted)}
+
+/* nav */
+nav.idx{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-20px;padding-inline:20px;overflow-x:auto}
+nav.idx ol{list-style:none;display:flex;gap:4px;margin:0 auto;padding:10px 0;max-width:1120px;white-space:nowrap}
+nav.idx a{display:block;text-decoration:none;color:var(--muted);font:500 .8rem/1 var(--f-body);padding:7px 10px;border-radius:4px}
+nav.idx a:hover{background:var(--surface-2);color:var(--ink)}
+
+section{padding-block:44px 8px;display:grid;gap:18px;scroll-margin-top:56px}
+section > .head{display:grid;gap:8px}
+section > .head p{color:var(--muted);max-width:72ch}
+
+/* figures */
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 18px 14px;display:grid;gap:10px;min-width:0}
+.fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig-scroll svg{display:block;width:100%;height:auto}
+.fig-scroll.wide svg{min-width:880px}
+.fig-scroll.mid svg{min-width:680px}
+figcaption{font-size:.86rem;color:var(--muted);max-width:90ch}
+figcaption b{color:var(--ink);font-weight:600}
+
+/* svg vocabulary */
+.d text{fill:var(--ink);font-family:var(--f-body);font-size:12px}
+.d .t-s{font-size:11px}
+.d .t-m{fill:var(--muted)}
+.d .t-b{font-weight:600}
+.d .t-h{font-family:var(--f-display);font-stretch:85%;font-weight:700;font-size:13px}
+.d .t-mono{font-family:var(--f-mono);font-size:11px}
+.d .ln{stroke:var(--muted);stroke-width:1.4;fill:none}
+.d .ln-a{stroke:var(--accent);stroke-width:1.6;fill:none}
+.d .ln-h{stroke:var(--hard);stroke-width:1.5;fill:none}
+.d .dash{stroke-dasharray:5 4}
+.d .lane{fill:var(--surface-2)}
+.d .lane2{fill:var(--surface)}
+.d .b{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.d .b-sys{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.3}
+.d .b-orig{fill:var(--data-soft);stroke:var(--data);stroke-width:1.3}
+.d .b-buy{fill:var(--surface);stroke:var(--ink);stroke-width:1.2}
+.d .b-chk{fill:var(--surface);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2}
+.d .b-hard{fill:var(--hard-soft);stroke:var(--hard);stroke-width:1.3}
+.d .b-soft{fill:var(--soft-soft);stroke:var(--soft);stroke-width:1.3}
+.d .b-data{fill:var(--data-soft);stroke:var(--data);stroke-width:1.3}
+.d .b-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.3}
+.d .b-grey{fill:var(--surface-2);stroke:var(--muted);stroke-width:1.2}
+.d .f-acc{fill:var(--accent)} .d .f-hard{fill:var(--hard)} .d .f-ok{fill:var(--ok)} .d .f-muted{fill:var(--muted)} .d .f-line{fill:var(--line)} .d .f-soft{fill:var(--soft)}
+.d .grid{stroke:var(--line);stroke-width:1}
+.d .bound{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:6 5}
+.ah{fill:var(--muted)} .ah-a{fill:var(--accent)} .ah-h{fill:var(--hard)}
+
+/* stage cards */
+.stages{display:grid;gap:12px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:64px 1fr;min-width:0}
+.stage .num{font:800 1.6rem/1 var(--f-display);font-stretch:80%;color:var(--accent);padding:18px 0 0 18px}
+.stage .body{padding:16px 18px 16px 0;display:grid;gap:10px;min-width:0}
+.stage .body > p{max-width:80ch}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px;font-size:.86rem}
+.kv div{display:grid;gap:3px;align-content:start;min-width:0}
+.kv dt{font:600 .68rem/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kv dd{margin:0}
+.gate{font-size:.84rem;padding:8px 10px;border-radius:5px;background:var(--surface-2)}
+.gate b{font-weight:600}
+@media (max-width:820px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.kv{grid-template-columns:1fr}.stage{grid-template-columns:1fr}.stage .num{padding:16px 18px 0}.stage .body{padding:8px 18px 16px}}
+
+/* tables */
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .7rem/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.pill{display:inline-block;font:600 .7rem/1 var(--f-mono);padding:4px 7px;border-radius:3px;letter-spacing:.04em;white-space:nowrap}
+.p-hard{background:var(--hard-soft);color:var(--hard)}
+.p-soft{background:var(--soft-soft);color:var(--soft)}
+.p-data{background:var(--data-soft);color:var(--data)}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-acc{background:var(--accent-soft);color:var(--accent)}
+.p-grey{background:var(--surface-2);color:var(--muted)}
+.matrix td{text-align:center}
+.matrix td:first-child{text-align:left;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.dot.o{background:transparent;border:1.5px solid var(--accent)}
+
+/* explorer mock */
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.mock .bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.mock .bar strong{font-family:var(--f-display);font-stretch:85%;font-size:1.05rem}
+.mock .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.tab{font:500 .8rem/1 var(--f-body);padding:8px 10px;border:1px solid var(--line);border-bottom:0;border-radius:5px 5px 0 0;color:var(--muted);background:var(--surface-2)}
+.tab.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+.mock .crit{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;border-top:1px solid var(--line);align-items:end}
+.fld{display:grid;gap:4px;font-size:.74rem;color:var(--muted)}
+.fld input,.fld select{font:500 .86rem/1.2 var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);width:140px}
+.mock .res{padding:0 16px 14px;display:grid;gap:10px}
+.impact{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.88rem;padding:10px 12px;background:var(--accent-soft);border-radius:5px}
+.impact b{font-variant-numeric:tabular-nums}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;color:var(--muted);align-items:center}
+.btn{font:600 .86rem/1 var(--f-body);padding:10px 14px;border-radius:5px;border:0;background:var(--accent);color:var(--surface);cursor:default;justify-self:start}
+.mock-note{font-size:.78rem;color:var(--muted);padding:0 16px 12px}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.callout{border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:80ch}
+ul.tight{margin:0;padding-left:1.1em;display:grid;gap:4px}
+ol.phases{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:ph}
+ol.phases li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.phases li::before{counter-increment:ph;content:counter(ph,decimal-leading-zero);font:500 .8rem/1 var(--f-mono);color:var(--muted)}
+ol.phases li span:first-child{min-width:0}
+@media (max-width:560px){ol.phases li{grid-template-columns:36px 1fr}ol.phases li .pill{grid-column:2;justify-self:start}}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted);display:grid;gap:6px}
+</style>
+</head>
+<body>
+<!-- shared arrowheads -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-a" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ar-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-h" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">Mannjal · Program design</span>
+  <h1>Direct Assignment on Dash</h1>
+  <p class="lede">How a DA deal runs end to end, and exactly which Dash block handles each stage: from the first loan tape, through screening, rejected-loan review and the re-cut, to final pool lock and monthly servicing.</p>
+  <div class="meta">
+    <span class="chip st">DRAFT · design proposal</span>
+    <span class="chip">4 Oct 2026</span>
+    <span class="chip">Logic tested locally: 13/13</span>
+    <span class="chip">Not yet tested in Dash</span>
+  </div>
+  <p class="note"><b>Redaction note:</b> sensitive or personally identifiable information has been replaced with generic placeholders ([Lender X], [Originator Y], [Loan-00001]). Figures come from a 1,000-loan synthetic tape.</p>
+</header>
+</div>
+
+<nav class="idx" aria-label="Sections">
+  <ol>
+    <li><a href="#picture">The deal</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#stages">Stage by stage</a></li>
+    <li><a href="#records">Records</a></li>
+    <li><a href="#intake">Tape intake</a></li>
+    <li><a href="#screen">Screening</a></li>
+    <li><a href="#review">Rejected review</a></li>
+    <li><a href="#recut">Re-cut</a></li>
+    <li><a href="#dd">Diligence &amp; lock</a></li>
+    <li><a href="#servicing">Servicing</a></li>
+    <li><a href="#structure">Structure</a></li>
+    <li><a href="#blocks">Dash blocks</a></li>
+    <li><a href="#build">Build plan</a></li>
+    <li><a href="#risk">Controls</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ 1 PICTURE ============ -->
+<section id="picture">
+  <div class="head">
+    <span class="eyebrow">The deal in one picture</span>
+    <h2>Who sits where</h2>
+    <p>An originator sells existing standard loans, fully or as a share, to a regulated buyer for cash. There is no credit enhancement. The buyer must do its own due diligence, and the originator usually keeps servicing. Dash sits between them as the workflow layer and runs only the rules the buyer sets.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 960 330" role="img" aria-label="Originator sends loan tapes into the Dash DA program; the buyer sets criteria and makes decisions there; cash consideration and the assignment deed pass directly between originator and buyer; monthly collections flow from originator to buyer.">
+      <!-- originator -->
+      <rect class="b-orig" x="20" y="70" width="230" height="170" rx="8"/>
+      <text class="t-h" x="40" y="98">[Originator Y]</text>
+      <text class="t-s t-m" x="40" y="116">NBFC / HFC · seller &amp; servicer</text>
+      <text class="t-s" x="40" y="146">• Loan book in its LMS</text>
+      <text class="t-s" x="40" y="166">• Uploads tape v1, v2, monthly</text>
+      <text class="t-s" x="40" y="186">• Fixes data, answers queries</text>
+      <text class="t-s" x="40" y="206">• Sends due-diligence documents</text>
+      <text class="t-s" x="40" y="226">• Collects EMIs, pays buyer</text>
+      <!-- dash -->
+      <rect class="bound" x="330" y="30" width="300" height="250" rx="10"/>
+      <text class="t-s t-mono" x="346" y="50" style="fill:var(--accent)">DASH · DA PROGRAM</text>
+      <rect class="b-sys" x="350" y="64" width="260" height="44" rx="6"/>
+      <text class="t-b" x="364" y="84">DA Deal record</text><text class="t-s t-m" x="364" y="99">criteria · cut-offs · pricing · tapes</text>
+      <rect class="b-sys" x="350" y="118" width="260" height="44" rx="6"/>
+      <text class="t-b" x="364" y="138">DA Pool Loan records</text><text class="t-s t-m" x="364" y="153">one per loan · status · reasons · history</text>
+      <rect class="b-sys" x="350" y="172" width="260" height="44" rx="6"/>
+      <text class="t-b" x="364" y="192">Rules · Explorer · Bulk Decision</text><text class="t-s t-m" x="364" y="207">screening, review, maker-checker</text>
+      <text class="t-s t-m" x="350" y="240">Mannjal = outsourcing service provider:</text>
+      <text class="t-s t-m" x="350" y="256">runs the buyer's rules, makes no credit decision</text>
+      <!-- buyer -->
+      <rect class="b-buy" x="710" y="70" width="230" height="170" rx="8"/>
+      <text class="t-h" x="730" y="98">[Lender X]</text>
+      <text class="t-s t-m" x="730" y="116">Bank / NBFC · buyer (assignee)</text>
+      <text class="t-s" x="730" y="146">• Sets eligibility criteria</text>
+      <text class="t-s" x="730" y="166">• Decides which loans to buy</text>
+      <text class="t-s" x="730" y="186">• Own staff do due diligence</text>
+      <text class="t-s" x="730" y="206">• Locks pool, pays consideration</text>
+      <text class="t-s" x="730" y="226">• Books loans in its own LMS</text>
+      <!-- arrows -->
+      <line class="ln-a" x1="250" y1="110" x2="345" y2="110" marker-end="url(#ar-a)"/>
+      <text class="t-s" x="256" y="102">loan tapes</text>
+      <line class="ln-a" x1="705" y1="130" x2="615" y2="130" marker-end="url(#ar-a)"/>
+      <text class="t-s" x="640" y="122">criteria,</text><text class="t-s" x="640" y="148">decisions</text>
+      <line class="ln" x1="615" y1="185" x2="705" y2="185" marker-end="url(#ar)"/>
+      <text class="t-s" x="626" y="203">screened pool,</text><text class="t-s" x="626" y="217">change register</text>
+      <line class="ln" x1="345" y1="170" x2="255" y2="170" marker-end="url(#ar)"/>
+      <text class="t-s" x="262" y="162">results,</text><text class="t-s" x="262" y="188">queries</text>
+      <!-- direct legs -->
+      <path class="ln dash" d="M825 240 V305 H135 V245" marker-end="url(#ar)"/>
+      <text class="t-s" x="360" y="299">cash consideration, on or before transfer · assignment deed (outside Dash)</text>
+      <path class="ln dash" d="M200 240 V285 H780 V245" marker-end="url(#ar)"/>
+      <text class="t-s" x="380" y="279">monthly collections payout</text>
+    </svg>
+    </div>
+    <figcaption><b>Dashed legs are money and legal documents.</b> They move directly between the two parties. Dash records references and tasks but never holds funds or signs the deed. Dash is not either party's LMS or ledger.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 2 JOURNEY ============ -->
+<section id="journey">
+  <div class="head">
+    <span class="eyebrow">The journey</span>
+    <h2>Nine stages, four actors, about six weeks</h2>
+    <p>Read left to right. Each box is one piece of work, placed in the lane of the person or system that does it. The band at the bottom shows typical timing.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1100 400" role="img" aria-label="Swimlane of nine DA stages across originator, Dash system, buyer maker and buyer checker lanes, from deal setup in week 0 to monthly servicing after week 6.">
+      <!-- lanes -->
+      <rect class="lane" x="0" y="66" width="1100" height="68"/>
+      <rect class="lane2" x="0" y="136" width="1100" height="68"/>
+      <rect class="lane" x="0" y="206" width="1100" height="68"/>
+      <rect class="lane2" x="0" y="276" width="1100" height="68"/>
+      <text class="t-b t-s" x="12" y="96">Originator</text><text class="t-s t-m" x="12" y="112">seller · servicer</text>
+      <text class="t-b t-s" x="12" y="166" style="fill:var(--accent)">Dash</text><text class="t-s t-m" x="12" y="182">automatic</text>
+      <text class="t-b t-s" x="12" y="236">Buyer maker</text><text class="t-s t-m" x="12" y="252">deal / credit team</text>
+      <text class="t-b t-s" x="12" y="306">Buyer checker</text><text class="t-s t-m" x="12" y="322">approver</text>
+      <!-- column headers -->
+      <g class="t-h">
+        <text x="193" y="44" text-anchor="middle">1 Set up</text>
+        <text x="299" y="44" text-anchor="middle">2 Ingest</text>
+        <text x="405" y="44" text-anchor="middle">3 Screen</text>
+        <text x="511" y="44" text-anchor="middle">4 Review</text>
+        <text x="617" y="44" text-anchor="middle">5 Decide</text>
+        <text x="723" y="44" text-anchor="middle">6 Diligence</text>
+        <text x="829" y="44" text-anchor="middle">7 Re-cut</text>
+        <text x="935" y="44" text-anchor="middle">8 Lock</text>
+        <text x="1041" y="44" text-anchor="middle">9 Service</text>
+      </g>
+      <!-- boxes: originator y78, dash y148, maker y218, checker y288 -->
+      <rect class="b-buy" x="145" y="218" width="96" height="44" rx="5"/><text x="193" y="236" text-anchor="middle" class="t-s">Set up deal</text><text x="193" y="251" text-anchor="middle" class="t-s">&amp; criteria</text>
+      <rect class="b-chk" x="145" y="288" width="96" height="44" rx="5"/><text x="193" y="306" text-anchor="middle" class="t-s">Approve</text><text x="193" y="321" text-anchor="middle" class="t-s">criteria v1</text>
+      <rect class="b-orig" x="251" y="78" width="96" height="44" rx="5"/><text x="299" y="96" text-anchor="middle" class="t-s">Upload</text><text x="299" y="111" text-anchor="middle" class="t-s">tape v1</text>
+      <rect class="b-sys" x="251" y="148" width="96" height="44" rx="5"/><text x="299" y="166" text-anchor="middle" class="t-s">Tape Intake</text><text x="299" y="181" text-anchor="middle" class="t-s">MetaFlow</text>
+      <rect class="b-sys" x="357" y="148" width="96" height="44" rx="5"/><text x="405" y="166" text-anchor="middle" class="t-s">Screen every</text><text x="405" y="181" text-anchor="middle" class="t-s">loan (rules)</text>
+      <rect class="b-buy" x="463" y="218" width="96" height="44" rx="5"/><text x="511" y="236" text-anchor="middle" class="t-s">Explore</text><text x="511" y="251" text-anchor="middle" class="t-s">rejected loans</text>
+      <rect class="b-buy" x="569" y="218" width="96" height="44" rx="5"/><text x="617" y="236" text-anchor="middle" class="t-s">Raise bulk</text><text x="617" y="251" text-anchor="middle" class="t-s">decision</text>
+      <rect class="b-chk" x="569" y="288" width="96" height="44" rx="5"/><text x="617" y="306" text-anchor="middle" class="t-s">Approve</text><text x="617" y="321" text-anchor="middle" class="t-s">batch</text>
+      <rect class="b-buy" x="675" y="218" width="96" height="44" rx="5"/><text x="723" y="236" text-anchor="middle" class="t-s">Review DD</text><text x="723" y="251" text-anchor="middle" class="t-s">sample</text>
+      <rect class="b-orig" x="675" y="78" width="96" height="44" rx="5"/><text x="723" y="96" text-anchor="middle" class="t-s">Send DD</text><text x="723" y="111" text-anchor="middle" class="t-s">documents</text>
+      <rect class="b-orig" x="781" y="78" width="96" height="44" rx="5"/><text x="829" y="96" text-anchor="middle" class="t-s">Upload</text><text x="829" y="111" text-anchor="middle" class="t-s">tape v2</text>
+      <rect class="b-sys" x="781" y="148" width="96" height="44" rx="5"/><text x="829" y="166" text-anchor="middle" class="t-s">Refresh +</text><text x="829" y="181" text-anchor="middle" class="t-s">change log</text>
+      <rect class="b-chk" x="887" y="288" width="96" height="44" rx="5"/><text x="935" y="306" text-anchor="middle" class="t-s">Lock final</text><text x="935" y="321" text-anchor="middle" class="t-s">pool</text>
+      <rect class="b-sys" x="887" y="148" width="96" height="44" rx="5"/><text x="935" y="166" text-anchor="middle" class="t-s">Schedule +</text><text x="935" y="181" text-anchor="middle" class="t-s">consideration</text>
+      <rect class="b-orig" x="993" y="78" width="96" height="44" rx="5"/><text x="1041" y="96" text-anchor="middle" class="t-s">Monthly</text><text x="1041" y="111" text-anchor="middle" class="t-s">servicing tape</text>
+      <rect class="b-sys" x="993" y="148" width="96" height="44" rx="5"/><text x="1041" y="166" text-anchor="middle" class="t-s">Reconcile +</text><text x="1041" y="181" text-anchor="middle" class="t-s">payout report</text>
+      <!-- connectors -->
+      <line class="ln" x1="193" y1="262" x2="193" y2="286" marker-end="url(#ar)"/>
+      <polyline class="ln" points="241,310 246,310 246,170 249,170" marker-end="url(#ar)"/>
+      <line class="ln" x1="299" y1="122" x2="299" y2="146" marker-end="url(#ar)"/>
+      <line class="ln" x1="347" y1="170" x2="355" y2="170" marker-end="url(#ar)"/>
+      <polyline class="ln" points="453,170 458,170 458,240 461,240" marker-end="url(#ar)"/>
+      <line class="ln" x1="559" y1="240" x2="567" y2="240" marker-end="url(#ar)"/>
+      <line class="ln" x1="617" y1="262" x2="617" y2="286" marker-end="url(#ar)"/>
+      <polyline class="ln" points="665,310 670,310 670,240 673,240" marker-end="url(#ar)"/>
+      <line class="ln dash" x1="723" y1="218" x2="723" y2="124" marker-end="url(#ar)"/>
+      <text class="t-s t-m" x="729" y="142">request</text>
+      <polyline class="ln" points="771,240 776,240 776,100 779,100" marker-end="url(#ar)"/>
+      <line class="ln" x1="829" y1="122" x2="829" y2="146" marker-end="url(#ar)"/>
+      <polyline class="ln" points="877,170 882,170 882,310 885,310" marker-end="url(#ar)"/>
+      <line class="ln" x1="935" y1="288" x2="935" y2="194" marker-end="url(#ar)"/>
+      <polyline class="ln" points="983,170 988,170 988,100 991,100" marker-end="url(#ar)"/>
+      <line class="ln" x1="1041" y1="122" x2="1041" y2="146" marker-end="url(#ar)"/>
+      <!-- weeks -->
+      <g class="t-s">
+        <rect class="b-grey" x="145" y="356" width="96" height="26" rx="4"/><text x="193" y="373" text-anchor="middle">Week 0</text>
+        <rect class="b-grey" x="251" y="356" width="202" height="26" rx="4"/><text x="352" y="373" text-anchor="middle">Week 0–1 · cut-off 1</text>
+        <rect class="b-grey" x="463" y="356" width="202" height="26" rx="4"/><text x="564" y="373" text-anchor="middle">Week 1–2</text>
+        <rect class="b-grey" x="675" y="356" width="96" height="26" rx="4"/><text x="723" y="373" text-anchor="middle">Week 2–4</text>
+        <rect class="b-grey" x="781" y="356" width="96" height="26" rx="4"/><text x="829" y="373" text-anchor="middle">Wk 4–6 · cut 2</text>
+        <rect class="b-grey" x="887" y="356" width="96" height="26" rx="4"/><text x="935" y="373" text-anchor="middle">Week 6</text>
+        <rect class="b-grey" x="993" y="356" width="96" height="26" rx="4"/><text x="1041" y="373" text-anchor="middle">Every month</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption><b>Two people sign every consequential step.</b> Criteria, bulk decisions and the final pool each have a maker (solid box) and a separate checker (dashed box). Teal boxes run automatically; indigo boxes are originator work.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 3 STAGES ============ -->
+<section id="stages">
+  <div class="head">
+    <span class="eyebrow">Stage by stage</span>
+    <h2>What happens, who does it, what Dash uses, what must be true to move on</h2>
+  </div>
+  <div class="stages">
+    <article class="stage"><div class="num">1</div><div class="body">
+      <h3>Set up the deal and lock the criteria</h3>
+      <p>The buyer creates the deal and picks a saved criteria template ("UBL – appetite A"). It then edits thresholds and marks each rule HARD (regulatory, never waivable) or SOFT (appetite, waivable with approval). The checker approval freezes this as criteria v1.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker, buyer checker</dd></div><div><dt>Dash</dt><dd>UDC “DA Deal” product, setup task, RBAC</dd></div><div><dt>Output</dt><dd>Deal record, versioned rule set</dd></div><div><dt>Inputs</dt><dd>Originator, cut-off dates, target POS, assigned share, yield</dd></div></dl>
+      <p class="gate"><b>Gate:</b> no tape can be screened until criteria v1 is approved. A later threshold change creates v2 and re-screens; both versions stay in the audit trail.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">2</div><div class="body">
+      <h3>Bulk-ingest the loan tape</h3>
+      <p>The originator uploads the tape (CSV/XLSX), drops it on SFTP or a bucket, or pushes it by API. It also states the row count and total POS. Dash checks the file against these, maps columns using the originator's saved profile, and creates one loan record per row. Bad rows go to a repair queue; good rows carry on.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Originator ops (or automated)</dd></div><div><dt>Dash</dt><dd>MetaFlow “DA Tape Intake”, CSV extractor, API handler</dd></div><div><dt>Output</dt><dd>Loan records, run summary, repair queue</dd></div><div><dt>Key</dt><dd><code>lender_unique_id = deal|loan_id</code></dd></div></dl>
+      <p class="gate"><b>Gate:</b> control totals must match (rows and POS) before records are created.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">3</div><div class="body">
+      <h3>Screen every loan</h3>
+      <p>Each loan is tested against every rule. The result is a plain-language reason per failed rule ("Score 642 &lt; 650"). The loan lands in one bucket: Selected, Rejected (hard or soft) or Review (data missing). Pool-level checks such as state concentration and weighted-average score run on the deal.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Automatic</dd></div><div><dt>Dash</dt><dd>BRE action: <code>check/4</code>, <code>summary</code>; status field</dd></div><div><dt>Output</dt><dd>Buckets, reason codes, pool stats</dd></div><div><dt>Result</dt><dd>Synthetic run: 215 selected · 454 hard · 331 soft</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">4</div><div class="body">
+      <h3>Review the rejected loans by question, not one by one</h3>
+      <p>The reviewer opens the Pool Explorer, sees the reason-code breakdown and types criteria: “score ≥ 700, failed only on ticket size”. The count, POS and pool impact show before any action. Hard rejects are visible but cannot be selected.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker</dd></div><div><dt>Dash</dt><dd>Dashboard: SQL on loan fields, number/select/date filters, drill-down</dd></div><div><dt>Output</dt><dd>A named set of loans to act on</dd></div><div><dt>Result</dt><dd>93 soft rejects ≥ 700 → 16 failing only R08</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">5</div><div class="body">
+      <h3>Apply one decision to the whole set, with a checker</h3>
+      <p>The maker sends the same criteria, a decision and a reason. Dash re-runs the criteria, shows a preview and waits for a different user to approve. It then writes the decision, batch ID, maker, checker and waived rules onto each loan. Loans that changed since the preview are skipped and reported.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker → buyer checker</dd></div><div><dt>Dash</dt><dd>MetaFlow “DA Bulk Decision”: form → preview → waiting form → apply</dd></div><div><dt>Output</dt><dd>Decisions + override log on every loan</dd></div><div><dt>Rule</dt><dd>HARD failures are refused automatically</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">6</div><div class="body">
+      <h3>Due diligence by the buyer's own staff</h3>
+      <p>The buyer tags a sample (random % or top POS). Dash creates review tasks for buyer staff and document-request tasks for the originator. A tracker shows DD coverage by value and by count against the one-third rule.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer DD reviewer, originator ops</dd></div><div><dt>Dash</dt><dd>Events → tasks, file upload, optional KYC/CKYC APIs</dd></div><div><dt>Output</dt><dd>DD findings per loan, coverage %</dd></div><div><dt>Rule</dt><dd>DD cannot be outsourced (TLE Cl. 35)</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">7</div><div class="body">
+      <h3>Re-cut at the final cut-off date</h3>
+      <p>The refreshed tape goes through the same intake in update mode. Each loan is matched by ID, its fields are updated and it is re-screened. Earlier decisions stay unless a hard rule now fails. The change register lists closures, delinquency slips, missing loans and POS changes.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Originator uploads; Dash compares</dd></div><div><dt>Dash</dt><dd>Same MetaFlow, refresh mode; summary waterfall</dd></div><div><dt>Output</dt><dd>Change register, pool bridge</dd></div><div><dt>Result</dt><dd>7 closed · 12 dropped (DPD) · 3 to review</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">8</div><div class="body">
+      <h3>Lock the pool and execute</h3>
+      <p>MHP and 0 DPD are re-checked on the transfer date. The checker locks the pool. Dash then generates the assignment schedule, the consideration sheet and a deal pack. The deed, stamping and payment happen outside Dash and are tracked as tasks.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer checker; legal; finance</dd></div><div><dt>Dash</dt><dd>Stage movement, XLSX export templates, application ZIP export</dd></div><div><dt>Output</dt><dd>Schedule, consideration, deal pack</dd></div><div><dt>Result</dt><dd>209 loans · ₹11.00 Cr · ₹9.90 Cr assigned</dd></div></dl>
+      <p class="gate"><b>Gate:</b> Lock is blocked if DD coverage is below one-third, if retention is below 10% on the one-third route, or if any open query or hard failure remains.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">9</div><div class="body">
+      <h3>Service and reconcile every month</h3>
+      <p>A reminder fires on the agreed date. The servicer uploads the monthly tape and an authorised official certifies it. Dash reconciles each loan and produces the payout statement. Mismatches become owned tasks for the servicer.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Originator servicer, buyer ops</dd></div><div><dt>Dash</dt><dd>Cron, same intake MetaFlow, events, payout export, dashboard</dd></div><div><dt>Output</dt><dd>Payout statement, exceptions, portfolio view</dd></div><div><dt>Rule</dt><dd>R&amp;W replacement only within 30 days; no buyback</dd></div></dl>
+    </div></article>
+  </div>
+</section>
+
+<!-- ============ 4 RECORDS ============ -->
+<section id="records">
+  <div class="head">
+    <span class="eyebrow">Data model</span>
+    <h2>One record per deal, one record per loan</h2>
+    <p>Two Dash products keep deal-level work (term sheet to execution) apart from loan-level work (screening to assigned). Lists, filters, permissions and audit then work natively at both levels.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll mid">
+    <svg class="d" viewBox="0 0 860 330" role="img" aria-label="A DA Deal record holds criteria, dates, pricing and tape versions; it links to many DA Pool Loan records through the deal code; each loan record holds tape fields, status and decision fields.">
+      <rect class="b-sys" x="20" y="24" width="320" height="282" rx="8"/>
+      <text class="t-h" x="40" y="52">DA Deal</text><text class="t-s t-m" x="110" y="52">product · 1 per deal</text>
+      <g class="t-mono">
+        <text x="40" y="84">deal_code</text><text class="t-m" x="170" y="84">DA-[Orig Y]-2026-01</text>
+        <text x="40" y="106">cut_off_initial</text><text class="t-m" x="170" y="106">15-Aug-2026</text>
+        <text x="40" y="128">cut_off_final</text><text class="t-m" x="170" y="128">30-Sep-2026</text>
+        <text x="40" y="150">assigned_share</text><text class="t-m" x="170" y="150">0.90</text>
+        <text x="40" y="172">assignee_yield</text><text class="t-m" x="170" y="172">10.50%</text>
+        <text x="40" y="194">criteria_version</text><text class="t-m" x="170" y="194">v1 (locked)</text>
+        <text x="40" y="216">pool_limits</text><text class="t-m" x="170" y="216">state ≤ 35% …</text>
+        <text x="40" y="238">tape_versions</text><text class="t-m" x="170" y="238">v1, v2, M1 …</text>
+        <text x="40" y="260">dd_coverage</text><text class="t-m" x="170" y="260">73.6% val / 35.4% cnt</text>
+      </g>
+      <text class="t-s t-m" x="40" y="290">stages: Setup → Screening → Final Cut → Executed → Servicing</text>
+      <!-- link -->
+      <line class="ln-a" x1="340" y1="160" x2="470" y2="160" marker-end="url(#ar-a)"/>
+      <text class="t-s" x="352" y="150">1 → many</text>
+      <text class="t-s t-m" x="352" y="178">linked by deal_code</text>
+      <!-- loan stack -->
+      <rect class="b" x="496" y="14" width="340" height="282" rx="8"/>
+      <rect class="b" x="486" y="20" width="340" height="282" rx="8"/>
+      <rect class="b-buy" x="476" y="26" width="340" height="282" rx="8"/>
+      <text class="t-h" x="496" y="54">DA Pool Loan</text><text class="t-s t-m" x="592" y="54">product · 1 per loan</text>
+      <g class="t-mono">
+        <text x="496" y="84">lender_unique_id</text><text class="t-m" x="640" y="84">deal|[Loan-00042]</text>
+        <text x="496" y="106">status</text><text class="t-m" x="640" y="106">Selected / Rejected / …</text>
+        <text x="496" y="128">pos · roi · dpd</text><text class="t-m" x="640" y="128">tape fields</text>
+        <text x="496" y="150">bureau_score</text><text class="t-m" x="640" y="150">744 (as of date)</text>
+        <text x="496" y="172">da_system_result</text><text class="t-m" x="640" y="172">REJECTED_SOFT</text>
+        <text x="496" y="194">da_failed_rules</text><text class="t-m" x="640" y="194">["R08"]</text>
+        <text x="496" y="216">da_override</text><text class="t-m" x="640" y="216">batch · maker · checker</text>
+        <text x="496" y="238">da_tape_version</text><text class="t-m" x="640" y="238">2</text>
+        <text x="496" y="260">da_change_flags</text><text class="t-m" x="640" y="260">["POS_CHANGED"]</text>
+      </g>
+      <text class="t-s t-m" x="496" y="292">stages: Screening → Buyer Review → Final Cut → Assigned → Servicing</text>
+    </svg>
+    </div>
+    <figcaption><b>Status is the bucket; stage is the lifecycle.</b> <code>status</code> is on the standard list's filter allowlist, so the native list can show “Rejected only” without a dashboard. Core fields are reused first, and DA-specific values become UDFs. Borrower identity fields are loaded only for the due-diligence sample.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 5 INTAKE ============ -->
+<section id="intake">
+  <div class="head">
+    <span class="eyebrow">Stages 2, 7, 9 · MetaFlow</span>
+    <h2>One intake engine for every tape</h2>
+    <p>The same MetaFlow handles the first tape, the re-cut and each monthly servicing tape. Only the mode changes: create, update or reconcile. It runs as a DAG, so the chunks process in parallel and each row reports its own result.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1000 320" role="img" aria-label="Tape sources (file upload, SFTP or bucket, API) feed inspect, then validate with control totals and column mapping; valid rows fan out into parallel chunks that create or update loan records, then screening and a run summary; failed rows go to a repair queue and can be resubmitted.">
+      <rect class="b-orig" x="20" y="40" width="150" height="44" rx="6"/><text x="95" y="66" text-anchor="middle" class="t-s">CSV / XLSX upload</text>
+      <rect class="b-orig" x="20" y="120" width="150" height="44" rx="6"/><text x="95" y="146" text-anchor="middle" class="t-s">SFTP / S3 / GCS</text>
+      <rect class="b-orig" x="20" y="200" width="150" height="44" rx="6"/><text x="95" y="226" text-anchor="middle" class="t-s">API push (handler)</text>
+      <line class="ln" x1="170" y1="62" x2="218" y2="132" marker-end="url(#ar)"/>
+      <line class="ln" x1="170" y1="142" x2="218" y2="142" marker-end="url(#ar)"/>
+      <line class="ln" x1="170" y1="222" x2="218" y2="152" marker-end="url(#ar)"/>
+      <rect class="b-sys" x="220" y="117" width="120" height="50" rx="6"/><text x="280" y="138" text-anchor="middle" class="t-b t-s">inspect_tape</text><text x="280" y="154" text-anchor="middle" class="t-s t-m">rows, headers</text>
+      <line class="ln" x1="340" y1="142" x2="378" y2="142" marker-end="url(#ar)"/>
+      <rect class="b-sys" x="380" y="112" width="140" height="60" rx="6"/><text x="450" y="134" text-anchor="middle" class="t-b t-s">validate</text><text x="450" y="150" text-anchor="middle" class="t-s t-m">control totals</text><text x="450" y="164" text-anchor="middle" class="t-s t-m">mapping profile</text>
+      <line class="ln" x1="520" y1="142" x2="568" y2="70" marker-end="url(#ar)"/>
+      <line class="ln" x1="520" y1="142" x2="568" y2="130" marker-end="url(#ar)"/>
+      <line class="ln" x1="520" y1="142" x2="568" y2="206" marker-end="url(#ar)"/>
+      <rect class="b-sys" x="570" y="52" width="140" height="36" rx="5"/><text x="640" y="74" text-anchor="middle" class="t-s">chunk 1 · rows 1–250</text>
+      <rect class="b-sys" x="570" y="112" width="140" height="36" rx="5"/><text x="640" y="134" text-anchor="middle" class="t-s">chunk 2 · 251–500</text>
+      <text x="640" y="172" text-anchor="middle" class="t-m">⋮</text>
+      <rect class="b-sys" x="570" y="188" width="140" height="36" rx="5"/><text x="640" y="210" text-anchor="middle" class="t-s">chunk n</text>
+      <text x="640" y="244" text-anchor="middle" class="t-s t-m">create or update by loan ID</text>
+      <line class="ln" x1="710" y1="70" x2="758" y2="132" marker-end="url(#ar)"/>
+      <line class="ln" x1="710" y1="130" x2="758" y2="140" marker-end="url(#ar)"/>
+      <line class="ln" x1="710" y1="206" x2="758" y2="150" marker-end="url(#ar)"/>
+      <rect class="b-sys" x="760" y="117" width="100" height="50" rx="6"/><text x="810" y="138" text-anchor="middle" class="t-b t-s">screen</text><text x="810" y="154" text-anchor="middle" class="t-s t-m">rules per loan</text>
+      <line class="ln" x1="860" y1="142" x2="878" y2="142" marker-end="url(#ar)"/>
+      <rect class="b-ok" x="880" y="112" width="104" height="60" rx="6"/><text x="932" y="134" text-anchor="middle" class="t-b t-s">summary</text><text x="932" y="150" text-anchor="middle" class="t-s">created · failed</text><text x="932" y="164" text-anchor="middle" class="t-s">POS vs control</text>
+      <!-- repair -->
+      <line class="ln-h" x1="450" y1="172" x2="450" y2="246" marker-end="url(#ar-h)"/>
+      <text class="t-s" x="458" y="214" style="fill:var(--hard)">failed rows</text>
+      <rect class="b-hard" x="370" y="248" width="160" height="50" rx="6"/><text x="450" y="269" text-anchor="middle" class="t-b t-s">Repair queue</text><text x="450" y="285" text-anchor="middle" class="t-s">cell + reason per row</text>
+      <path class="ln dash" d="M370 273 H280 V169" marker-end="url(#ar)"/>
+      <text class="t-s t-m" x="290" y="292">fix &amp; resubmit failed rows only</text>
+    </svg>
+    </div>
+    <figcaption><b>Valid rows never wait for bad ones.</b> The existing <code>CSVExtractor</code> MetaFlow already does inspect → per-row create → summary. The Ardent import already checks for an existing record before creating one. DA adds chunking for 5k–50k rows, which needs a load test, and an update mode for the re-cut.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 6 SCREEN ============ -->
+<section id="screen">
+  <div class="head">
+    <span class="eyebrow">Stage 3 · BRE action</span>
+    <h2>Four outcomes, never just “failed”</h2>
+    <p>A regulatory failure, a policy miss and a data gap need different next steps, so the screen keeps them apart.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1000 290" role="img" aria-label="Screening decision path: if any hard rule fails the loan is rejected hard and locked; else if any soft rule fails it is rejected soft and waivable; else if any input is missing it goes to review for data; otherwise it is selected.">
+      <rect class="b" x="20" y="68" width="140" height="48" rx="6"/><text x="90" y="88" text-anchor="middle" class="t-b t-s">Loan record</text><text x="90" y="104" text-anchor="middle" class="t-s t-m">from tape row</text>
+      <line class="ln" x1="160" y1="92" x2="198" y2="92" marker-end="url(#ar)"/>
+      <rect class="b" x="200" y="68" width="170" height="48" rx="24"/><text x="285" y="97" text-anchor="middle" class="t-s t-b">Any HARD rule fails?</text>
+      <line class="ln" x1="370" y1="92" x2="408" y2="92" marker-end="url(#ar)"/><text x="381" y="84" class="t-s t-m">no</text>
+      <rect class="b" x="410" y="68" width="170" height="48" rx="24"/><text x="495" y="97" text-anchor="middle" class="t-s t-b">Any SOFT rule fails?</text>
+      <line class="ln" x1="580" y1="92" x2="618" y2="92" marker-end="url(#ar)"/><text x="591" y="84" class="t-s t-m">no</text>
+      <rect class="b" x="620" y="68" width="170" height="48" rx="24"/><text x="705" y="97" text-anchor="middle" class="t-s t-b">Any input missing?</text>
+      <line class="ln" x1="790" y1="92" x2="828" y2="92" marker-end="url(#ar)"/><text x="801" y="84" class="t-s t-m">no</text>
+      <rect class="b-ok" x="830" y="62" width="150" height="60" rx="6"/><text x="905" y="87" text-anchor="middle" class="t-b">Selected</text><text x="905" y="105" text-anchor="middle" class="t-s">215 loans</text>
+      <line class="ln-h" x1="285" y1="116" x2="285" y2="176" marker-end="url(#ar-h)"/><text x="292" y="150" class="t-s">yes</text>
+      <line class="ln" x1="495" y1="116" x2="495" y2="176" marker-end="url(#ar)"/><text x="502" y="150" class="t-s">yes</text>
+      <line class="ln" x1="705" y1="116" x2="705" y2="176" marker-end="url(#ar)"/><text x="712" y="150" class="t-s">yes</text>
+      <rect class="b-hard" x="200" y="178" width="170" height="72" rx="6"/><text x="285" y="200" text-anchor="middle" class="t-b">Rejected · HARD</text><text x="285" y="218" text-anchor="middle" class="t-s">locked, no waiver</text><text x="285" y="236" text-anchor="middle" class="t-s">454 loans</text>
+      <rect class="b-soft" x="410" y="178" width="170" height="72" rx="6"/><text x="495" y="200" text-anchor="middle" class="t-b">Rejected · SOFT</text><text x="495" y="218" text-anchor="middle" class="t-s">waivable with checker</text><text x="495" y="236" text-anchor="middle" class="t-s">331 loans</text>
+      <rect class="b-data" x="620" y="178" width="170" height="72" rx="6"/><text x="705" y="200" text-anchor="middle" class="t-b">Review · data</text><text x="705" y="218" text-anchor="middle" class="t-s">task to originator</text><text x="705" y="236" text-anchor="middle" class="t-s">fix, then re-screen</text>
+    </svg>
+    </div>
+    <figcaption><b>Counts are from the synthetic 1,000-loan run</b> and are high on purpose, to exercise every path. A real pre-cleaned tape rejects far fewer.</figcaption>
+  </figure>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Code</th><th>Type</th><th>Rule (thresholds are the buyer's; these are examples)</th><th>What the reviewer reads</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">R01</td><td><span class="pill p-hard">HARD</span></td><td>Minimum holding period met on transfer date. 3 months if tenor ≤ 2 years, else 6. Counted from CERSAI registration, else from first repayment.</td><td>MHP not met: 6-month MHP ends 14-Nov-2026</td></tr>
+        <tr><td class="mono">R02</td><td><span class="pill p-hard">HARD</span></td><td>Not stressed: 0 DPD (not SMA/NPA) at cut-off and on transfer date</td><td>DPD 15 at cut-off: stressed loan</td></tr>
+        <tr><td class="mono">R03</td><td><span class="pill p-hard">HARD</span></td><td>Not restructured or fraud-tagged (buyer may classify)</td><td>Restructured loan</td></tr>
+        <tr><td class="mono">R05</td><td><span class="pill p-hard">HARD</span></td><td>Live loan, POS &gt; 0</td><td>Closed / POS nil</td></tr>
+        <tr><td class="mono">R04</td><td><span class="pill p-soft">SOFT</span></td><td>Not a revolving facility (policy; no longer a DA regulatory bar)</td><td>Revolving facility: outside appetite</td></tr>
+        <tr><td class="mono">R06</td><td><span class="pill p-soft">SOFT</span></td><td>Bureau score ≥ 650</td><td>Score 642 &lt; 650</td></tr>
+        <tr><td class="mono">R07</td><td><span class="pill p-soft">SOFT</span></td><td>Max DPD in last 12 months ≤ 30</td><td>Max DPD 35 in last 12 m</td></tr>
+        <tr><td class="mono">R08</td><td><span class="pill p-soft">SOFT</span></td><td>Ticket size ≤ ₹25 lakh</td><td>Ticket ₹30 L &gt; ₹25 L</td></tr>
+        <tr><td class="mono">R09</td><td><span class="pill p-soft">SOFT</span></td><td>Residual tenor ≥ 6 months</td><td>Residual tenor 4 m</td></tr>
+        <tr><td class="mono">R10</td><td><span class="pill p-soft">SOFT</span></td><td>State / pincode not excluded</td><td>State on exclusion list</td></tr>
+        <tr><td class="mono">D01</td><td><span class="pill p-data">DATA</span></td><td>Any input needed by a rule is missing</td><td>Bureau score missing: cannot assess R06</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 7 REVIEW ============ -->
+<section id="review">
+  <div class="head">
+    <span class="eyebrow">Stages 4–5 · Dashboard + MetaFlow</span>
+    <h2>Reviewing 300 rejected loans in five minutes</h2>
+    <p>The reviewer asks a question, sees the answer and its impact, and decides once for the whole set. The screen below is a wireframe; its numbers come from the synthetic run.</p>
+  </div>
+  <div class="mock" aria-label="Pool Explorer wireframe">
+    <div class="bar"><strong>DA-[Originator Y]-2026-01</strong><span class="mono">Tape v1 · cut-off 15-Aug-2026</span><span>Selected <b>215</b> · ₹10.52 Cr</span><span>Rejected <b>785</b></span><span>Review <b>0</b></span></div>
+    <div class="tabs"><span class="tab">Selected</span><span class="tab on">Rejected · Soft 331</span><span class="tab">Rejected · Hard 454</span><span class="tab">Review</span><span class="tab">Changed since last cut</span></div>
+    <div class="crit">
+      <label class="fld" for="f-score">Bureau score ≥<input id="f-score" value="700" readonly></label>
+      <label class="fld" for="f-rule">Failed rule<select id="f-rule" disabled><option>R08 only</option></select></label>
+      <label class="fld" for="f-state">State<select id="f-state" disabled><option>All</option></select></label>
+      <label class="fld" for="f-dpd">Max DPD 12 m ≤<input id="f-dpd" value="0" readonly></label>
+    </div>
+    <div class="res">
+      <div class="reasons"><span>Soft-reject reasons:</span><span class="pill p-soft">R06 score</span><span class="pill p-soft">R07 DPD history</span><span class="pill p-soft">R08 ticket</span><span class="pill p-soft">R09 tenor</span><span class="pill p-soft">R10 state</span><span>· click one to filter</span></div>
+      <div class="impact"><span><b>16</b> loans match</span><span>POS <b>₹2.80 Cr</b></span><span>Pool after adding <b>₹13.32 Cr</b></span><span>State concentration stays <b>≤ 35%</b></span></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Loan</th><th class="num">Score</th><th class="num">POS</th><th>State</th><th>Why rejected</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">[Loan-00117]</td><td class="num">744</td><td class="num">₹20.0 L</td><td>Karnataka</td><td>Ticket ₹30 L &gt; ₹25 L</td></tr>
+          <tr><td class="mono">[Loan-00305]</td><td class="num">781</td><td class="num">₹17.5 L</td><td>Maharashtra</td><td>Ticket ₹30 L &gt; ₹25 L</td></tr>
+          <tr><td class="mono">[Loan-00642]</td><td class="num">709</td><td class="num">₹15.0 L</td><td>Gujarat</td><td>Ticket ₹30 L &gt; ₹25 L</td></tr>
+        </tbody>
+      </table></div>
+      <span class="btn" role="img" aria-label="Approve these 16 button (wireframe)">Approve these 16 → Selected</span>
+    </div>
+    <p class="mock-note">The approve button opens the Bulk Decision MetaFlow pre-filled with this exact criteria. The dashboard itself is read-only.</p>
+  </div>
+
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1000 380" role="img" aria-label="Bulk decision sequence: maker submits criteria, decision and reason; the MetaFlow re-runs criteria on current loan data and returns a preview; it creates an approval task for a different checker; on approval it re-checks each loan and writes the decision and batch id; it reports applied, refused and skipped counts.">
+      <g>
+        <rect class="b-buy" x="50" y="14" width="140" height="38" rx="5"/><text x="120" y="38" text-anchor="middle" class="t-b t-s">Buyer maker</text>
+        <rect class="b-sys" x="330" y="14" width="140" height="38" rx="5"/><text x="400" y="38" text-anchor="middle" class="t-b t-s">Bulk Decision flow</text>
+        <rect class="b-chk" x="580" y="14" width="140" height="38" rx="5"/><text x="650" y="38" text-anchor="middle" class="t-b t-s">Buyer checker</text>
+        <rect class="b" x="810" y="14" width="140" height="38" rx="5"/><text x="880" y="38" text-anchor="middle" class="t-b t-s">Loan records</text>
+      </g>
+      <line class="grid dash" x1="120" y1="52" x2="120" y2="370"/>
+      <line class="grid dash" x1="400" y1="52" x2="400" y2="370"/>
+      <line class="grid dash" x1="650" y1="52" x2="650" y2="370"/>
+      <line class="grid dash" x1="880" y1="52" x2="880" y2="370"/>
+      <line class="ln-a" x1="120" y1="88" x2="396" y2="88" marker-end="url(#ar-a)"/><text x="132" y="80" class="t-s">1 · criteria + decision + reason</text>
+      <line class="ln" x1="400" y1="128" x2="876" y2="128" marker-end="url(#ar)"/><text x="412" y="120" class="t-s">2 · re-run criteria on current data</text>
+      <line class="ln" x1="400" y1="168" x2="124" y2="168" marker-end="url(#ar)"/><text x="136" y="160" class="t-s">3 · preview: 16 loans · ₹2.80 Cr · hard ones removed</text>
+      <line class="ln" x1="400" y1="208" x2="646" y2="208" marker-end="url(#ar)"/><text x="412" y="200" class="t-s">4 · approval task (waiting form)</text>
+      <line class="ln-a" x1="650" y1="248" x2="404" y2="248" marker-end="url(#ar-a)"/><text x="416" y="240" class="t-s">5 · approve (checker ≠ maker)</text>
+      <line class="ln" x1="400" y1="288" x2="876" y2="288" marker-end="url(#ar)"/><text x="412" y="280" class="t-s">6 · re-check, write decision + batch id</text>
+      <line class="ln" x1="400" y1="338" x2="124" y2="338" marker-end="url(#ar)"/><text x="136" y="330" class="t-s">7 · applied 16 · refused 0 · skipped 0</text>
+    </svg>
+    </div>
+    <figcaption><b>Step 6 re-checks before writing.</b> If a re-cut changed a loan between preview and approval, that loan is skipped and listed. Every applied loan stores maker, checker, reason, waived rules and batch ID. An undo is a new batch with its own reason; nothing is deleted. The local test confirmed hard-rule loans are refused (5 of 5) and that maker = checker is rejected.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 8 RECUT ============ -->
+<section id="recut">
+  <div class="head">
+    <span class="eyebrow">Stage 7 · Re-cut</span>
+    <h2>The refreshed tape is a diff, not a restart</h2>
+    <p>Between the first cut and the final cut, loans close, prepay and slip into DPD. Each loan moves between states for a stated reason, and earlier waivers survive unless a hard rule now fails.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 920 350" role="img" aria-label="Loan states: a tape row becomes Selected, Rejected or Review. Bulk decisions move loans between Rejected and Selected. The re-cut moves Selected loans to Review when a soft rule now fails, or to Dropped when the loan closed, went missing or now fails a hard rule. Locking the pool moves Selected loans to Assigned, which later become Closed.">
+      <rect class="b" x="230" y="14" width="110" height="34" rx="17"/><text x="285" y="36" text-anchor="middle" class="t-s t-b">Tape row</text>
+      <line class="ln" x1="260" y1="48" x2="160" y2="138" marker-end="url(#ar)"/><text x="150" y="96" class="t-s">fails a rule</text>
+      <line class="ln" x1="310" y1="48" x2="420" y2="138" marker-end="url(#ar)"/><text x="372" y="86" class="t-s">passes</text>
+      <line class="ln" x1="285" y1="48" x2="396" y2="268" marker-end="url(#ar)"/><text x="262" y="232" class="t-s">data missing</text>
+
+      <rect class="b-hard" x="40" y="140" width="150" height="50" rx="6"/><text x="115" y="163" text-anchor="middle" class="t-b">Rejected</text><text x="115" y="180" text-anchor="middle" class="t-s">hard or soft</text>
+      <rect class="b-ok" x="380" y="140" width="150" height="50" rx="6"/><text x="455" y="170" text-anchor="middle" class="t-b">Selected</text>
+      <rect class="b-data" x="380" y="270" width="150" height="50" rx="6"/><text x="455" y="300" text-anchor="middle" class="t-b">Review</text>
+      <rect class="b-grey" x="740" y="40" width="150" height="50" rx="6"/><text x="815" y="63" text-anchor="middle" class="t-b">Dropped</text><text x="815" y="80" text-anchor="middle" class="t-s">kept for audit</text>
+      <rect class="b-sys" x="740" y="140" width="150" height="50" rx="6"/><text x="815" y="170" text-anchor="middle" class="t-b">Assigned</text>
+      <rect class="b-grey" x="740" y="270" width="150" height="50" rx="6"/><text x="815" y="300" text-anchor="middle" class="t-b">Closed</text>
+
+      <line class="ln-a" x1="190" y1="152" x2="376" y2="152" marker-end="url(#ar-a)"/><text x="200" y="146" class="t-s">bulk decision · soft only</text>
+      <line class="ln" x1="380" y1="178" x2="194" y2="178" marker-end="url(#ar)"/><text x="214" y="196" class="t-s">trim / reject</text>
+      <line class="ln" x1="472" y1="190" x2="472" y2="266" marker-end="url(#ar)"/><text x="480" y="232" class="t-s">re-cut: new soft fail</text>
+      <line class="ln" x1="438" y1="270" x2="438" y2="194" marker-end="url(#ar)"/><text x="360" y="232" class="t-s">decide</text>
+      <line class="ln" x1="380" y1="292" x2="150" y2="194" marker-end="url(#ar)"/><text x="198" y="268" class="t-s">decide: reject</text>
+      <line class="ln-h" x1="530" y1="150" x2="736" y2="72" marker-end="url(#ar-h)"/><text x="560" y="100" class="t-s" style="fill:var(--hard)">re-cut: closed · missing ·</text><text x="560" y="114" class="t-s" style="fill:var(--hard)">hard rule fails</text>
+      <line class="ln-a" x1="530" y1="165" x2="736" y2="165" marker-end="url(#ar-a)"/><text x="560" y="158" class="t-s">pool locked + deed</text>
+      <line class="ln" x1="815" y1="190" x2="815" y2="266" marker-end="url(#ar)"/><text x="823" y="232" class="t-s">repaid / run-off</text>
+    </svg>
+    </div>
+    <figcaption><b>No silent drops.</b> A previously clean loan that now fails a soft rule goes to Review, not out of the pool. A waived loan that fails the same rule keeps its waiver. Only closures, missing loans and hard-rule failures drop automatically, and each is listed in the change register.</figcaption>
+  </figure>
+
+  <div class="two">
+    <figure>
+      <div class="fig-scroll">
+      <svg class="d" viewBox="0 0 760 330" role="img" aria-label="Pool bridge in rupees crore: eligible at screening 10.52, plus soft waivers 2.80, pool at cut one 13.32, minus closed 0.64, minus DPD slips 0.73, minus sent to review 0.05, minus amortisation 0.91, final pool 11.00.">
+        <text x="20" y="20" class="t-s t-m">₹ crore</text>
+        <line class="grid" x1="60" y1="270" x2="740" y2="270"/><text x="52" y="274" text-anchor="end" class="t-s t-m">0</text>
+        <line class="grid" x1="60" y1="202" x2="740" y2="202"/><text x="52" y="206" text-anchor="end" class="t-s t-m">4</text>
+        <line class="grid" x1="60" y1="134" x2="740" y2="134"/><text x="52" y="138" text-anchor="end" class="t-s t-m">8</text>
+        <line class="grid" x1="60" y1="66" x2="740" y2="66"/><text x="52" y="70" text-anchor="end" class="t-s t-m">12</text>
+        <rect class="f-ok" x="80" y="91.2" width="52" height="178.8"/>
+        <rect class="f-acc" x="164" y="43.6" width="52" height="47.6"/>
+        <rect class="f-muted" x="248" y="43.6" width="52" height="226.4"/>
+        <rect class="f-hard" x="332" y="43.6" width="52" height="10.8"/>
+        <rect class="f-hard" x="416" y="54.4" width="52" height="12.3"/>
+        <rect class="f-soft" x="500" y="66.7" width="52" height="2"/>
+        <rect class="f-hard" x="584" y="67.5" width="52" height="15.5"/>
+        <rect class="f-ok" x="668" y="83" width="52" height="187"/>
+        <g class="grid dash"><line x1="132" y1="91.2" x2="164" y2="91.2"/><line x1="216" y1="43.6" x2="248" y2="43.6"/><line x1="300" y1="43.6" x2="332" y2="43.6"/><line x1="384" y1="54.4" x2="416" y2="54.4"/><line x1="468" y1="66.7" x2="500" y2="66.7"/><line x1="552" y1="67.5" x2="584" y2="67.5"/><line x1="636" y1="83" x2="668" y2="83"/></g>
+        <g class="t-s t-b" text-anchor="middle">
+          <text x="106" y="85">10.52</text><text x="190" y="37">+2.80</text><text x="274" y="37">13.32</text><text x="358" y="37">−0.64</text><text x="442" y="48">−0.73</text><text x="526" y="60">−0.05</text><text x="610" y="61">−0.91</text><text x="694" y="77">11.00</text>
+        </g>
+        <g class="t-s t-m" text-anchor="middle">
+          <text x="106" y="288">Eligible</text><text x="106" y="302">at screen</text>
+          <text x="190" y="288">Soft</text><text x="190" y="302">waivers</text>
+          <text x="274" y="288">Pool at</text><text x="274" y="302">cut 1</text>
+          <text x="358" y="288">Closed</text><text x="358" y="302">(7)</text>
+          <text x="442" y="288">DPD slip</text><text x="442" y="302">(12)</text>
+          <text x="526" y="288">To review</text><text x="526" y="302">(3)</text>
+          <text x="610" y="288">Amorti-</text><text x="610" y="302">sation</text>
+          <text x="694" y="288">Final</text><text x="694" y="302">pool (209)</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption><b>Pool bridge, cut 1 to final cut.</b> ₹13.32 Cr falls to ₹11.00 Cr. Every rupee of the drop has a named cause. In Dash this is a waterfall summary on the Deal record.</figcaption>
+    </figure>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>In the refreshed tape</th><th>Dash does</th></tr></thead>
+        <tbody>
+          <tr><td>Only POS / tenor moved</td><td>Updates, re-screens, keeps decision</td></tr>
+          <tr><td>Loan closed, POS = 0</td><td><span class="pill p-grey">Dropped</span></td></tr>
+          <tr><td>Now fails a HARD rule</td><td><span class="pill p-grey">Dropped</span> even if waived</td></tr>
+          <tr><td>Clean loan now fails SOFT</td><td><span class="pill p-data">Review</span></td></tr>
+          <tr><td>Waived loan, same rule fails</td><td>Keeps waiver, flagged</td></tr>
+          <tr><td>Waived loan, new rule fails</td><td><span class="pill p-data">Review</span></td></tr>
+          <tr><td>Missing from tape</td><td><span class="pill p-grey">Dropped</span> + query to originator</td></tr>
+          <tr><td>New loan not in v1</td><td>Listed, not added</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 DD + LOCK ============ -->
+<section id="dd">
+  <div class="head">
+    <span class="eyebrow">Stages 6 &amp; 8 · Diligence and lock</span>
+    <h2>The one-third rule, shown as a gauge</h2>
+    <p>The buyer must review loans with its own staff. If it reviews at least one-third of the pool by both value and count, it may review the rest at portfolio level, but the originator must then keep at least 10%. Below one-third on either measure, every loan needs a loan-level review.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll mid">
+    <svg class="d" viewBox="0 0 720 200" role="img" aria-label="Due diligence coverage: 73.6 percent by value and 35.4 percent by count, both above the one-third line, so the one-third route applies and 10 percent retention is required; the deal retains 10 percent, so the check passes.">
+      <text x="20" y="62" class="t-s t-b">By value</text>
+      <rect class="f-line" x="130" y="46" width="500" height="22" rx="3"/>
+      <rect class="f-acc" x="130" y="46" width="368" height="22" rx="3"/>
+      <text x="506" y="62" class="t-s t-b">73.6%</text>
+      <text x="20" y="112" class="t-s t-b">By count</text>
+      <rect class="f-line" x="130" y="96" width="500" height="22" rx="3"/>
+      <rect class="f-acc" x="130" y="96" width="177" height="22" rx="3"/>
+      <text x="315" y="112" class="t-s t-b">35.4%</text>
+      <line class="ln-h" x1="296.7" y1="34" x2="296.7" y2="130"/>
+      <text x="296.7" y="28" text-anchor="middle" class="t-s" style="fill:var(--hard)">⅓ line</text>
+      <text x="130" y="150" class="t-s t-m">0%</text><text x="630" y="150" text-anchor="end" class="t-s t-m">100%</text>
+      <rect class="b-ok" x="130" y="162" width="500" height="30" rx="4"/>
+      <text x="380" y="182" text-anchor="middle" class="t-s">One-third route → 10% retention required · deal keeps 10% → <tspan class="t-b">Lock allowed</tspan></text>
+    </svg>
+    </div>
+    <figcaption><b>Three outcomes, all tested.</b> 100% loan-level review means no retention is needed. One-third met on both measures means ≥ 10% retention, so a 90:10 deal passes and a 95:5 deal is blocked. Below one-third on either measure blocks the lock. The test caught a real edge case: <code>1 − 0.90</code> is not exactly <code>0.10</code> in floating point, so the Dash rule must compare rounded values.</figcaption>
+  </figure>
+  <div class="callout">
+    <p><b>Lock Pool checklist (maker-checker task):</b></p>
+    <ul class="tight">
+      <li>MHP (R01) and 0 DPD (R02) re-run on the transfer date, not just at cut-off</li>
+      <li>DD coverage and retention check pass</li>
+      <li>No open queries, no Review loans, no unresolved DD findings</li>
+      <li>Pool limits pass: single state ≤ 35%, WA score ≥ 690, WA ROI ≤ 24% (example thresholds)</li>
+      <li>Then: assignment schedule (XLSX), consideration sheet, deal pack ZIP; loans move to Assigned and become read-only</li>
+    </ul>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Economics (lender level; borrower terms do not change)</th><th>Rule</th><th class="num">Output</th></tr></thead>
+      <tbody>
+        <tr><td>Final pool POS</td><td>From tape v2, Selected loans</td><td class="num">₹11,00,02,818</td></tr>
+        <tr><td>Assigned POS</td><td>POS × 90% assigned share</td><td class="num">₹9,90,02,536</td></tr>
+        <tr><td>Purchase consideration</td><td>Assigned POS at par, cash on or before transfer</td><td class="num">₹9,90,02,536</td></tr>
+        <tr><td>Originator retained POS</td><td>POS − assigned</td><td class="num">₹1,10,00,282</td></tr>
+        <tr><td>Excess spread p.a.</td><td>WA ROI 20.25% − yield 10.50% − servicing 0.50%</td><td class="num">9.25%</td></tr>
+        <tr><td>Approx. year-1 spread to originator</td><td>Assigned POS × 9.25% (ignores run-off)</td><td class="num">≈ ₹91.6 L</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 10 SERVICING ============ -->
+<section id="servicing">
+  <div class="head">
+    <span class="eyebrow">Stage 9 · Monthly</span>
+    <h2>The servicing loop reuses the intake engine</h2>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 900 270" role="img" aria-label="Monthly loop: a scheduled reminder prompts the servicer to upload the monthly tape; an authorised official certifies it; Dash reconciles each loan; it produces a payout statement and exceptions; mismatches become tasks for the servicer; the loop repeats next month.">
+      <rect class="b-sys" x="20" y="50" width="150" height="62" rx="6"/><text x="95" y="76" text-anchor="middle" class="t-b t-s">Reminder</text><text x="95" y="94" text-anchor="middle" class="t-s">cron, due date</text>
+      <line class="ln" x1="170" y1="81" x2="193" y2="81" marker-end="url(#ar)"/>
+      <rect class="b-orig" x="195" y="50" width="150" height="62" rx="6"/><text x="270" y="76" text-anchor="middle" class="t-b t-s">Upload</text><text x="270" y="94" text-anchor="middle" class="t-s">monthly tape</text>
+      <line class="ln" x1="345" y1="81" x2="368" y2="81" marker-end="url(#ar)"/>
+      <rect class="b-orig" x="370" y="50" width="150" height="62" rx="6"/><text x="445" y="76" text-anchor="middle" class="t-b t-s">Certify</text><text x="445" y="94" text-anchor="middle" class="t-s">servicer official</text>
+      <line class="ln" x1="520" y1="81" x2="543" y2="81" marker-end="url(#ar)"/>
+      <rect class="b-sys" x="545" y="50" width="150" height="62" rx="6"/><text x="620" y="76" text-anchor="middle" class="t-b t-s">Reconcile</text><text x="620" y="94" text-anchor="middle" class="t-s">per loan</text>
+      <line class="ln" x1="695" y1="81" x2="718" y2="81" marker-end="url(#ar)"/>
+      <rect class="b-ok" x="720" y="50" width="160" height="62" rx="6"/><text x="800" y="76" text-anchor="middle" class="t-b t-s">Payout statement</text><text x="800" y="94" text-anchor="middle" class="t-s">+ portfolio view</text>
+      <line class="ln-h" x1="620" y1="112" x2="620" y2="150" marker-end="url(#ar-h)"/>
+      <rect class="b-hard" x="545" y="152" width="150" height="48" rx="6"/><text x="620" y="172" text-anchor="middle" class="t-b t-s">Exception task</text><text x="620" y="189" text-anchor="middle" class="t-s">to servicer</text>
+      <path class="ln dash" d="M800 112 V236 H95 V114" marker-end="url(#ar)"/>
+      <text x="420" y="254" text-anchor="middle" class="t-s t-m">next month</text>
+      <text x="30" y="30" class="t-s t-mono t-m">opening POS − principal − prepayment = closing POS (±₹1)</text>
+    </svg>
+    </div>
+    <figcaption><b>Controls carried into servicing:</b> the servicer certifies every monthly tape (TLE Cl. 37). Collections are held in trust, not co-mingled (Cl. 27). A loan breaching a representation can be replaced only within 30 days of transfer (Cl. 48). There is no buyback or clean-up call (Cl. 14, 17).</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 10b STRUCTURE ============ -->
+<section id="structure">
+  <div class="head">
+    <span class="eyebrow">How it is built in Dash</span>
+    <h2>One DA program: two products and a shared layer</h2>
+    <p>Everything runs inside the buyer's Dash instance. A <b>DA Deal</b> product holds deal-level work and a <b>DA Pool Loan</b> product holds one record per loan. Below them sits a shared layer of MetaFlows, cron jobs and dashboards. Dash scopes these to the whole environment rather than to one product, so they can work across both products.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1000 530" role="img" aria-label="Inside the buyer's Dash instance: product DA Deal and product DA Pool Loan, linked one deal to many loans by deal code. Below them a shared layer: the Tape Intake MetaFlow creates and updates loan records and logs tape versions on the deal; the Bulk Decision MetaFlow writes decisions on loans; dashboards read loan data; cron jobs send reminders. Originator users with a restricted role upload tapes; buyer users review and decide.">
+      <rect class="bound" x="10" y="10" width="980" height="510" rx="12"/>
+      <text class="t-s t-mono" x="28" y="30" style="fill:var(--accent)">[LENDER X] DASH INSTANCE</text>
+
+      <!-- users -->
+      <rect class="b-orig" x="40" y="44" width="250" height="44" rx="6"/>
+      <text x="56" y="63" class="t-b t-s">Originator users</text><text x="56" y="79" class="t-s t-m">restricted role: upload, fix, certify</text>
+      <rect class="b-buy" x="700" y="44" width="260" height="44" rx="6"/>
+      <text x="716" y="63" class="t-b t-s">Buyer users</text><text x="716" y="79" class="t-s t-m">maker · checker · DD · compliance</text>
+
+      <!-- product 1 -->
+      <rect class="b-sys" x="40" y="120" width="400" height="196" rx="8"/>
+      <text class="t-h" x="56" y="146">Product 1 · DA Deal</text><text class="t-s t-m" x="232" y="146">one record per deal</text>
+      <g class="t-s">
+        <rect class="b" x="56" y="160" width="368" height="30" rx="4"/><text x="66" y="179" class="t-mono t-b">UDC</text><text x="132" y="179">Setup → Screening → Final Cut → Executed</text>
+        <rect class="b" x="56" y="196" width="368" height="30" rx="4"/><text x="66" y="215" class="t-mono t-b">RBAC</text><text x="132" y="215">maker · checker · compliance · originator</text>
+        <rect class="b" x="56" y="232" width="368" height="30" rx="4"/><text x="66" y="251" class="t-mono t-b">Actions</text><text x="132" y="251">criteria check · pool summary · lock list</text>
+        <rect class="b" x="56" y="268" width="368" height="30" rx="4"/><text x="66" y="287" class="t-mono t-b">Exports</text><text x="132" y="287">schedule · consideration · payout (XLSX)</text>
+      </g>
+
+      <!-- product 2 -->
+      <rect class="b-sys" x="560" y="120" width="400" height="196" rx="8"/>
+      <text class="t-h" x="576" y="146">Product 2 · DA Pool Loan</text><text class="t-s t-m" x="776" y="146">one record per loan</text>
+      <g class="t-s">
+        <rect class="b" x="576" y="160" width="368" height="30" rx="4"/><text x="586" y="179" class="t-mono t-b">UDC</text><text x="652" y="179">Screening → Review → Final Cut → Assigned</text>
+        <rect class="b" x="576" y="196" width="368" height="30" rx="4"/><text x="586" y="215" class="t-mono t-b">RBAC</text><text x="652" y="215">reviewer · DD · uploader · locked at lock</text>
+        <rect class="b" x="576" y="232" width="368" height="30" rx="4"/><text x="586" y="251" class="t-mono t-b">Actions</text><text x="652" y="251">screening rules R01–R10, D01 · loan summary</text>
+        <rect class="b" x="576" y="268" width="368" height="30" rx="4"/><text x="586" y="287" class="t-mono t-b">Events</text><text x="652" y="287">DD tasks · document requests · exceptions</text>
+      </g>
+
+      <!-- link deal ↔ loans -->
+      <line class="ln-a" x1="440" y1="218" x2="556" y2="218" marker-end="url(#ar-a)"/>
+      <text x="498" y="208" text-anchor="middle" class="t-s t-b">1 → many</text>
+      <text x="498" y="236" text-anchor="middle" class="t-s t-m">deal_code</text>
+
+      <!-- user arrows -->
+      <path class="ln" d="M40 66 H24 V432 H58" marker-end="url(#ar)"/>
+      <text x="30" y="342" class="t-s t-m" transform="rotate(-90 30 342)">uploads tapes</text>
+      <line class="ln" x1="830" y1="88" x2="830" y2="116" marker-end="url(#ar)"/>
+      <text x="838" y="107" class="t-s t-m">review, decide</text>
+      <path class="ln" d="M960 66 H978 V432 H944" marker-end="url(#ar)"/>
+      <text x="972" y="300" class="t-s t-m" transform="rotate(90 972 300)">explore, approve</text>
+
+      <!-- shared layer -->
+      <rect class="lane" x="40" y="370" width="920" height="134" rx="8"/>
+      <text class="t-s t-mono t-m" x="56" y="388">SHARED ACROSS THE INSTANCE</text>
+      <rect class="b-sys" x="60" y="398" width="200" height="88" rx="6"/>
+      <text x="76" y="420" class="t-b t-s">MetaFlow · Tape Intake</text><text x="76" y="438" class="t-s">create · refresh · servicing</text><text x="76" y="456" class="t-s t-m">CSV, SFTP or API</text><text x="76" y="474" class="t-s t-mono t-m">put_meta_flow</text>
+      <rect class="b-sys" x="280" y="398" width="200" height="88" rx="6"/>
+      <text x="296" y="420" class="t-b t-s">MetaFlow · Bulk Decision</text><text x="296" y="438" class="t-s">criteria → preview →</text><text x="296" y="456" class="t-s">checker → apply</text><text x="296" y="474" class="t-s t-mono t-m">put_meta_flow</text>
+      <rect class="b" x="500" y="398" width="200" height="88" rx="6"/>
+      <text x="516" y="420" class="t-b t-s">Cron jobs</text><text x="516" y="438" class="t-s">tape due · monthly tape</text><text x="516" y="456" class="t-s">30-day R&amp;W window</text><text x="516" y="474" class="t-s t-mono t-m">put_cron</text>
+      <rect class="b" x="720" y="398" width="222" height="88" rx="6"/>
+      <text x="736" y="420" class="t-b t-s">Dashboards</text><text x="736" y="438" class="t-s">Pool Explorer</text><text x="736" y="456" class="t-s">Servicing Portfolio</text><text x="736" y="474" class="t-s t-mono t-m">create_dashboard</text>
+
+      <!-- shared → products -->
+      <line class="ln-a" x1="120" y1="398" x2="120" y2="320" marker-end="url(#ar-a)"/>
+      <text x="128" y="345" class="t-s">logs tape version</text>
+      <polyline class="ln-a" points="200,398 200,352 640,352 640,320" marker-end="url(#ar-a)"/>
+      <text x="360" y="346" class="t-s">creates / updates loans</text>
+      <polyline class="ln-a" points="380,398 380,334 700,334 700,320" marker-end="url(#ar-a)"/>
+      <text x="470" y="328" class="t-s">writes decisions</text>
+      <line class="ln" x1="830" y1="320" x2="830" y2="396" marker-start="url(#ar)"/>
+      <text x="838" y="362" class="t-s">reads loan data</text>
+    </svg>
+    </div>
+    <figcaption><b>Teal arrows write data; grey arrows read it or carry user work.</b> Users never edit loan decisions directly. Decisions arrive through the Bulk Decision MetaFlow, so every change has a maker, a checker and a reason. Later, the originator can get a mirror “DA Pool Offer” product in its own instance and sync to this one, without changing this structure.</figcaption>
+  </figure>
+
+  <div class="two">
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Question</th><th>One product</th><th>Two products</th></tr></thead>
+        <tbody>
+          <tr><td>Where do criteria approval, lock and legal tasks live?</td><td>No natural home</td><td>On the Deal record</td></tr>
+          <tr><td>Where do pool stats, the bridge chart and the DD gauge sit?</td><td>Nowhere; summaries attach to one application</td><td>On the Deal record</td></tr>
+          <tr><td>Lists</td><td>One list mixing everything</td><td>Deal list; loan list filtered by status</td></tr>
+          <tr><td>Permissions</td><td>Deal and loan roles tangled</td><td>Clean, per product and stage</td></tr>
+          <tr><td>Verdict</td><td><span class="pill p-grey">simpler, too thin</span></td><td><span class="pill p-acc">recommended</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Dash MCP tool</th><th>Builds</th><th class="num">Count</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">put_udc_source</td><td>Fields, stages, tasks</td><td class="num">2</td></tr>
+          <tr><td class="mono">put_role</td><td>Permissions</td><td class="num">~5–6 each</td></tr>
+          <tr><td class="mono">put_action</td><td>Rules, summaries, stage moves</td><td class="num">~5</td></tr>
+          <tr><td class="mono">put_event</td><td>Auto-created tasks</td><td class="num">~3</td></tr>
+          <tr><td class="mono">put_meta_flow</td><td>Tape intake, bulk decision</td><td class="num">2</td></tr>
+          <tr><td class="mono">put_cron</td><td>Reminders</td><td class="num">~3</td></tr>
+          <tr><td class="mono">create_dashboard</td><td>Explorer, servicing view</td><td class="num">2</td></tr>
+          <tr><td class="mono">put_product_export_templates</td><td>Excel outputs</td><td class="num">3</td></tr>
+          <tr><td class="mono">put_workflow</td><td>Optional KYC/CKYC checks for DD</td><td class="num">0–1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note"><b>Look-up before writing:</b> <code>explain_low_code_spec</code>, <code>search_low_code_examples</code>, <code>describe_workflow_authoring</code>, <code>describe_dashboard_format</code>, <code>list_queryable_tables</code>. <b>Testing on synthetic data:</b> <code>create_application</code>, <code>update_application</code>, <code>rerun_application_checks_and_summaries</code>, <code>trigger_application_event</code>, <code>list_application_tasks</code>, <code>list_meta_flow_runs</code>, <code>get_meta_flow_run_debug</code>, <code>validate_dashboard</code>, <code>execute_dashboard_definition</code>, <code>get_recent_logs</code>. <b>Not used:</b> FOS configuration, because DA has no field work. Tool names come from the captured Dash MCP catalogue and have not yet been run against a live instance.</p>
+</section>
+
+<!-- ============ 11 BLOCKS ============ -->
+<section id="blocks">
+  <div class="head">
+    <span class="eyebrow">Injecting it into Dash</span>
+    <h2>Which Dash building block each stage needs</h2>
+    <p>A filled dot means that block carries the stage. A ring means it supports the stage.</p>
+  </div>
+  <div class="tbl">
+    <table class="matrix">
+      <thead><tr><th>Stage</th><th>UDC</th><th>RBAC</th><th>MetaFlow</th><th>BRE action</th><th>Event</th><th>Dashboard</th><th>Cron</th><th>Export</th><th>Integration</th></tr></thead>
+      <tbody>
+        <tr><td>1 Set up</td><td><span class="dot"></span></td><td><span class="dot"></span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>2 Ingest</td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>3 Screen</td><td></td><td></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>4 Review</td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td></td><td><span class="dot o"></span></td><td></td><td><span class="dot"></span></td><td></td><td></td><td></td></tr>
+        <tr><td>5 Decide</td><td></td><td><span class="dot"></span></td><td><span class="dot"></span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>6 Diligence</td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td></td><td></td><td></td><td><span class="dot o"></span></td></tr>
+        <tr><td>7 Re-cut</td><td></td><td></td><td><span class="dot"></span></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot o"></span></td><td></td><td></td><td></td></tr>
+        <tr><td>8 Lock</td><td><span class="dot"></span></td><td><span class="dot"></span></td><td></td><td><span class="dot"></span></td><td></td><td></td><td></td><td><span class="dot"></span></td><td></td></tr>
+        <tr><td>9 Service</td><td></td><td></td><td><span class="dot"></span></td><td><span class="dot o"></span></td><td><span class="dot"></span></td><td><span class="dot"></span></td><td><span class="dot"></span></td><td><span class="dot"></span></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Role</th><th>Can</th><th>Cannot</th></tr></thead>
+      <tbody>
+        <tr><td>Originator uploader</td><td>Run intake, fix repair queue, answer queries, upload DD documents, certify monthly tape</td><td>See buyer notes, change decisions or criteria</td></tr>
+        <tr><td>Buyer deal maker</td><td>Create deal, propose criteria, explore, raise bulk decisions and queries</td><td>Approve own batch, edit HARD rules</td></tr>
+        <tr><td>Buyer credit checker</td><td>Approve criteria and batches, lock pool</td><td>Approve a batch they raised</td></tr>
+        <tr><td>Buyer DD reviewer</td><td>Review sampled loans, record findings</td><td>Override rules</td></tr>
+        <tr><td>Buyer compliance</td><td>View everything, export audit pack</td><td>Change data</td></tr>
+        <tr><td>Mannjal</td><td>Configure the buyer's rules, support</td><td>Hold any decision role</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 12 BUILD ============ -->
+<section id="build">
+  <div class="head">
+    <span class="eyebrow">Build plan</span>
+    <h2>Ten gated phases, each with its own proof</h2>
+    <p>The order follows the program-builder gates. A phase starts only when the one before it passes.</p>
+  </div>
+  <ol class="phases">
+    <li><span>Confirm criteria, tape format, roles and exports with a pilot buyer</span><span class="pill p-grey">policy signed</span></li>
+    <li><span>Requirement matrix REQ-001 onward</span><span class="pill p-grey">traceability check</span></li>
+    <li><span>UDC: DA Deal + DA Pool Loan (fields, stages, tasks)</span><span class="pill p-grey">UDC validator + Dash test</span></li>
+    <li><span>RBAC for five to six roles</span><span class="pill p-grey">allowed / forbidden users</span></li>
+    <li><span>MetaFlow Tape Intake: create + refresh, mapping profile, control totals</span><span class="pill p-grey">mixed rows, retry, no duplicates</span></li>
+    <li><span>BRE screening action + deal summary (stats, waterfall)</span><span class="pill p-grey">rule fixtures incl. nil data</span></li>
+    <li><span>Pool Explorer dashboard</span><span class="pill p-grey">validate + execute dashboard</span></li>
+    <li><span>Bulk Decision MetaFlow with checker wait</span><span class="pill p-grey">two users, hard refusal, stale skip</span></li>
+    <li><span>Events for DD tasks and queries; cron reminders</span><span class="pill p-grey">duplicate-event test</span></li>
+    <li><span>Exports, then end-to-end pilot on tape v1 → v2 → monthly</span><span class="pill p-acc">provisionally validated</span></li>
+  </ol>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Proof</th><th>Claim</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">P-01</td><td>Screening, hard/soft, override, re-cut, DD coverage and pricing logic</td><td><span class="pill p-ok">tested locally 13/13</span></td></tr>
+        <tr><td class="mono">P-02</td><td>MetaFlow ingests 10k–50k rows with chunked steps in acceptable time</td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-03</td><td>Refresh mode updates an existing loan by <code>lender_unique_id</code></td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-04</td><td>Dashboard SQL filters on loan UDF values and drills down to the record</td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-05</td><td>MetaFlow waiting form identifies the checker and blocks the maker</td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-06</td><td>Custom status options act as list filters</td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-07</td><td>MetaFlow can move a loan's stage (fallback: status only)</td><td><span class="pill p-soft">to prove</span></td></tr>
+        <tr><td class="mono">P-08</td><td>Cross-instance originator pre-screen</td><td><span class="pill p-soft">to prove</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 13 RISK ============ -->
+<section id="risk">
+  <div class="head">
+    <span class="eyebrow">Friction &amp; Compliance Audit</span>
+    <h2>What a lender's credit, compliance and ops teams will ask</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Area</th><th>Concern</th><th>Design answer</th></tr></thead>
+      <tbody>
+        <tr><td>Decision boundary</td><td>Bulk overrides could look like Mannjal choosing loans</td><td>Only buyer checkers apply decisions; every batch logs maker, checker and reason; Mannjal holds no decision role</td></tr>
+        <tr><td>Due diligence</td><td>Cannot be outsourced (TLE Cl. 35)</td><td>Buyer staff do DD in the workspace; findings per loan; coverage tracker</td></tr>
+        <tr><td>Retention</td><td>One-third route needs ≥ 10% retained (Cl. 36)</td><td>Tracker blocks Lock Pool if not met</td></tr>
+        <tr><td>Credit enhancement</td><td>Prohibited in DA (Cl. 13)</td><td>Spread is a fixed principal/interest strip; R&amp;W replacement only within 30 days; no buyback path; counsel to confirm templates</td></tr>
+        <tr><td>PII</td><td>Tapes can carry PAN, phone, account numbers</td><td>Screening tape excludes identity fields; identity only for the DD sample; masked views; export rights by role</td></tr>
+        <tr><td>Re-cut integrity</td><td>Data changes between preview and apply</td><td>Criteria re-run at apply; changed loans skipped and reported</td></tr>
+        <tr><td>System of record</td><td>Three systems hold loan state</td><td>Originator LMS = servicing; buyer LMS = books; Dash = workflow and reconciliation</td></tr>
+        <tr><td>Stale citations</td><td>2021 TLE rules were consolidated into 2025 entity-wise Directions</td><td>Map each rule label to the 2025 paragraph for the buyer's entity type before go-live</td></tr>
+        <tr><td>Scale</td><td>One DAG step per row is untested at 50k</td><td>Chunked steps; load test (P-02)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <p><b>Open questions before go-live:</b> MHP treatment of unsecured bullet loans · CIC/CRILC reporting on a 90:10 pool · state stamp duty on bilateral DA · whether the buyer may refresh bureau data on pool borrowers · whether offering one tape to several buyers moves Mannjal toward an arranger role.</p>
+  </div>
+</section>
+
+<footer>
+  <span>Companion document: <a href="DA-PROGRAM-WORKFLOW.md">DA-PROGRAM-WORKFLOW.md</a> (full detail, sources and citations) · prototype: <code>prototype/da_engine.py</code>, <code>prototype/test_da_engine.py</code>.</span>
+  <span>Regulatory references: RBI Master Direction – Transfer of Loan Exposures, 2021 (clause numbers cited), consolidated into the 2025 Transfer and Distribution of Credit Risk Directions; verify paragraph mapping per entity type.</span>
+  <span>Dash contracts used: MetaFlow, UDC, Action, Event, Workflow DAG and interactions, Dashboard format, Role, Export template, Cron, from the Dash MCP capture in the shared knowledge pack.</span>
+</footer>
+</main>
+</body>
+</html>
