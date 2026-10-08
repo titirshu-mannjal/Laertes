@@ -568,6 +568,73 @@ repository history contains the exact incident.
 - Evidence status: Confirmed target-runtime failure. The replacement's exact
   formulas remain Gold Loan-specific.
 
+### KF-025 — MetaFlow crashes the Dash node when parallel steps copy helper closures
+
+- Error/failure: A bulk MetaFlow stalls after its first steps with no logs; the
+  instance returns HTTP 502 and restarts; the poller re-picks the run.
+- Root cause: Helpers bound once in the DAG configuration function are
+  eval-created closures carrying every earlier helper in their environment.
+  Parallel steps are copied into separate processes without shared structure,
+  so the copied term grows exponentially (23 helpers crashed; 11-12 did not).
+- Unsafe pattern: Many `name = fn ... end` helpers at the top of the config
+  function, used by generated row steps; `spawn_monitor(fn -> ... end)` inside
+  a step.
+- Approved correction if proven: Keep helpers in `helpers_ast = quote do ...
+  end` and `unquote(helpers_ast)` at the top of each step body (EPL
+  `unquote(workbook_xml_helpers_ast)` pattern); spawn no closures in steps.
+- Regression test that should catch it: A 3-row run that completes every row
+  step, then the full pack; watch `get_recent_logs` for a restart.
+- Evidence: DA program, dash.mannjal.com, 2026-10-08 (runs 5094dd8e crash;
+  d6edea13 fixed); `references/lessons-from-da-program.md` §3.1.
+- Evidence status: Confirmed target-runtime failure.
+
+### KF-026 — Directly moved applications show no Insights and still open on stage 1
+
+- Error/failure: Records moved by a direct `completed_stage` update open on
+  the old stage, with empty Insights.
+- Root cause: The update does not run the target stage's action, and the page
+  opens on the stage that has check/summary records.
+- Unsafe pattern: Rely on a stage action or the move itself to generate
+  Insights for MetaFlow-created records.
+- Approved correction if proven: Create records directly in the working stage
+  (`completed_stage` + `stages_meta` in the template), then call
+  `Dash.Automation.Runner.run(id, stage)`.
+- Regression test that should catch it: After an intake run, every child has a
+  check record for the working stage; open one in the UI during the run.
+- Evidence: DA program 2026-10-08 (DA-ORGY-004/005 failed, DA-ORGY-006
+  passed); lessons-from-da-program.md §3.2-3.3.
+- Evidence status: Confirmed target-runtime failure.
+
+### KF-027 — Two action scripts on one stage duplicate every Insights section
+
+- Error/failure: Each section appears twice on the stage's Insights.
+- Root cause: Dash chains a stage's scripts and joins their outputs.
+- Approved correction if proven: One script per stage; fold extra views into
+  it as a function.
+- Evidence: DA program 2026-10-08, DA Deal Pool Review; lessons §3.5.
+- Evidence status: Confirmed target-runtime failure.
+
+### KF-028 — UI change does not appear on existing records
+
+- Error/failure: A new task-action layout or button is missing on records
+  created before the UDC upload.
+- Root cause: Each task stores its action code when it is created.
+- Approved correction if proven: Test on a newly created record; tell users
+  that existing records keep the earlier version.
+- Evidence: DA program 2026-10-08 (DD review, pool preview); lessons §3.6.
+- Evidence status: Confirmed target-runtime behaviour.
+
+### KF-029 — MCP `update_application` wipes udfd
+
+- Error/failure: Fields set earlier disappear after an MCP update (status
+  change, lock clear).
+- Root cause: `udf_data` replaces the whole udfd; an update without it once
+  cleared udfd.
+- Approved correction if proven: Send the complete field set on every MCP
+  update and read it back.
+- Evidence: DA program 2026-10-08 (DA-ORGY-003 terms wiped twice); lessons §3.7.
+- Evidence status: Confirmed target-runtime behaviour.
+
 ## Regression-test minimum
 
 Every new program should include fixtures for:

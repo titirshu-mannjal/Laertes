@@ -35,6 +35,16 @@ there is no safe global permission enum inferred from role names.
 The requested deliverable may require exactly three role files. That is a
 builder output constraint, not evidence of a universal Dash three-role model.
 
+4. Program-owner default layout — PROGRAM-OWNER PREFERENCE (2026-10-08). Write
+   role files in the B SBL `rbac/admin_role.exs` layout: one named role map
+   (`actions` with the exact stage names plus `Create Application`,
+   `audit_logs_download` and, for the full-access role, `TASK_MANAGER`;
+   `"summary" => ["read"]`; an `application` write list ending in
+   `["tasks", "write", [groups]]`), then a `permissions` map pointing every
+   stage, including the empty first stage, at that role. Verify each entry on
+   the target as usual. Evidence: DA program roles accepted by Dash and
+   `validate_rbac.py` PASS; see lessons-from-da-program.md.
+
 ## Safe example
 
 This is an intentionally non-executable shape. Every placeholder must be

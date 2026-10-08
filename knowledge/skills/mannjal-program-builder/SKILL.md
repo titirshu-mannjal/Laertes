@@ -78,6 +78,30 @@ For each selected idea, identify the actor, trigger, source data, persisted
 result, permission boundary, failure/retry path, and observable end-to-end
 test. Implement only ideas supported by the user's process and target runtime.
 
+## Default to the user-friendly standard
+
+The program owner wants every program to be user friendly and highly
+automated: the system does the steps, the user sees everything needed at the
+point of decision and makes the decision. Unless the program's policy says
+otherwise, design with these defaults and prove each on the target runtime:
+
+- an empty, system-driven first stage (`["Application Creation", []]`);
+  MetaFlow-created records are born in their working stage and never moved by
+  hand;
+- one MetaFlow run does the whole intake (validate, screen, create, attach,
+  generate Insights, refresh the parent, move the parent on a clean run);
+- decision tasks carry an Ardent-style cockpit: summary table, terms checklist
+  with green/amber/red badges and reasons, documents, then the prefilled but
+  editable decision; downstream steps require the reviewer's task completion;
+- parents show their children grouped by outcome with reasons, and each row
+  links to the child record;
+- role files use the B SBL layout (see rbac-standard.md).
+
+Read [lessons-from-da-program.md](references/lessons-from-da-program.md) for
+the composition, the Dash runtime facts behind it (closure crash, born-in-stage
+creation, `Runner.run`, one script per stage, task-action snapshots) and the
+debugging habits that made it reliable.
+
 ## Treat configuration size correctly
 
 Treat UDC line count as neutral evidence. A large UDC may be structurally
@@ -126,6 +150,12 @@ read-only consolidated reviews, or XLSX lender exports, also read
 [lessons-from-gold-loan.md](references/lessons-from-gold-loan.md). Reuse its
 cross-file and runtime-validation lessons. Treat its role names, role count,
 stage design, thresholds, fields, and routing decisions as program-specific.
+
+For bulk intake, parent/child (pool, batch, deal) programs, MetaFlow-driven
+automation or decision-cockpit task actions, also read
+[lessons-from-da-program.md](references/lessons-from-da-program.md). Reuse its
+experience patterns and runtime facts (PROVISIONAL: re-prove on the target);
+do not copy DA rule IDs, thresholds, stages or roles.
 
 ## Load references progressively
 

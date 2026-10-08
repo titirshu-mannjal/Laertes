@@ -181,6 +181,13 @@ observed problem and verify each mechanism in its target environment.
 | Post-disbursal watchlist | Follow-up appears only when a genuine condition is due | Record events + UTC cron + owner task + dashboard | Timezone, late execution, duplicates and closure tested |
 | Controlled lender routing | Candidate lender fit and a preview of allowed submission data | Target eligibility + supported copy route + lender-specific workflow | Receiving scope, separate lender decisions, allowed payload and audit |
 
+| One-run bulk intake | Upload once; children appear already screened, documented and in their working stage; the parent moves on when the run is clean | MetaFlow DAG + create_case born in stage 2 + `Runner.run` + parent move | 3-row then full run; no record ever visible in stage 1; dirty run leaves parent for correction |
+| Decision cockpit task | Summary, terms checklist with coloured badges and reasons, documents, then the editable prefilled decision | Task action: `["table", ...]` blocks + `table_form` (Ardent review layout) | Renders on a newly created record; checklist equals the stored screening; completion gate downstream |
+| Grouped parent preview with links | Approved / soft / hard groups with reasons; one click opens the child | Task action + Insights section reading children live + `button_link` | Counts and totals equal the children; link opens across products for a permitted role |
+
+Proven compositions and runtime facts for these three patterns, with evidence,
+are in [lessons-from-da-program.md](lessons-from-da-program.md).
+
 A product lens changes the emphasis, not platform authority: Gold may prioritize
 assay/collateral reconciliation; LAP legal/valuation dependencies; SBL business
 and cash-flow evidence; UBL available underwriting evidence and exceptions.
