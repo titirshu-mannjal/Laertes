@@ -1,56 +1,21 @@
-# da_originator: DA Pool Loan (DA Program Map.html; Variant A of DA-Build-Plan.md s6). Upload under the exact role name "da_originator".
-# PROVE (S0): read-only "read" entry, form-write candidate ["overview","write"], per-stage maps, omitted-key behaviour.
+# Originator role (DA Pool Loan)
+# Copied from odyssey-v2 "Demo Config V2/Demo Configs/demo-originator.mannjal/B SBL/rbac/admin_role.exs" and edited for DA.
 
-# Screening
-stage_0 = %{
+originator_role = %{
   "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
+    "Application Creation",
+    "Loan Review"
   ],
+
   "summary" => ["read"],
+
   "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
     ["queries", "write"]
   ]
 }
 
-# Due Diligence
-stage_1 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["queries", "write"]
-  ]
-}
-
-# Approved for Purchase
-stage_2 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["queries", "write"]
-  ]
-}
-
+# Stage-based permissions mapping - all stages map to originator_role
 permissions = %{
-  "Screening" => stage_0,
-  "Due Diligence" => stage_1,
-  "Approved for Purchase" => stage_2
+  "Application Creation" => originator_role,
+  "Loan Review" => originator_role
 }

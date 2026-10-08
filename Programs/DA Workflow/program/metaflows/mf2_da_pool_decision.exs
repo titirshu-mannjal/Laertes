@@ -1,17 +1,13 @@
-# MF3 DA Pool Decision   (one per instance; DA-Build-Plan.md s7.6, s7.7). Status: DRAFT, no runtime proof.
+# MetaFlow "DA Pool Decision" (MF2): preview and apply the shortlist and the final pool, assign, re-export. One for the instance.
+# Status: DRAFT, no runtime proof.
 #
-# Base: the same MetaFlow skeleton as MF1 (inputs/roles/workflow_config/orchestrator, DAG executor, StepSummary).
 # Task creation: Dash.Applications.AssignmentManager.create_task_from_config(config, deal, stage, force_task_origin: :events)
 #   with the 10-item config of ardent_ubl/events/deviations_handling_event.exs l.390-408 (S4b). The documented alternative
 #   ensure_event_task_from_config/3 (MCP spec-event.json syntax.task_helper) is used only if S4b shows the first fails.
 # Attachment to the Deal: reload with get_application!, merge `attachments`, Repo.update (B SBL/Sarvam cam_pdf_extraction_workflow.exs
 #   l.1419-1490); content upload by Dash.Integrations.Utils.FileUtils.upload_content_attachment/3 (MCP file-handling.json, DOCUMENTED; S5).
 # Writes: Dash.Repo.update(Ecto.Changeset.change(app, %{status: ..., udfd: merged})) (Sarvam l.7270-7276 pattern; S4a/S4d).
-#
-# Deployment placeholders: 03bc0761-cb2a-46b2-9a93-4ddd0b9dfa9b, 34186813-79d8-4e83-a4ae-42492b60f5b6.
-# Modes built: Preview shortlist, Apply shortlist, Preview final, Apply final, Assign, Re-export.
-# Not built (open questions, plan s10): R7 minimum-holding-period check and the `planned_transfer_date` input (Q3 unanswered);
-#   the one-third due-diligence route and its retention rule (Q15; that route is refused); mode `Check deal` (fallback F2, only if S2 fails).
+# Product ids are set from STATUS.md (verify per instance). Not built: the R7 holding-period check (Q3) and the one-third retention rule (Q15).
 #
 # PROVE (plan s4): S1 maker != checker enforcement (enforced here regardless), S3 Money unit and entity reads, S4a status write,
 # S4b task helper, S4c Task get_by / maker_id / checker_id, S4e `Dash.Repo.preload(loan, :queries)` and its `status`, S5 file attach,
@@ -20,14 +16,14 @@
 
 inputs = [
   [:form, "deal", "Deal", [
-    ["deal_code", "Deal code", "string"],
+    ["deal_code", "Deal ID (copy it from the Deal page)", "string"],
     ["mode", "Mode", ["options", ["Preview shortlist", "Apply shortlist", "Preview final", "Apply final", "Assign", "Re-export"]]]
   ]],
   [:form, "exceptions", "Exceptions", [["files", "Exceptions CSV", "files"]]]
 ]
 
 # DA Program Map: credit analyst runs waive / to_dd style decisions at D-T5, buyer ops runs the freeze at D-T7.
-roles = [["credit_analyst", ["view", "create"]], ["buyer_ops", ["view", "create", "retry"]]]
+roles = [["credit_analyst", ["view", "create"]], ["buyer_ops", ["view", "create", "retry", "cancel"]]]
 
 dag_executor_config_fn_ast =
   quote do
@@ -38,7 +34,13 @@ dag_executor_config_fn_ast =
 
       list = fn title, rows -> ["list", [title, rows]] end
       udfd_of = fn rec -> Map.get(rec, :udfd) || Map.get(rec, "udfd") || %{} end
-      field = fn rec, k -> Map.get(rec, k) || Map.get(rec, Atom.to_string(k)) end
+      # Keeps a boolean false (Map.get(...) || ... would turn it into nil).
+      field = fn rec, k ->
+        case Map.fetch(rec, k) do
+          {:ok, v} -> v
+          :error -> Map.get(rec, Atom.to_string(k))
+        end
+      end
 
       num = fn
         n when is_integer(n) -> n * 1.0
@@ -59,6 +61,7 @@ dag_executor_config_fn_ast =
             case m.amount do
               amount when is_integer(amount) -> amount / 100.0
               amount when is_float(amount) -> amount * 1.0
+              %Decimal{} = amount -> Decimal.to_float(amount) / 100.0
               _ -> nil
             end
           %{amount: amount} when is_integer(amount) -> amount / 100.0
@@ -71,7 +74,10 @@ dag_executor_config_fn_ast =
         end
       end
       money_paise = fn v -> case money_to_rupees.(v) do nil -> nil; r -> round(r * 100) end end
-      rupee_text = fn paise -> "#{div(paise, 100)}.#{paise |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")}" end
+      rupee_text = fn paise ->
+        p = abs(paise)
+        (if paise < 0, do: "-", else: "") <> "#{div(p, 100)}.#{p |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+      end
 
       first = fn
         [h | _] -> h
@@ -114,14 +120,25 @@ dag_executor_config_fn_ast =
       end
 
       # Approved by a different user than the task's maker (plan s7.6 Apply shortlist step 2).
-      approved = fn task -> not is_nil(task) and task.checked == true and not is_nil(task.checker_id) and task.checker_id != task.maker_id end
+      # TEST ONLY (8 Oct 2026, user decision): one user holds da_task_manager as maker and checker. Set to false before the demo to restore four-eyes approval.
+      allow_self_approval = true
+      # The DD outcome is prefilled by the intake, so a loan enters the final pool only after the reviewer completed the DD task.
+      dd_done = fn rec ->
+        case Dash.Repo.get_by(Dash.Applications.Task, application_id: rec.id, stage_name: "Loan Review", stub: "dd_checklist") do
+          nil -> false
+          task -> to_string(Map.get(task, :maker_status)) == "done"
+        end
+      end
+      approved = fn task -> not is_nil(task) and task.checked == true and not is_nil(task.checker_id) and (allow_self_approval or task.checker_id != task.maker_id) end
 
       csv_escape = fn v ->
         s = if is_nil(v), do: "", else: to_string(v)
+        # A text cell that starts with = + - @ would run as a formula in Excel; a leading apostrophe stops that.
+        s = if Regex.match?(~r/^[=+\-@]/, s), do: "'" <> s, else: s
         if String.contains?(s, [",", "\"", "\n", "\r"]), do: "\"" <> String.replace(s, "\"", "\"\"") <> "\"", else: s
       end
 
-      sha6 = fn text -> :crypto.hash(:sha256, text) |> Base.encode16(case: :lower) |> binary_part(0, 6) end
+      short_code = fn text -> :crypto.hash(:sha256, text) |> Base.encode16(case: :lower) |> binary_part(0, 10) end
 
       take_lock = fn deal, run_id ->
         now = DateTime.utc_now()
@@ -136,11 +153,11 @@ dag_executor_config_fn_ast =
             _ -> false
           end
         if held_by_other do
-          {:error, "another MetaFlow run holds the deal lock"}
+          {:error, "Another run is working on this deal. Wait for it to finish; a run that got stuck frees the deal after 30 minutes."}
         else
           case merge_udfd.(deal, %{"mf_run_lock" => "#{run_id}|#{DateTime.to_iso8601(now)}"}, %{}) do
             {:ok, d} -> {:ok, d}
-            other -> {:error, "lock write failed: #{inspect(other)}"}
+            _ -> {:error, "Could not reserve the deal for this run. Try again."}
           end
         end
       end
@@ -151,7 +168,7 @@ dag_executor_config_fn_ast =
           nil ->
             config = [
               9999, stub, name, desc, "assessment",
-              ["maker:role:da_credit_analyst", "checker:role:da_credit_head"],
+              ["maker:role:da_task_manager", "checker:role:da_task_manager"],
               [], [], "2d", %{task_origin: :events, disable_user_actions: false}
             ]
             result = Dash.Applications.AssignmentManager.create_task_from_config(config, deal, stage, force_task_origin: :events)
@@ -167,14 +184,14 @@ dag_executor_config_fn_ast =
                                  sole_proprietorships: [:current_address, :sole_proprietorship_credit_info]])
       end
 
-      # pos in paise: disbursal_details[0].principal_outstanding, else udfd pos_at_cutoff (fallback F3c).
+      # pos in paise: the loan's pos_paise written by MF1 from the tape (the Loan Screening BRE reads the same value), else disbursal_details[0].principal_outstanding.
       pos_paise_of = fn loan ->
         from_entity =
           case field.(loan, :disbursal_details) do
             l when is_list(l) -> case first.(l) do nil -> nil; d -> money_paise.(field.(d, :principal_outstanding)) end
             _ -> nil
           end
-        from_entity || case num.(Map.get(udfd_of.(loan), "pos_at_cutoff")) do nil -> nil; r -> round(r * 100) end
+        (case num.(Map.get(udfd_of.(loan), "pos_paise")) do nil -> nil; n -> round(n) end) || from_entity
       end
 
       open_queries = fn loan ->
@@ -189,23 +206,40 @@ dag_executor_config_fn_ast =
       # Money share of one loan, integer paise, half-up (plan s7.6 totals).
       bank_share = fn share_bp, pos -> div(share_bp * pos + 5_000, 10_000) end
 
-      pad3 = fn n -> n |> Integer.to_string() |> String.pad_leading(3, "0") end
+      # Other deals of this originator (same branch, not cancelled, not this one). The loan key is "<deal code>-<loan id>", so no deal numbering is needed.
+      # The originator's loans share its branch, so the list is large; if it reaches the page limit the check would be blind, so the run refuses.
+      other_deals = fn orig, this_id ->
+        case Dash.Applications.list_applications(%{filters: [%{field: :branch_name, op: :==, value: orig}], page_size: 1000}) do
+          {:ok, {apps, _meta}} ->
+            if length(apps) >= 1000 do
+              :too_many
+            else
+              apps
+              |> Enum.filter(fn a ->
+                to_string(a.product_id) == deal_product_id and a.archived == false and to_string(a.id) != to_string(this_id) and
+                  (Map.get(a, :status) || Map.get(a, "status")) != "Cancelled"
+              end)
+              |> Enum.map(fn a -> a.lender_unique_id end)
+            end
 
-      # Other deal seqs of this originator: all lower seqs and every higher seq until one is not found. Computed once per run.
-      other_seqs = fn orig, seq ->
-        higher =
-          Stream.iterate(seq + 1, &(&1 + 1))
-          |> Stream.take_while(fn s -> lookup.("DA-#{orig}-#{pad3.(s)}", deal_product_id) != :none end)
-          |> Enum.take(500)
-        lower = if seq > 1, do: Enum.to_list(1..(seq - 1)), else: []
-        lower ++ higher
+          _ ->
+            :error
+        end
       end
 
-      other_deal_issue = fn seqs, orig, loan_id ->
-        # I2 re-check: not Shortlisted/Selected/Assigned in any other deal of this originator.
-        Enum.find_value(seqs, fn s ->
-          case lookup.("#{orig}-#{pad3.(s)}-#{loan_id}", pool_product_id) do
-            {:ok, l} -> if status_of.(l) in ["Shortlisted", "Selected", "Assigned"], do: "#{loan_id}: #{status_of.(l)} in deal seq #{pad3.(s)}", else: nil
+      # Each loan's bank share was fixed at Apply final and stored on the loan; use it, not a recomputation from today's terms.
+      stored_share = fn l, share_bp ->
+        case num.(Map.get(l.udfd, "bank_share_paise")) do
+          nil -> bank_share.(share_bp, l.pos)
+          n -> round(n)
+        end
+      end
+
+      other_deal_issue = fn deals, loan_id ->
+        # I2 re-check: not Shortlisted, Selected or Assigned in any other live deal of this originator.
+        Enum.find_value(deals, fn other ->
+          case lookup.("#{other}-#{loan_id}", pool_product_id) do
+            {:ok, l} -> if status_of.(l) in ["Shortlisted", "Selected", "Assigned"], do: "loan #{loan_id} is already #{status_of.(l)} in deal #{other}", else: nil
             {:error, r} -> "#{loan_id}: #{r}"
             :none -> nil
           end
@@ -216,7 +250,7 @@ dag_executor_config_fn_ast =
         udfd = udfd_of.(deal)
         # Each Assigned loan's consideration = bank share + residual on the largest-POS loan (tie: lowest orig_loan_id).
         share_bp = round(share_pct * 100)
-        shares = Enum.map(loans, fn l -> {l, bank_share.(share_bp, l.pos)} end)
+        shares = Enum.map(loans, fn l -> {l, stored_share.(l, share_bp)} end)
         residual = paid - (shares |> Enum.map(&elem(&1, 1)) |> Enum.sum())
         biggest = shares |> Enum.sort_by(fn {l, _} -> {-l.pos, l.orig_id} end) |> first.()
         header = ~w(deal_code originator_code cut_off_date assignment_date assigned_share_pct utr agreement_reference orig_loan_id borrower_name loan_type secured sanctioned_amount disbursal_date rate_of_interest tenure_months residual_tenure_months emi repayment_frequency next_due_date collection_mode pos_at_cutoff bank_share_pos originator_share_pos consideration day_count_basis appropriation_order charges_split_note state district pincode bureau_score collateral_value)
@@ -237,22 +271,17 @@ dag_executor_config_fn_ast =
             mob = Map.get(lu, "mob_months")
             residual_tenure = with t when not is_nil(t) <- num.(tenure), m when not is_nil(m) <- num.(mob), do: round(t - m)
             money_cell = fn v -> case money_paise.(v) do nil -> ""; p -> rupee_text.(p) end end
-            # Entity first, then the F3c fallback in the loan's udfd.
             disb_cell =
               case dd && field.(dd, :disbursal_date) do
                 %Date{} = d -> Date.to_iso8601(d)
                 %DateTime{} = d -> d |> DateTime.to_date() |> Date.to_iso8601()
                 %NaiveDateTime{} = d -> d |> NaiveDateTime.to_date() |> Date.to_iso8601()
-                v when is_binary(v) and v != "" -> v
-                _ -> to_string(Map.get(lu, "disbursal_date") || "")
+                v when is_binary(v) -> v
+                _ -> ""
               end
-            collateral_cell =
-              case pi && money_cell.(field.(pi, :final_collateral_value)) do
-                c when is_binary(c) and c != "" -> c
-                _ -> to_string(Map.get(lu, "collateral_value") || "")
-              end
+            collateral_cell = if pi, do: money_cell.(field.(pi, :final_collateral_value)), else: ""
             [
-              Map.get(udfd, "deal_code"), to_string(field.(deal, :branch_name)), Map.get(udfd, "cut_off_date"), assigned_on,
+              field.(deal, :lender_unique_id), to_string(field.(deal, :branch_name)), Map.get(udfd, "cut_off_date"), assigned_on,
               Map.get(udfd, "assigned_share_pct") || share_pct, utr, Map.get(udfd, "stamp_reference"),
               l.orig_id, field.(rec, :primary_borrower), if(sd, do: field.(sd, :loan_type), else: ""), if(sd, do: field.(sd, :secured), else: ""),
               if(sd, do: money_cell.(field.(sd, :loan_amount)), else: ""),
@@ -269,7 +298,7 @@ dag_executor_config_fn_ast =
         content = ([header] ++ rows) |> Enum.map(fn r -> r |> Enum.map(csv_escape) |> Enum.join(",") end) |> Enum.join("\r\n")
         content = content <> "\r\n"
         sum_consideration = shares |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> Kernel.+(residual)
-        name = "lms_export_#{Map.get(udfd, "deal_code")}_v#{version}.csv"
+        name = "lms_export_#{field.(deal, :lender_unique_id)}_v#{version}.csv"
         {name, content, length(rows), shares |> Enum.map(fn {l, _} -> l.pos end) |> Enum.sum(), sum_consideration, residual}
       end
 
@@ -296,34 +325,27 @@ dag_executor_config_fn_ast =
           case deal_lookup do
             {:ok, deal0} ->
               orig = to_string(deal0.branch_name)
-              prefix = "DA-#{orig}-"
-              seq_text = String.replace_prefix(deal_code, prefix, "")
-              seq = case Integer.parse(seq_text) do {n, ""} when n > 0 -> n; _ -> nil end
-              udfd0 = udfd_of.(deal0)
               stage = stage_of.(deal0)
-              policy_task = task_of.(deal0, "Originator Evaluation", "originator_evaluation")
+              policy_task = task_of.(deal0, "Pool Intake", "deal_terms_limits")
               required_stage =
                 case mode do
                   m when m in ["Preview shortlist", "Apply shortlist"] -> ["Pool Review"]
                   m when m in ["Preview final", "Apply final"] -> ["Pool Review"]
-                  "Assign" -> ["Final Cut", "Executed"]
-                  "Re-export" -> ["Executed"]
+                  "Assign" -> ["Final Cut"]
+                  "Re-export" -> ["Final Cut"]
                   _ -> []
                 end
 
               cond do
-                is_nil(seq) -> refuse.("deal_code does not look like #{prefix}001")
-                Map.get(udfd0, "deal_code") != deal0.lender_unique_id -> refuse.("deal_code UDF differs from the deal's lender_unique_id")
-                is_nil(policy_task) or policy_task.checked != true -> refuse.("Originator Evaluation task (D-T3) is missing or not approved")
-                stage not in required_stage -> refuse.("Mode #{mode} needs stage #{Enum.join(required_stage, " or ")}; deal is in #{inspect(stage)}")
-                Map.get(udfd0, "dd_route") != "All loans loan-level" -> refuse.("One-third route not built; Q15")
+                not approved.(policy_task) -> refuse.("The deal terms task is missing, not approved, or was approved by the person who prepared it.")
+                stage not in required_stage -> refuse.("#{mode} can only run while the deal is in #{Enum.join(required_stage, " or ")}; it is in #{inspect(stage)}.")
                 true ->
                   case take_lock.(deal0, ctx.run_id) do
                     {:error, reason} -> refuse.(reason)
                     {:ok, deal} ->
                       try do
                         udfd = udfd_of.(deal)
-                        seqs = other_seqs.(orig, seq)
+                        others = other_deals.(orig, deal.id)
                         share_pct = num.(Map.get(udfd, "assigned_share_pct"))
                         keys = udfd |> Map.get("loan_keys") |> to_string() |> String.split("\n", trim: true) |> Enum.map(&String.trim/1)
 
@@ -336,15 +358,17 @@ dag_executor_config_fn_ast =
                             u = udfd_of.(rec)
                             %{id: rec.id, key: k, rec: rec, udfd: u, orig_id: Map.get(u, "orig_loan_id") || k, status: status_of.(rec), pos: pos_paise_of.(rec)}
                           end
-                        no_pos = for l <- loans, is_nil(l.pos), do: l.orig_id
-                        loans = Enum.reject(loans, &is_nil(&1.pos))
+                        no_pos = for l <- loans, is_nil(l.pos), l.status in ["Eligible", "Shortlisted", "Selected", "Assigned"], do: l.orig_id
+                        loans = Enum.map(loans, fn l -> if is_nil(l.pos), do: %{l | pos: 0}, else: l end)
                         report = fn rows -> rows ++ [["Loans not found", Enum.join(missing, ", ")], ["Loans without POS", Enum.join(no_pos, ", ")]] end
                         done = fn rows -> {:completed, %{"ok" => true, "render_component" => list.("Pool decision: #{mode}", report.(rows))}} end
 
                         cond do
-                          is_nil(share_pct) -> refuse.("assigned_share_pct is not set on the deal")
-                          no_pos != [] -> refuse.("Loans without a POS value (check the Money unit, S3): #{Enum.join(no_pos, ", ")}")
-                          missing != [] and mode in ["Apply shortlist", "Apply final", "Assign"] -> refuse.("Loan keys not found: #{Enum.join(missing, ", ")}")
+                          others == :too_many -> refuse.("This originator has too many applications to check for double sales. Ask an administrator.")
+                          others == :error -> refuse.("Could not list the originator's other deals. Try again.")
+                          is_nil(share_pct) or share_pct <= 0 or share_pct > 100 or share_pct != Float.round(share_pct, 2) -> refuse.("The bank share on the deal must be above 0 and at most 100, with at most two decimals.")
+                          no_pos != [] -> refuse.("These loans have no principal outstanding value: #{Enum.join(no_pos, ", ")}")
+                          missing != [] and mode in ["Apply shortlist", "Apply final", "Assign"] -> refuse.("These loans were not found in the Pool Loan product: #{Enum.join(missing, ", ")}")
                           mode in ["Preview shortlist", "Preview final"] ->
                             target_hold = if mode == "Preview shortlist", do: "Shortlisted", else: "Selected"
                             holding = for l <- loans, l.status == target_hold, do: l.orig_id
@@ -377,9 +401,9 @@ dag_executor_config_fn_ast =
                                 end
                               end
                             cond do
-                              holding != [] -> refuse.("Previews stop once Apply has run: #{Enum.join(holding, ", ")} already #{target_hold}")
-                              exceptions == :error -> refuse.("Exceptions CSV could not be read")
-                              match?({:invalid, _}, exceptions) -> refuse.("Exceptions CSV: #{Enum.join(elem(exceptions, 1), "; ")}")
+                              holding != [] -> refuse.("These loans are already #{target_hold}, so the proposal can no longer be changed: #{Enum.join(holding, ", ")}")
+                              exceptions == :error -> refuse.("The exceptions file could not be read")
+                              match?({:invalid, _}, exceptions) -> refuse.("The exceptions file has problems: #{Enum.join(elem(exceptions, 1), "; ")}")
                               true ->
                                 stage_stub = if mode == "Preview shortlist", do: "shortlist", else: "final"
                                 proposals =
@@ -399,7 +423,10 @@ dag_executor_config_fn_ast =
                                         cond do
                                           l.status != "Shortlisted" -> {"Not selected", "not shortlisted"}
                                           match?({"exclude", _}, ex) -> {"Not selected", ""}
-                                          qs == :unknown -> {"Not selected", "queries could not be read (F4e)"}
+                                          Map.get(l.udfd, "dd_outcome") == "Fail" -> {"Not selected", "due diligence failed"}
+                                          Map.get(l.udfd, "dd_outcome") != "Pass" -> {"Not selected", "due diligence not recorded"}
+                                          not dd_done.(l.rec) -> {"Not selected", "due-diligence task not completed by the reviewer"}
+                                          qs == :unknown -> {"Not selected", "open queries could not be read"}
                                           qs > 0 -> {"Not selected", "open query"}
                                           map_size(Map.get(l.rec, :attachments) || %{}) < 1 -> {"Not selected", "no documents"}
                                           true -> {"Selected", ""}
@@ -408,16 +435,16 @@ dag_executor_config_fn_ast =
                                     %{l: l, decision: decision, reason: if(reason != "", do: reason, else: auto_reason)}
                                   end)
                                 dm_missing_reason = for p <- proposals, mode == "Preview shortlist", p.l.status == "Data missing", p.reason == "", do: p.l.orig_id
-                                issues = for p <- proposals, p.decision in ["Shortlisted", "Selected"], issue = other_deal_issue.(seqs, orig, p.l.orig_id), do: issue
+                                issues = for p <- proposals, p.decision in ["Shortlisted", "Selected"], issue = other_deal_issue.(others, p.l.orig_id), do: issue
                                 hard_included = for p <- proposals, mode == "Preview shortlist", p.decision == "Shortlisted", Map.get(p.l.udfd, "screening_result") == "REJECTED_HARD", do: p.l.orig_id
                                 cond do
-                                  hard_included != [] -> refuse.("REJECTED_HARD loans cannot be included (only REJECTED_SOFT and DATA_MISSING loans can): #{Enum.join(hard_included, ", ")}")
-                                  dm_missing_reason != [] -> refuse.("Data missing loans need an include/exclude exception with a reason: #{Enum.join(dm_missing_reason, ", ")}")
-                                  issues != [] -> refuse.("I2: #{Enum.join(issues, "; ")}")
+                                  hard_included != [] -> refuse.("Loans rejected on a hard rule cannot be included; only soft-rejected and data-missing loans can: #{Enum.join(hard_included, ", ")}")
+                                  dm_missing_reason != [] -> refuse.("Loans with missing data need an include or exclude line with a reason in the exceptions file: #{Enum.join(dm_missing_reason, ", ")}")
+                                  issues != [] -> refuse.("Already committed in another deal: #{Enum.join(issues, "; ")}")
                                   proposals == [] -> refuse.("The deal has no loans")
                                   true ->
                                     lines = proposals |> Enum.map(fn p -> "#{p.l.orig_id}|#{p.decision}|#{p.reason}|#{p.l.pos}" end) |> Enum.sort() |> Enum.join("\n")
-                                    code = sha6.(lines)
+                                    code = short_code.(lines)
                                     Enum.each(proposals, fn p ->
                                       merge_udfd.(Dash.Applications.get_application!(p.l.id), %{"proposed_mode" => mode, "proposed_decision" => p.decision, "proposed_reason" => p.reason, "proposed_code" => code}, %{})
                                     end)
@@ -430,8 +457,8 @@ dag_executor_config_fn_ast =
                                     stub = if mode == "Preview shortlist", do: "shortlist_approval_#{code}", else: "final_approval_#{code}"
                                     task_note =
                                       ensure_task.(Dash.Applications.get_application!(deal.id), task_stage, stub,
-                                        "Approve #{label}: #{count} loans, ₹#{rupee_text.(pos_total)}",
-                                        "Review the proposed list in DB1 (filter: proposed code = #{code}) and approve.")
+                                        "Approve #{label}: #{count} loans, Rs #{rupee_text.(pos_total)}",
+                                        "Open the Pool Explorer dashboard and review the loans whose proposed code is #{code}. Approve this task if the list is right.")
                                     case task_note do
                                       {:ok, note} -> done.([["Code", code], ["Loans proposed", count], ["POS (₹)", rupee_text.(pos_total)], ["Approval task", note]])
                                       {:error, why} -> refuse.(why)
@@ -446,22 +473,22 @@ dag_executor_config_fn_ast =
                             task_stage = "Pool Review"
                             proposed = Enum.filter(loans, fn l -> Map.get(l.udfd, "proposed_mode") == from_mode end)
                             lines = proposed |> Enum.map(fn l -> "#{l.orig_id}|#{Map.get(l.udfd, "proposed_decision")}|#{Map.get(l.udfd, "proposed_reason")}|#{l.pos}" end) |> Enum.sort() |> Enum.join("\n")
-                            code = sha6.(lines)
+                            code = short_code.(lines)
                             task = task_of.(deal, task_stage, "#{if shortlist?, do: "shortlist", else: "final"}_approval_#{code}")
                             picked = Enum.filter(proposed, &(Map.get(&1.udfd, "proposed_decision") in ["Shortlisted", "Selected"]))
-                            issues = for l <- picked, issue = other_deal_issue.(seqs, orig, l.orig_id), do: issue
+                            issues = for l <- picked, issue = other_deal_issue.(others, l.orig_id), do: issue
                             recheck =
                               if shortlist? do
                                 for l <- proposed, l.status not in ["Eligible", "Not eligible", "Data missing", "Shortlisted", "Not selected"] or (l.status == "Data missing" and Map.get(l.udfd, "proposed_reason") in [nil, ""]), do: l.orig_id
                               else
-                                for l <- picked, open_queries.(l.rec) != 0 or map_size(Map.get(l.rec, :attachments) || %{}) < 1, do: l.orig_id
+                                for l <- picked, open_queries.(l.rec) != 0 or map_size(Map.get(l.rec, :attachments) || %{}) < 1 or Map.get(l.udfd, "dd_outcome") != "Pass" or not dd_done.(l.rec), do: l.orig_id
                               end
                             cond do
-                              proposed == [] -> refuse.("No #{from_mode} proposal exists; run it first")
-                              Map.get(udfd, "#{stub_key}_preview_code") != code -> refuse.("The proposal changed since the preview (code #{code} vs #{inspect(Map.get(udfd, "#{stub_key}_preview_code"))})")
-                              not approved.(task) -> refuse.("Approval task #{stub_key}_approval_#{code} is missing, not checked, or checked by its own maker")
-                              issues != [] -> refuse.("I2: #{Enum.join(issues, "; ")}")
-                              recheck != [] -> refuse.("Loans no longer pass the gate (open query, no documents, or no exception reason): #{Enum.join(recheck, ", ")}")
+                              proposed == [] -> refuse.("There is no proposal yet. Run #{from_mode} first.")
+                              Map.get(udfd, "#{stub_key}_preview_code") != code -> refuse.("The proposal changed since the preview. Run the preview again and get the new proposal approved.")
+                              not approved.(task) -> refuse.("The approval task for this proposal is missing, not approved, or was approved by the person who prepared it.")
+                              issues != [] -> refuse.("Already committed in another deal: #{Enum.join(issues, "; ")}")
+                              recheck != [] -> refuse.("These loans no longer pass (open query, no documents, due diligence not passed, or no reason recorded): #{Enum.join(recheck, ", ")}")
                               true ->
                                 share_bp = round(share_pct * 100)
                                 outcomes =
@@ -486,7 +513,14 @@ dag_executor_config_fn_ast =
                                   total_share = selected |> Enum.map(fn l -> bank_share.(share_bp, l.pos) end) |> Enum.sum()
                                   merge_udfd.(Dash.Applications.get_application!(deal.id), %{"selected_count" => length(selected), "selected_pos_paise" => total_pos, "consideration_paise" => total_share, "retained_pct" => (10_000 - round(share_pct * 100)) / 100}, %{})
                                 end
-                                done.([["Code", code], ["Applied", Map.get(counts, :applied, 0)], ["Skipped (already set)", Map.get(counts, :skipped, 0)], ["Refused", Map.get(counts, :refused, 0)]])
+                                if shortlist? and Map.get(counts, :refused, 0) == 0 do
+                                  merge_udfd.(Dash.Applications.get_application!(deal.id), %{"shortlisted_count" => length(picked), "shortlisted_pos_paise" => picked |> Enum.map(& &1.pos) |> Enum.sum()}, %{})
+                                end
+                                if Map.get(counts, :refused, 0) > 0 do
+                                  refuse.("#{Map.get(counts, :refused, 0)} loan(s) could not be updated; #{Map.get(counts, :applied, 0)} were applied. Run the same Apply again to finish.")
+                                else
+                                  done.([["Code", code], ["Applied", Map.get(counts, :applied, 0)], ["Skipped (already set)", Map.get(counts, :skipped, 0)]])
+                                end
                             end
 
                           mode in ["Assign", "Re-export"] ->
@@ -501,25 +535,27 @@ dag_executor_config_fn_ast =
                             agreement_rs = num.(Map.get(udfd, "agreement_amount_rs"))
                             agreement_paise = if is_nil(agreement_rs), do: nil, else: round(agreement_rs * 100)
                             near = fn a, b -> not is_nil(a) and not is_nil(b) and abs(a - b) <= 100 end
-                            issues = for l <- loans, l.status == "Selected", issue = other_deal_issue.(seqs, orig, l.orig_id), do: issue
+                            issues = for l <- loans, l.status == "Selected", issue = other_deal_issue.(others, l.orig_id), do: issue
                             assign_loans = Enum.filter(loans, &(&1.status in ["Selected", "Assigned"]))
                             share_bp = if is_nil(share_pct), do: 0, else: round(share_pct * 100)
-                            residual = if is_nil(paid_paise), do: 0, else: paid_paise - (assign_loans |> Enum.map(fn l -> bank_share.(share_bp, l.pos) end) |> Enum.sum())
+                            residual = if is_nil(paid_paise), do: 0, else: paid_paise - (assign_loans |> Enum.map(fn l -> stored_share.(l, share_bp) end) |> Enum.sum())
+                            mismatch = for l <- assign_loans, stored = num.(Map.get(l.udfd, "bank_share_paise")), round(stored) != bank_share.(share_bp, l.pos), do: l.orig_id
                             selected_count = num.(Map.get(udfd, "selected_count"))
                             selected_pos = num.(Map.get(udfd, "selected_pos_paise"))
                             cond do
-                              reexport? and is_nil(version) -> refuse.("No export exists yet; run Assign")
-                              not reexport? and not is_nil(version) -> refuse.("An export already exists (version #{trunc(version)}); use Re-export")
-                              is_nil(consideration) -> refuse.("consideration_paise is not set; run Apply final")
-                              not reexport? and not approved.(pay_task) -> refuse.("Payment task is missing, not checked, or checked by its own maker")
-                              is_nil(paid_paise) -> refuse.("Expected exactly one payment row with an amount")
-                              not near.(paid_paise, round(consideration)) or not near.(agreement_paise, round(consideration)) -> refuse.("Payment or agreement amount differs from the consideration by more than 1 rupee")
-                              utr in [nil, ""] -> refuse.("UTR Number* is missing")
-                              issues != [] -> refuse.("I2: #{Enum.join(issues, "; ")}")
-                              assign_loans == [] -> refuse.("No Selected or Assigned loans in this deal")
+                              reexport? and is_nil(version) -> refuse.("There is no export yet. Run Assign first.")
+                              not reexport? and not is_nil(version) -> refuse.("An export already exists (version #{trunc(version)}). Use Re-export to rebuild it.")
+                              is_nil(consideration) -> refuse.("The final pool has not been applied yet. Run Apply final first.")
+                              not reexport? and not approved.(pay_task) -> refuse.("The payment task is missing, not approved, or was approved by the person who prepared it.")
+                              is_nil(paid_paise) -> refuse.("Record exactly one payment, with an amount, in the payment task.")
+                              not near.(paid_paise, round(consideration)) or not near.(agreement_paise, round(consideration)) -> refuse.("The payment or the agreement amount differs from the consideration by more than Rs 1.")
+                              utr in [nil, ""] -> refuse.("The payment has no UTR.")
+                              issues != [] -> refuse.("Already committed in another deal: #{Enum.join(issues, "; ")}")
+                              assign_loans == [] -> refuse.("There are no Selected or Assigned loans in this deal.")
+                              mismatch != [] -> refuse.("The bank share changed after the final pool was applied (loans: #{Enum.join(mismatch, ", ")}). Restore the deal terms, or apply the final pool again.")
                               is_nil(selected_count) or is_nil(selected_pos) or length(assign_loans) != round(selected_count) or Enum.sum(Enum.map(assign_loans, & &1.pos)) != round(selected_pos) ->
-                                refuse.("Selected loans differ from the Apply final totals (count #{length(assign_loans)}, POS #{Enum.sum(Enum.map(assign_loans, & &1.pos))})")
-                              abs(residual) > 100 -> refuse.("Paid amount differs from the sum of bank shares by more than 1 rupee (residual #{residual} paise)")
+                                refuse.("The selected loans do not match the totals recorded when the final pool was applied.")
+                              abs(residual) > 100 -> refuse.("The amount paid differs from the sum of the loans' bank shares by more than Rs 1.")
                               true ->
                                 biggest = assign_loans |> Enum.sort_by(fn l -> {-l.pos, l.orig_id} end) |> first.()
                                 # Set Selected -> Assigned, writing each loan's consideration in the same update.
@@ -530,7 +566,7 @@ dag_executor_config_fn_ast =
                                     assign_loans
                                     |> Enum.filter(&(&1.status == "Selected"))
                                     |> Enum.flat_map(fn l ->
-                                      cons = bank_share.(share_bp, l.pos) + if(biggest != nil and biggest.id == l.id, do: residual, else: 0)
+                                      cons = stored_share.(l, share_bp) + if(biggest != nil and biggest.id == l.id, do: residual, else: 0)
                                       case merge_udfd.(Dash.Applications.get_application!(l.id), %{"consideration_paise" => cons}, %{status: "Assigned"}) do
                                         {:ok, _} -> []
                                         _ -> [l.orig_id]
@@ -539,7 +575,7 @@ dag_executor_config_fn_ast =
                                   end
                                 # Build from every Assigned loan in loan_keys, including loans assigned by an earlier interrupted run.
                                 if failures != [] do
-                                  refuse.("Could not set these loans to Assigned; run Assign again: #{Enum.join(failures, ", ")}")
+                                  refuse.("These loans could not be set to Assigned. Run Assign again: #{Enum.join(failures, ", ")}")
                                 else
                                 fresh = for l <- assign_loans, do: Map.put(l, :rec, preload_export.(Dash.Applications.get_application!(l.id)))
                                 new_version = if reexport?, do: trunc(version) + 1, else: 1
@@ -552,19 +588,19 @@ dag_executor_config_fn_ast =
                                     sha = :crypto.hash(:sha256, content) |> Base.encode16(case: :lower)
                                     recorded = merge_udfd.(Dash.Applications.get_application!(deal.id), %{"lms_export_rows" => nrows, "lms_export_pos_paise" => pos_sum, "lms_export_sha256" => sha, "lms_export_version" => new_version}, %{})
                                     if not match?({:ok, _}, recorded), do: raise("export attached but its version could not be recorded: #{inspect(recorded)}")
-                                    done.([["File", name], ["Rows", nrows], ["POS (₹)", rupee_text.(pos_sum)], ["Consideration (₹)", rupee_text.(cons_sum)], ["Paid (₹)", rupee_text.(paid_paise)], ["SHA-256", sha]])
+                                    done.([["File", name], ["Loans", nrows], ["Principal outstanding, Rs", rupee_text.(pos_sum)], ["Consideration, Rs", rupee_text.(cons_sum)], ["Paid, Rs", rupee_text.(paid_paise)], ["SHA-256", sha]])
 
                                   other ->
-                                    refuse.("Export file could not be attached: #{inspect(other)}")
+                                    refuse.("The export file could not be saved on the deal. Run Assign again.")
                                 end
                                 end
                             end
 
                           true ->
-                            refuse.("Unknown mode #{inspect(mode)}")
+                            refuse.("Unknown mode.")
                         end
                       rescue
-                        error -> refuse.("MF3 crashed: #{Exception.message(error)}")
+                        error -> refuse.("The run stopped unexpectedly: #{Exception.message(error)}")
                       after
                         # The lock is cleared even if the step crashes (plan s7.6 step 3).
                         merge_udfd.(Dash.Applications.get_application!(deal0.id), %{"mf_run_lock" => ""}, %{})
@@ -573,7 +609,17 @@ dag_executor_config_fn_ast =
               end
 
             :none ->
-              refuse.("Deal #{deal_code} not found in the DA Deal product")
+              ids =
+                case Dash.Applications.list_applications(%{filters: [%{field: :status, op: :==, value: "Active"}], page_size: 100}) do
+                  {:ok, {apps, _meta}} ->
+                    apps
+                    |> Enum.filter(fn a -> to_string(a.product_id) == deal_product_id and a.archived == false end)
+                    |> Enum.map(fn a -> a.lender_unique_id end)
+                    |> Enum.take(20)
+                    |> Enum.join(", ")
+                  _ -> ""
+                end
+              refuse.("Deal #{inspect(deal_code)} was not found. Active deals: #{if ids == "", do: "none found", else: ids}")
 
             {:error, reason} ->
               refuse.(reason)
@@ -586,7 +632,7 @@ dag_executor_config_fn_ast =
   end
 
 workflow_config = [
-  Dash.Automation.Workflows.Executors.DAG,
+  Dash.Automation.Workflows.DAGExecutor,
   dag_executor_config_fn_ast |> :erlang.term_to_binary() |> Base.encode64()
 ]
 

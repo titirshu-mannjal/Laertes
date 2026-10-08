@@ -69,7 +69,7 @@ near = fn a, b -> not is_nil(a) and not is_nil(b) and abs(a - b) <= 100 end
       {:failed, "Expected exactly one payment row, found #{length(rows)}", "Keep one payment row for the consideration"}
 
     is_nil(paid_paise) or is_nil(consideration_paise) or is_nil(agreement_rs) ->
-      {:failed, "Data missing: payment amount, consideration or agreement amount", "Enter the payment; run MF3 Apply final"}
+      {:failed, "Data missing: payment amount, consideration or agreement amount", "Enter the payment; run MF2 Apply final"}
 
     String.trim(to_string(utr || "")) == "" ->
       {:failed, "UTR Number* is missing", "Record the UTR"}

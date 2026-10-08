@@ -1,53 +1,19 @@
-# da_buyer_ops: DA Pool Loan (DA Program Map.html; Variant A of DA-Build-Plan.md s6). Upload under the exact role name "da_buyer_ops".
-# PROVE (S0): read-only "read" entry, form-write candidate ["overview","write"], per-stage maps, omitted-key behaviour.
+# Buyer operations role (DA Pool Loan) - view only
+# Copied from odyssey-v2 "Demo Config V2/Demo Configs/demo-originator.mannjal/B SBL/rbac/admin_role.exs" and edited for DA.
 
-# Screening
-stage_0 = %{
+buyer_ops_role = %{
   "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
+    "Application Creation",
+    "Loan Review"
   ],
+
   "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
+
+  "application" => []
 }
 
-# Due Diligence
-stage_1 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
-}
-
-# Approved for Purchase
-stage_2 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
-}
-
+# Stage-based permissions mapping - all stages map to buyer_ops_role
 permissions = %{
-  "Screening" => stage_0,
-  "Due Diligence" => stage_1,
-  "Approved for Purchase" => stage_2
+  "Application Creation" => buyer_ops_role,
+  "Loan Review" => buyer_ops_role
 }

@@ -1,101 +1,28 @@
-# da_credit_head: DA Deal (DA Program Map.html; Variant A of DA-Build-Plan.md s6). Upload under the exact role name "da_credit_head".
-# PROVE (S0): read-only "read" entry, form-write candidate ["overview","write"], per-stage maps, omitted-key behaviour.
+# Credit head role (DA Deal)
+# Copied from odyssey-v2 "Demo Config V2/Demo Configs/demo-originator.mannjal/B SBL/rbac/admin_role.exs" and edited for DA.
 
-# Originator Evaluation
-stage_0 = %{
+credit_head_role = %{
   "actions" => [
-    "Originator Evaluation",
+    "Application Creation",
     "Pool Intake",
     "Pool Review",
-    "Final Cut",
-    "Executed",
-    "ASSIGN_TASK|Originator Evaluation|checker"
+    "Final Cut"
   ],
+
   "summary" => ["read"],
+
   "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["tasks", "write", [["assessment", "write"]]]
+    ["tasks", "write", [
+      ["assessment", "write"],
+      ["documentation", "write"]
+    ]]
   ]
 }
 
-# Pool Intake
-stage_1 = %{
-  "actions" => [
-    "Originator Evaluation",
-    "Pool Intake",
-    "Pool Review",
-    "Final Cut",
-    "Executed"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
-}
-
-# Pool Review
-stage_2 = %{
-  "actions" => [
-    "Originator Evaluation",
-    "Pool Intake",
-    "Pool Review",
-    "Final Cut",
-    "Executed",
-    "ASSIGN_TASK|Pool Review|checker"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["tasks", "write", [["assessment", "write"]]]
-  ]
-}
-
-# Final Cut
-stage_3 = %{
-  "actions" => [
-    "Originator Evaluation",
-    "Pool Intake",
-    "Pool Review",
-    "Final Cut",
-    "Executed",
-    "ASSIGN_TASK|Final Cut|checker"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["tasks", "write", [["documentation", "write"]]]
-  ]
-}
-
-# Executed
-stage_4 = %{
-  "actions" => [
-    "Originator Evaluation",
-    "Pool Intake",
-    "Pool Review",
-    "Final Cut",
-    "Executed"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
-}
-
+# Stage-based permissions mapping - all stages map to credit_head_role
 permissions = %{
-  "Originator Evaluation" => stage_0,
-  "Pool Intake" => stage_1,
-  "Pool Review" => stage_2,
-  "Final Cut" => stage_3,
-  "Executed" => stage_4
+  "Application Creation" => credit_head_role,
+  "Pool Intake" => credit_head_role,
+  "Pool Review" => credit_head_role,
+  "Final Cut" => credit_head_role
 }

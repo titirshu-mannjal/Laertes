@@ -102,13 +102,13 @@ dag_executor_config_fn_ast =
           with {:seq, true} <- {:seq, not is_nil(seq)},
                {:deal, {:ok, deal}} <- {:deal, lookup.(deal_code, deal_product_id)} do
             stage = Dash.Applications.get_current_stage(deal)
-            policy_task = Dash.Repo.get_by(Dash.Applications.Task, application_id: deal.id, stage_name: "Originator Evaluation", stub: "originator_evaluation")
+            policy_task = Dash.Repo.get_by(Dash.Applications.Task, application_id: deal.id, stage_name: "Pool Intake", stub: "deal_terms_limits")
             previous = if seq > 1, do: lookup.("DA-#{orig}-#{pad3.(seq - 1)}", deal_product_id), else: {:ok, :first}
 
             cond do
               to_string(deal.branch_name) != orig -> refuse.("Deal branch_name is not this originator")
               stage not in ["Pool Review"] -> refuse.("Deal is in stage #{inspect(stage)}; expected Pool Review")
-              is_nil(policy_task) or policy_task.checked != true -> refuse.("Originator Evaluation task (D-T3) is missing or not approved")
+              is_nil(policy_task) or policy_task.checked != true -> refuse.("Deal terms and limits task is missing or not approved")
               Map.get(udfd_of.(deal), "deal_code") != deal.lender_unique_id -> refuse.("deal_code UDF differs from the deal's lender_unique_id")
               match?({:error, _}, previous) or previous == :none -> refuse.("Previous deal DA-#{orig}-#{pad3.(seq - 1)} does not exist (no gaps allowed)")
               true ->

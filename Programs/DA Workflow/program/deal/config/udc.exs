@@ -16,7 +16,6 @@ policy_limits_ast = quote do
       [
         ["udfd", "udf", "udf"]
       ]
-      |> LayoutUtils.attachments_at_bottom()
 
     records = if application_id, do: [application], else: []
 
@@ -79,7 +78,7 @@ policy_limits_ast = quote do
         [
           "multi",
           [
-            ["text", "Credit analyst enters these values; credit head approves the Originator Evaluation task.", [class: "text-xs text-gray-500 pb-2"]],
+            ["text", "Credit analyst enters these values; credit head approves the task. MF1 does not run until it is approved.", [class: "text-xs text-gray-500 pb-2"]],
             table_form
           ]
         ]
@@ -89,90 +88,6 @@ policy_limits_ast = quote do
 end
 
 policy_limits_encoded = policy_limits_ast |> Macro.to_string() |> Base.encode64()
-
-originator_link_ast = quote do
-  fn application, _user ->
-    alias DashWeb.Utils.Layout, as: LayoutUtils
-    application_id = Map.get(application, :id) || Map.get(application, "id")
-    application_product = Map.get(application, :product) || Map.get(application, "product")
-
-    form_layout =
-      [
-        ["udfd", "udf", "udf"]
-      ]
-      |> LayoutUtils.attachments_at_bottom()
-
-    records = if application_id, do: [application], else: []
-
-    table_form =
-      [
-        "table_form",
-        %{
-          title: "Originator link",
-          records: records,
-          row_id: fn rec ->
-            (Map.get(rec, :id) || Map.get(rec, "id") || to_string(System.unique_integer([:positive])))
-            |> to_string()
-          end,
-          columns: [
-            %{
-              label: "Application ID",
-              render: fn rec -> Map.get(rec, :lender_unique_id) || Map.get(rec, "lender_unique_id") || "-" end
-            }
-          ],
-          form: %{
-            action_form: [
-              target_module: DashWeb.ProductApplicationLive.FormComponent,
-              inner_id: "da_originator_link-" <> to_string(application_id || :new),
-              layout_key: "da_originator_link",
-              layout: form_layout,
-              module_assigns: %{
-                application_id: application_id,
-                product: application_product
-              }
-            ],
-            on_new: fn _ctx ->
-              %{
-                action: :edit,
-                module_assigns: %{
-                  application_id: application_id,
-                  application: application,
-                  product: application_product
-                }
-              }
-            end,
-            on_edit: fn rec, _ctx ->
-              rec_id = Map.get(rec, :id) || Map.get(rec, "id") || application_id
-              %{
-                action: :edit,
-                module_assigns: %{
-                  application_id: rec_id,
-                  application: rec,
-                  product: application_product
-                }
-              }
-            end
-          }
-        }
-      ]
-
-    [
-      [
-        "da_originator_link",
-        ["text", "Originator link"],
-        [
-          "multi",
-          [
-            ["text", "Credit analyst records the originator's application and its Base Validation label; credit head approves the task.", [class: "text-xs text-gray-500 pb-2"]],
-            table_form
-          ]
-        ]
-      ]
-    ]
-  end
-end
-
-originator_link_encoded = originator_link_ast |> Macro.to_string() |> Base.encode64()
 
 agreement_ast = quote do
   fn application, _user ->
@@ -437,10 +352,8 @@ uds = %{}
 
 udf = %{
   "da_policy_limits" => [
-    %{"name" => "deal_code", "type" => "text", "label" => "Deal code"},
     %{"name" => "cut_off_date", "type" => "date", "label" => "Cut-off date"},
     %{"name" => "assigned_share_pct", "type" => "number", "label" => "Bank share %"},
-    %{"name" => "dd_route", "type" => "options", "label" => "Due-diligence route", "options" => ["All loans loan-level", "One-third loan-level"]},
     %{"name" => "lim_min_mob_months", "type" => "number", "label" => "Min months on book"},
     %{"name" => "lim_max_overdue_rs", "type" => "number", "label" => "Max overdue at cut-off (₹)"},
     %{"name" => "lim_max_dpd_history", "type" => "number", "label" => "Max days past due in history"},
@@ -456,11 +369,6 @@ udf = %{
     %{"name" => "day_count_basis", "type" => "options", "label" => "Day-count basis", "options" => ["Act/Act", "Act/365", "30/360"]},
     %{"name" => "appropriation_order", "type" => "options", "label" => "Appropriation order", "options" => ["PIC", "IPC", "CIP"]},
     %{"name" => "charges_split_note", "type" => "textarea", "label" => "Charges split"}
-  ],
-  "da_originator_link" => [
-    %{"name" => "originator_application_ref", "type" => "text", "label" => "Originator application (DA Originator)"},
-    %{"name" => "originator_label", "type" => "options", "label" => "Base Validation label", "options" => ["Meets base criteria", "Meets with deviations", "Does not meet"]},
-    %{"name" => "originator_remarks", "type" => "textarea", "label" => "Remarks"}
   ],
   "da_system" => [
     %{"name" => "pool_rows_declared", "type" => "number", "label" => "Declared rows"},
@@ -480,7 +388,20 @@ udf = %{
     %{"name" => "lms_export_pos_paise", "type" => "number", "label" => "Export POS (paise)"},
     %{"name" => "lms_export_sha256", "type" => "text", "label" => "Export SHA-256"},
     %{"name" => "mf_run_lock", "type" => "text", "label" => "Active MetaFlow run"},
-    %{"name" => "loan_keys", "type" => "textarea", "label" => "Loan keys created for this deal, newline-separated (written by MF1)"}
+    %{"name" => "loan_keys", "type" => "textarea", "label" => "Loan keys created for this deal, newline-separated (written by MF1)"},
+    %{"name" => "pool_loaded_count", "type" => "number", "label" => "Loans loaded"},
+    %{"name" => "pool_loaded_pos_paise", "type" => "number", "label" => "Loaded POS (paise)"},
+    %{"name" => "pool_eligible_count", "type" => "number", "label" => "Eligible loans"},
+    %{"name" => "pool_eligible_pos_paise", "type" => "number", "label" => "Eligible POS (paise)"},
+    %{"name" => "pool_soft_count", "type" => "number", "label" => "Soft-rejected loans"},
+    %{"name" => "pool_soft_pos_paise", "type" => "number", "label" => "Soft-rejected POS (paise)"},
+    %{"name" => "pool_hard_count", "type" => "number", "label" => "Hard-rejected loans"},
+    %{"name" => "pool_hard_pos_paise", "type" => "number", "label" => "Hard-rejected POS (paise)"},
+    %{"name" => "pool_missing_count", "type" => "number", "label" => "Data-missing loans"},
+    %{"name" => "pool_missing_pos_paise", "type" => "number", "label" => "Data-missing POS (paise)"},
+    %{"name" => "pool_docs_loans", "type" => "number", "label" => "Loans with documents"},
+    %{"name" => "shortlisted_count", "type" => "number", "label" => "Shortlisted loans"},
+    %{"name" => "shortlisted_pos_paise", "type" => "number", "label" => "Shortlisted POS (paise)"}
   ],
   "disbursal_details" => [
     %{"name" => "UTR Number*", "type" => "text"},
@@ -495,6 +416,7 @@ application_udl = DashWeb.ProductApplicationLive.Utils.default_layout()
   end)
 
 application_listing_udl = DashWeb.ProductApplicationLive.Utils.default_layout()
+|> Enum.filter(fn [f | _] -> f in ["lender_unique_id", "primary_borrower", "branch_name", "status"] end)
 |> Enum.map( fn
   ["status", l, _] -> ["status", l, ["options", ["Active", "Completed", "Cancelled"]]]
     x -> x
@@ -502,7 +424,7 @@ application_listing_udl = DashWeb.ProductApplicationLive.Utils.default_layout()
 
 query_udl =
   DashWeb.QueryLive.Utils.default_layout() ++
-    [["notification_group", "Notification Group", ["options", ["[Originator Y] Ops", "[Lender X] Credit", "[Lender X] Ops"]]]]
+    [["notification_group", "Notification Group", ["options", ["Originator", "Credit team", "Buyer operations"]]]]
 
 udl = %{
   "application" => application_udl,
@@ -512,25 +434,117 @@ udl = %{
 
 # Stages are the last binding: exact stage strings, same as the RBAC keys.
 
+pool_preview_ast = quote do
+  fn application, _user ->
+    # Pool screening preview on the "Shortlist and final pool" task. Built live when the task opens, from this deal's DA Pool Loans
+    # (same grouping and reasons as the Deal Insights view in actions/deal/da_deal_pool_results.exs): approved, soft rejected,
+    # hard rejected, with the term each loan missed and why. Coloured cells use the Insights badge classes.
+    pool_product_id = "34186813-79d8-4e83-a4ae-42492b60f5b6"
+    deal_code = to_string(Map.get(application, :lender_unique_id) || Map.get(application, "lender_unique_id") || "")
+    originator = to_string(Map.get(application, :branch_name) || Map.get(application, "branch_name") || "")
+    text = fn u, k -> case Map.get(u || %{}, k) do nil -> ""; v -> v |> to_string() |> String.trim() end end
+    rupees = fn n ->
+      n = round(n)
+      digits = Integer.to_string(abs(n))
+      {head, tail} = if String.length(digits) > 3, do: String.split_at(digits, -3), else: {"", digits}
+      head = head |> String.reverse() |> String.replace(~r/(\d{2})(?=\d)/, "\\1,") |> String.reverse()
+      "Rs " <> (if n < 0, do: "-", else: "") <> (if head == "", do: tail, else: head <> "," <> tail)
+    end
+    pos_of = fn u ->
+      case Float.parse(text.(u, "pos_paise")) do
+        {p, _} -> p / 100
+        :error -> case Float.parse(text.(u, "pos_at_cutoff")) do {r, _} -> r; :error -> 0.0 end
+      end
+    end
+    rule_names = %{
+      "L1" => "Overdue at cut-off", "L2" => "Max DPD since inception", "L3" => "Holding period from CERSAI", "L3A" => "Seasoning (months on book)",
+      "L4" => "Original tenure", "L6" => "Monthly repayment", "L7" => "Restructured", "L8" => "Standard asset", "L9" => "KYC verified",
+      "L11" => "Fully disbursed", "L13" => "Live loan (POS above zero)", "S1" => "CERSAI registration", "S2" => "LTV at sanction", "BN" => "Bounces in 12 months"
+    }
+    reason_text = fn u ->
+      text.(u, "fail_reasons")
+      |> String.split(";", trim: true)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&String.starts_with?(&1, "S1/S2: N/A"))
+      |> Enum.map(fn r -> String.replace(r, ~r/^([A-Z0-9]+) \((HARD|SOFT)\) /, "\\1: ") end)
+      |> Enum.join("; ")
+    end
+    loans =
+      case Dash.Applications.list_applications(%{filters: [%{field: :branch_name, op: :==, value: originator}], page_size: 1000}) do
+        {:ok, {apps, _meta}} ->
+          apps
+          |> Enum.filter(fn a -> to_string(a.product_id) == pool_product_id and a.archived != true and text.(a.udfd, "deal_code") == deal_code end)
+          |> Enum.sort_by(fn a -> text.(a.udfd, "orig_loan_id") end)
+        _ -> []
+      end
+    group_of = fn a ->
+      case text.(a.udfd, "screening_result") do
+        "ELIGIBLE" -> :approved
+        "REJECTED_SOFT" -> :soft
+        "REJECTED_HARD" -> :hard
+        _ -> :missing
+      end
+    end
+    groups = Enum.group_by(loans, group_of)
+    badge = %{approved: ["badge-success", "✓ Approved"], soft: ["badge-warning", "Soft rejected"], hard: ["badge-error", "✗ Hard rejected"], missing: ["badge-warning", "? Data missing"]}
+    row = fn a ->
+      u = a.udfd || %{}
+      failed = text.(u, "failed_rules") |> String.split(";", trim: true) |> Enum.map(&String.trim/1)
+      terms = if failed == [], do: "-", else: failed |> Enum.map(fn r -> r <> " " <> Map.get(rule_names, r, "") end) |> Enum.join(", ")
+      dd = case text.(u, "dd_outcome") do "Pass" -> ["badge-success", "Pass"]; "Fail" -> ["badge-error", "Fail"]; _ -> "Not recorded" end
+      # "Open loan" link (same button_link cell as Ardent's deviation link and MF1's run summary) to this DA Pool Loan's page.
+      open_link = ["button_link", "Open loan", "/products/#{pool_product_id}/applications/#{a.id}"]
+      [text.(u, "orig_loan_id"), to_string(a.primary_borrower || "-"), rupees.(pos_of.(u)), Map.get(badge, group_of.(a)), terms, (case reason_text.(u) do "" -> "-"; r -> r end), dd, open_link]
+    end
+    header = ["Loan ID", "Borrower", "Principal outstanding", "Result", "Terms not met", "Reason", "DD outcome", ""]
+    count = fn key -> length(Map.get(groups, key, [])) end
+    pos_sum = fn key -> Map.get(groups, key, []) |> Enum.map(fn a -> pos_of.(a.udfd) end) |> Enum.sum() end
+    group_table = fn key, title ->
+      rows = Enum.map(Map.get(groups, key, []), row)
+      ["table", ["#{title} (#{count.(key)})", [header | (if rows == [], do: [["No loans", "", "", "", "", "", "", ""]], else: rows)]]]
+    end
+    summary_rows =
+      ([{:approved, "Approved"}, {:soft, "Soft rejected (waivable: can be included with a reason)"}, {:hard, "Hard rejected (blocking: cannot be bought)"}] ++
+         (if count.(:missing) > 0, do: [{:missing, "Data missing"}], else: []))
+      |> Enum.map(fn {k, label} -> [Map.get(badge, k), label, Integer.to_string(count.(k)), rupees.(pos_sum.(k))] end)
+    summary_rows = summary_rows ++ [["", "Total", Integer.to_string(length(loans)), rupees.(Enum.sum(Enum.map(loans, fn a -> pos_of.(a.udfd) end)))]]
+
+    body =
+      if loans == [] do
+        [["text", "No pool loans yet for #{deal_code}. Run 'DA Tape and Documents Intake' in Pool Intake first."]]
+      else
+        [
+          ["text", "Screening of every loan in #{deal_code} against the deal terms. Use 'Open loan' to go to a loan's due-diligence review, Insights and documents.", [class: "text-xs text-gray-500 pb-2"]],
+          ["table", ["Pool screening summary", [["", "Group", "Loans", "Principal outstanding"] | summary_rows]]],
+          group_table.(:approved, "Approved loans"),
+          group_table.(:soft, "Soft rejected loans"),
+          group_table.(:hard, "Hard rejected loans")
+        ] ++
+          (if count.(:missing) > 0, do: [group_table.(:missing, "Loans with missing data")], else: []) ++
+          [["text", "Next: run 'DA Pool Decision' in MetaFlows with this Deal ID, mode 'Preview shortlist'. Soft rejected loans can be included there with a reason; hard rejected loans cannot."]]
+      end
+
+    [["da_pool_preview", ["text", "Pool screening preview"], ["multi", body]]]
+  end
+end
+
+pool_preview_encoded = pool_preview_ast |> Macro.to_string() |> Base.encode64()
+
 stages = [
-  ["Originator Evaluation", [
-    [1, "originator_evaluation**", "Link originator and approve", "Credit analyst links the originator application with its Base Validation label and enters the deal terms and limits; credit head approves. Approval unlocks MF1.", "assessment", ["maker:role:da_credit_analyst", "checker:role:da_credit_head"], [["Originator link", originator_link_encoded], ["Deal terms and limits", policy_limits_encoded]], [], "2d"]
-  ]],
+  ["Application Creation", []],
 
   ["Pool Intake", [
-    [1, "pool_tape_upload", "Upload pool tape", "Run 'MF1 DA Tape Intake' from MetaFlows with the pool CSV and its declared totals.", "data_capture", ["maker:role:da_buyer_ops"], [], [], "2d"]
+    [1, "deal_terms_limits**", "Set deal terms and limits", "Credit analyst enters the cut-off date, the bank share and the loan screening limits; credit head approves. Approval unlocks the pool upload.", "assessment", ["maker:role:da_task_manager", "checker:role:da_task_manager"], [["Deal terms and limits", policy_limits_encoded]], [], "2d"],
+    [2, "pool_tape_upload", "Upload pool tape", "In MetaFlows, run 'DA Tape and Documents Intake' with the Deal ID, the pool tape CSV, the loan documents ZIP, and the number of loans and total principal outstanding in the tape. Loans and their documents load in one run.", "data_capture", ["maker:role:da_task_manager"], [], [], "2d"]
   ]],
 
   ["Pool Review", [
-    [1, "pool_exceptions", "Exceptions", "Review the screening results in the Pool Explorer dashboard and run 'MF3 DA Pool Decision' to preview and apply exceptions and the shortlist.", "assessment", ["maker:role:da_credit_analyst"], [], [], "3d"],
-    [2, "final_pool_approval**", "Final pool approval", "Credit analyst previews the final pool; credit head approves the pool approval task for that preview code.", "assessment", ["maker:role:da_credit_analyst", "checker:role:da_credit_head"], [], [], "2d"]
+    [1, "pool_decisions**", "Shortlist and final pool", "In MetaFlows, run 'DA Pool Decision': preview and apply the shortlist, then preview and apply the final pool. Each preview creates an approval task for the credit head. Tick this task once the final pool is applied.", "assessment", ["maker:role:da_task_manager"], [["Pool screening preview", pool_preview_encoded]], [], "5d"]
   ]],
 
   ["Final Cut", [
-    [1, "freeze_pool**", "Freeze pool", "Buyer ops runs 'MF3 DA Pool Decision' Apply final and Assign to freeze the pool and build the LMS export.", "documentation", ["maker:role:da_buyer_ops"], [], [], "1d"],
-    [2, "da_agreement_executed**", "Executed DA agreement", "Buyer ops records the executed DA agreement and the originator's accounting basis.", "documentation", ["maker:role:da_buyer_ops"], [["Agreement and accounting basis", agreement_encoded]], [], "3d"],
-    [3, "consideration_payment", "Consideration and UTR (optional)", "Buyer ops records the payment and UTR; credit head approves.", "documentation", ["maker:role:da_buyer_ops", "checker:role:da_credit_head"], [["Payment", payment_encoded]], [], "1d"]
-  ]],
-
-  ["Executed", []]
+    [1, "da_agreement_executed**", "Executed DA agreement", "Buyer ops records the executed DA agreement and the originator's accounting basis.", "documentation", ["maker:role:da_task_manager"], [["Agreement and accounting basis", agreement_encoded]], [], "3d"],
+    [2, "consideration_payment**", "Consideration and UTR", "Buyer ops records the payment and UTR; credit head approves. The LMS export cannot be built before this is approved.", "documentation", ["maker:role:da_task_manager", "checker:role:da_task_manager"], [["Payment", payment_encoded]], [], "2d"],
+    [3, "lms_export**", "Build LMS export", "Buyer ops runs 'DA Pool Decision' in mode Assign. The export file appears in Documents. Tick this task once it is built and downloaded.", "documentation", ["maker:role:da_task_manager"], [], [], "1d"]
+  ]]
 ]

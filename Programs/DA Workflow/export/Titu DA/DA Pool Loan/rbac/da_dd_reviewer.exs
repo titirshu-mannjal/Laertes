@@ -1,55 +1,24 @@
-# da_dd_reviewer: DA Pool Loan (DA Program Map.html; Variant A of DA-Build-Plan.md s6). Upload under the exact role name "da_dd_reviewer".
-# PROVE (S0): read-only "read" entry, form-write candidate ["overview","write"], per-stage maps, omitted-key behaviour.
+# Due-diligence reviewer role (DA Pool Loan)
+# Copied from odyssey-v2 "Demo Config V2/Demo Configs/demo-originator.mannjal/B SBL/rbac/admin_role.exs" and edited for DA.
 
-# Screening
-stage_0 = %{
+dd_reviewer_role = %{
   "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
+    "Application Creation",
+    "Loan Review"
   ],
+
   "summary" => ["read"],
+
   "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
+    ["overview", "write"],
+    ["tasks", "write", [
+      ["verification", "write"]
+    ]]
   ]
 }
 
-# Due Diligence
-stage_1 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase",
-    "ASSIGN_TASK|Due Diligence|maker"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"],
-    ["tasks", "write", [["verification", "write"]]]
-  ]
-}
-
-# Approved for Purchase
-stage_2 = %{
-  "actions" => [
-    "Screening",
-    "Due Diligence",
-    "Approved for Purchase"
-  ],
-  "summary" => ["read"],
-  "application" => [
-    "read",
-    ["automated_checks", "read"],
-    ["summary", "read"]
-  ]
-}
-
+# Stage-based permissions mapping - all stages map to dd_reviewer_role
 permissions = %{
-  "Screening" => stage_0,
-  "Due Diligence" => stage_1,
-  "Approved for Purchase" => stage_2
+  "Application Creation" => dd_reviewer_role,
+  "Loan Review" => dd_reviewer_role
 }

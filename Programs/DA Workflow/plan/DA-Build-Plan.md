@@ -1,3 +1,5 @@
+> **Superseded in part.** The originator checks and stages in this plan (Originator Review / Originator Evaluation, O1-O8, the rating deviation) are no longer required. The current build is described in `../program/CHANGES-from-build-plan.md`, which wins where it differs from this file.
+
 # DA Program on Dash: Build Plan v2 (for the builder)
 
 **What this is.** The executable build plan for the first Direct Assignment (DA) program on Dash. It is written for the person or LLM who configures the program. Follow it **in order**.

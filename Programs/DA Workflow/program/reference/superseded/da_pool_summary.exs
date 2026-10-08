@@ -29,12 +29,12 @@ show = fn v -> if v in [nil, ""], do: "-", else: to_string(v) end
 summary_title = ["BRE/Action", "Result", "Status", "Actions/Next Steps", "Policy Reference"]
 
 rows = [
-  ["Shortlist preview code", show.(Map.get(udfd, "shortlist_preview_code")), ["badge-info", "Info"], "Approve the shortlist task for this code", "MF3 Preview shortlist"],
-  ["Shortlist preview loans", show.(Map.get(udfd, "shortlist_preview_count")), ["badge-info", "Info"], "", "MF3 Preview shortlist"],
-  ["Shortlist preview POS (₹)", rupees.(Map.get(udfd, "shortlist_preview_pos_paise")), ["badge-info", "Info"], "", "MF3 Preview shortlist"],
-  ["Final preview code", show.(Map.get(udfd, "final_preview_code")), ["badge-info", "Info"], "Approve the final approval task for this code", "MF3 Preview final"],
-  ["Final preview loans", show.(Map.get(udfd, "final_preview_count")), ["badge-info", "Info"], "", "MF3 Preview final"],
-  ["Final preview POS (₹)", rupees.(Map.get(udfd, "final_preview_pos_paise")), ["badge-info", "Info"], "", "MF3 Preview final"]
+  ["Shortlist preview code", show.(Map.get(udfd, "shortlist_preview_code")), ["badge-info", "Info"], "Approve the shortlist task for this code", "MF2 Preview shortlist"],
+  ["Shortlist preview loans", show.(Map.get(udfd, "shortlist_preview_count")), ["badge-info", "Info"], "", "MF2 Preview shortlist"],
+  ["Shortlist preview POS (₹)", rupees.(Map.get(udfd, "shortlist_preview_pos_paise")), ["badge-info", "Info"], "", "MF2 Preview shortlist"],
+  ["Final preview code", show.(Map.get(udfd, "final_preview_code")), ["badge-info", "Info"], "Approve the final approval task for this code", "MF2 Preview final"],
+  ["Final preview loans", show.(Map.get(udfd, "final_preview_count")), ["badge-info", "Info"], "", "MF2 Preview final"],
+  ["Final preview POS (₹)", rupees.(Map.get(udfd, "final_preview_pos_paise")), ["badge-info", "Info"], "", "MF2 Preview final"]
 ]
 
 info = summary(info, "Pool Summary", :table, [summary_title | rows])
