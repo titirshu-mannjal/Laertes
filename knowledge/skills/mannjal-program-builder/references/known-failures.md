@@ -635,6 +635,25 @@ repository history contains the exact incident.
 - Evidence: DA program 2026-10-08 (DA-ORGY-003 terms wiped twice); lessons §3.7.
 - Evidence status: Confirmed target-runtime behaviour.
 
+### KF-030 — Scoped task-action form wipes every other udfd field
+
+- Error/failure: Saving a task-action form that edits a subset of application udfd fields leaves only those fields on the
+  record; terms, limits, computed fields and record lists disappear, and downstream steps refuse ("bank share must be
+  above 0") or lose data.
+- Root cause: `DashWeb.ProductApplicationLive.FormComponent` with `layout_key` and `[["udfd", "udf", "udf"]]` casts
+  udfd from the form's fields only and saves it over the whole map.
+- Unsafe pattern: Several scoped forms over the same application udfd without a `udv`.
+- Approved correction if proven: The `udv` must merge at write time:
+  `udv: fn cs -> Ecto.Changeset.prepare_changes(cs, fn cs -> saved = cs.repo.get(Dash.Applications.Application, cs.data.id).udfd || %{}; Ecto.Changeset.put_change(cs, :udfd, Map.merge(saved, Ecto.Changeset.get_field(cs, :udfd) || %{})) end) end`.
+  A direct `put_change` merge inside `udv` does NOT work: Dash applies `udv` before it casts the form params, and the cast
+  replaces udfd again (2026-10-09: DA-ORGY-012 deal 25 → 3 fields, two loans 69 → 4, after the direct merge was deployed).
+  Server test on a DA test record: plain cast kept 1 of 4 fields; `prepare_changes` kept 4 of 4 with `udv` applied before or
+  after the cast. Existing tasks keep the old code until their stored action is refreshed.
+- Regression test that should catch it: Count udfd keys before and after saving each scoped form on a test record; also run
+  the stored `udv` on a changeset whose data udfd is `%{}` and check that every field survives.
+- Evidence: DA program 2026-10-09 (DA-ORGY-011 25 → 7 fields; LN00104 61 → 4); lessons-from-da-program.md §3.11.
+- Evidence status: Confirmed target-runtime failure.
+
 ## Regression-test minimum
 
 Every new program should include fixtures for:

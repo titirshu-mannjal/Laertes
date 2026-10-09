@@ -18,8 +18,22 @@
 #
 # Originator validation is not part of this program (decision 6 Oct 2026).
 
+# Deal dropdown: the live list of active DA Deals, newest first, built each time this file is saved. Between saves the DA Deal
+# "Application Creation" action (actions/deal/da_deal_on_create.exs) refreshes the list when a Deal is created, so nobody
+# types a Deal ID (user requirement, 9 Oct 2026).
+deal_options =
+  case Dash.Applications.list_applications(%{filters: [%{field: :status, op: :==, value: "Active"}], page_size: 1000}) do
+    {:ok, {apps, _}} ->
+      apps
+      |> Enum.filter(fn a -> to_string(a.product_id) == "03bc0761-cb2a-46b2-9a93-4ddd0b9dfa9b" and a.archived != true end)
+      |> Enum.sort_by(fn a -> to_string(a.inserted_at) end, :desc)
+      |> Enum.map(fn a -> to_string(a.lender_unique_id) end)
+    _ -> []
+  end
+deal_options = if deal_options == [], do: ["(no DA Deal yet)"], else: deal_options
+
 inputs = [
-  [:form, "deal", "Deal", [["deal_code", "Deal ID (copy it from the Deal page)", "string"], ["declared_rows", "Number of loans in the tape (for a correction run, in the corrected file)", "number"], ["declared_pos", "Total principal outstanding in the tape, Rs (for a correction run, in the corrected file)", "number"]]],
+  [:form, "deal", "Deal", [["deal_code", "Deal", ["options", deal_options]]]],
   [:form, "tape", "Tape", [["files", "Pool tape CSV", "files"]]],
   [:form, "docs", "Documents", [["files", "Loan documents ZIP", "files"]]]
 ]
@@ -65,6 +79,7 @@ application_template = ~S"""
     "lim_max_ltv_pct": "<%= @input.(["computed", "lim_max_ltv_pct"]) %>",
     "mob_months": "<%= @input.(["computed", "mob_months"]) %>",
     "screening_result": "<%= @input.(["computed", "screening_result"]) %>",
+    "added_at_refresh": "<%= @input.(["computed", "added_at_refresh"]) %>",
     "secured": "<%= @input.(["computed", "secured_bool"]) %>",
     "tenure_months": "<%= @input.(["computed", "tenure_months"]) %>",
     "pos_at_cutoff": "<%= @input.(["computed", "pos_at_cutoff"]) %>",
@@ -89,7 +104,6 @@ application_template = ~S"""
     "integrity_issues": "<%= @input.(["computed", "integrity_issues"]) %>",
     "failed_rules": "<%= @input.(["computed", "failed_rules"]) %>",
     "fail_reasons": "<%= @input.(["computed", "fail_reasons"]) %>",
-    "replaces": "<%= @input.(["computed", "replaces"]) %>",
     "overdue_at_cutoff": "<%= @input.(["computed", "overdue_at_cutoff"]) %>",
     "max_dpd_since_inception": "<%= @input.(["computed", "max_dpd_since_inception"]) %>",
     "bounces_last_12m": "<%= @input.(["computed", "bounces_last_12m"]) %>",
@@ -281,7 +295,8 @@ mf1_helpers_ast =
       # Other deals of this originator (same branch, not cancelled, not this one). The loan key is "<deal code>-<loan id>", so no deal numbering is needed.
       # The originator's loans share its branch, so the list is large; if it reaches the page limit the check would be blind, so the run refuses.
       other_deals = fn orig, this_id ->
-        case Dash.Applications.list_applications(%{filters: [%{field: :branch_name, op: :==, value: orig}], page_size: 1000}) do
+        # Deals only: loans never carry status "Active", so a 1,000-loan book does not exhaust this listing.
+        case Dash.Applications.list_applications(%{filters: [%{field: :branch_name, op: :==, value: orig}, %{field: :status, op: :==, value: "Active"}], page_size: 1000}) do
           {:ok, {apps, _meta}} ->
             if length(apps) >= 1000 do
               :too_many
@@ -465,7 +480,7 @@ dag_executor_config_fn_ast =
               end
 
             cond do
-              (stage == "Pool Intake" or first_load) and get_in(wi, ["docs", "files"]) in [nil, []] -> refuse.("The loan documents ZIP is required with the tape")
+              first_load and get_in(wi, ["docs", "files"]) in [nil, []] -> refuse.("The loan documents ZIP is required on the first load of a deal (on a refresh it is optional)")
               stage not in ["Pool Intake", "Pool Review"] -> refuse.("This deal is in stage #{inspect(stage)}. The tape can be loaded in Pool Intake, or corrected in Pool Review.")
               not approved.(policy_task) -> refuse.("The deal terms task is missing, not approved, or was approved by the person who prepared it.")
               not is_nil(terms_problem) -> refuse.("The deal terms are not usable: #{terms_problem}. Correct them in the terms task and have the credit head approve again.")
@@ -527,6 +542,7 @@ dag_executor_config_fn_ast =
         fn wi, step_results, _message, ctx ->
           unquote(mf1_helpers_ast)
           deal = Map.get(step_results, "load_deal", %{})
+          deal = Map.put(deal, "cut_off_date", get_in(step_results, ["inspect_csv", "effective_cut_off"]) || Map.get(deal, "cut_off_date"))
           deal_id = Map.get(deal, "deal_id")
           fail = fn reason ->
             release_lock.(deal_id)
@@ -551,17 +567,29 @@ dag_executor_config_fn_ast =
               declared_rows = num.(get_in(wi, ["deal", "declared_rows"]))
               declared_pos = num.(get_in(wi, ["deal", "declared_pos"]))
               pos_sum = entries |> Enum.map(fn e -> num.(col.(e, "pos_at_cutoff")) || 0.0 end) |> Enum.reduce(0.0, &(&1 + &2))
+              # The tape's own cut-off (column cutoff_date) sets this run's cut-off (9 Oct 2026): a first load must match the deal's
+              # approved cut-off; a refresh must be later than the deal's current cut-off. The approved limits never change here.
+              tape_cuts = entries |> Enum.map(fn e -> parse_date.(col.(e, "cutoff_date")) end) |> Enum.uniq()
+              deal_cut = parse_date.(Map.get(deal, "cut_off_date"))
+              tape_cut = case tape_cuts do [%Date{} = d] -> d; _ -> nil end
 
               cond do
                 entries == [] -> fail.("The tape has no rows")
+                is_nil(tape_cut) -> fail.("Every row of the tape must carry the same valid cutoff_date (found: #{tape_cuts |> Enum.map(&inspect/1) |> Enum.join(", ")})")
+                Map.get(deal, "first_load") == true and Date.compare(tape_cut, deal_cut) != :eq ->
+                  fail.("The tape's cut-off #{Date.to_iso8601(tape_cut)} differs from the deal's approved cut-off #{Date.to_iso8601(deal_cut)}")
+                Map.get(deal, "first_load") != true and Date.compare(tape_cut, deal_cut) == :lt ->
+                  fail.("The refreshed tape's cut-off #{Date.to_iso8601(tape_cut)} is earlier than the deal's current cut-off #{Date.to_iso8601(deal_cut)}")
+                Date.compare(tape_cut, Date.utc_today()) == :gt -> fail.("The tape's cut-off #{Date.to_iso8601(tape_cut)} is in the future")
                 Enum.any?(ids, &(&1 == "")) -> fail.("I1: a row has no loan_id")
                 length(ids) != length(Enum.uniq(ids)) -> fail.("I1: loan_id is not unique in the file")
                 (folders -- Enum.uniq(folders)) != [] -> fail.("Two rows share the same case_folder; each loan needs its own document folder")
                 Enum.any?(entries, fn e -> cf = col.(e, "case_folder"); cf != "" and cf != col.(e, "loan_id") and cf in ids end) -> fail.("A case_folder is the same as another loan's loan_id; document folders would be mixed up")
-                is_nil(declared_rows) or is_nil(declared_pos) -> fail.("The number of loans and the total principal outstanding are required")
-                length(entries) != round(declared_rows) -> fail.("The tape has #{length(entries)} loans but #{round(declared_rows)} were declared")
-                abs(pos_sum - declared_pos) > 1.0 -> fail.("The tape totals Rs #{Float.round(pos_sum, 2)} of principal outstanding but Rs #{declared_pos} was declared")
-                true -> {:ok, Map.merge(result, %{"ok" => true, "render_component" => csv_inspect_render.(result)})}
+                # Dash requires every form field, so the declared totals were removed (9 Oct 2026); MF1 takes the totals from the tape.
+                # These checks stay for API callers that still send declared_rows / declared_pos.
+                not is_nil(declared_rows) and length(entries) != round(declared_rows) -> fail.("The tape has #{length(entries)} loans but #{round(declared_rows)} were declared")
+                not is_nil(declared_pos) and abs(pos_sum - declared_pos) > 1.0 -> fail.("The tape totals Rs #{Float.round(pos_sum, 2)} of principal outstanding but Rs #{declared_pos} was declared")
+                true -> {:ok, Map.merge(result, %{"ok" => true, "effective_cut_off" => Date.to_iso8601(tape_cut), "render_component" => csv_inspect_render.(result)})}
               end
 
             {:error, reason} ->
@@ -580,12 +608,13 @@ dag_executor_config_fn_ast =
             "create_case_#{index}",
             "Create Pool Loan #{index}",
             [["inspect_csv"], fn _wi, sr, _ctx -> get_in(sr, ["inspect_csv", "ok"]) == true end],
-            fn wi, step_results, _message, _ctx ->
+            fn wi, step_results, _message, ctx ->
               unquote(mf1_helpers_ast)
               # A crash or a hang inside a row step used to stall the whole run with no trace; report it as a failed row instead.
               try do
               :logger.warning("DA MF1 row #{index}: start")
               deal = Map.get(step_results, "load_deal", %{})
+              deal = Map.put(deal, "cut_off_date", get_in(step_results, ["inspect_csv", "effective_cut_off"]) || Map.get(deal, "cut_off_date"))
               limits = Map.get(deal, "limits", %{})
               deal_code = Map.get(deal, "deal_code")
               loan_id = col.(row_entry, "loan_id")
@@ -593,6 +622,10 @@ dag_executor_config_fn_ast =
               cut = parse_date.(Map.get(deal, "cut_off_date"))
               share = Map.get(deal, "assigned_share_pct")
               fail_row = fn reason -> {:error, with_render.(%{"status" => "failed", "error" => reason, "loan_id" => loan_id, "loan_key" => key}, case_row_render.(%{"status" => "failed", "error" => reason, "loan_id" => loan_id})) } end
+              # Keep the deal's run lock fresh on long runs (1,000-loan books outlive a fixed lock).
+              if rem(index, 25) == 0 and Map.get(deal, "deal_id") do
+                try do merge_udfd.(Dash.Applications.get_application!(Map.get(deal, "deal_id")), %{"mf_run_lock" => "#{ctx.run_id}|#{DateTime.to_iso8601(DateTime.utc_now())}"}, %{}) rescue _ -> :ok end
+              end
 
               # I2: not Shortlisted, Selected or Assigned in any other deal of this originator.
               other_issue =
@@ -608,15 +641,12 @@ dag_executor_config_fn_ast =
 
               existing = lookup.(key, pool_product_id)
 
-              correction? = match?({:ok, _}, existing) and (Map.get(elem(existing, 1), :status) || Map.get(elem(existing, 1), "status")) in ["Data missing", "Not eligible"]
+              # A loan already in this deal is refreshed in place (same record, documents and DD task); others are created.
+              refresh? = match?({:ok, _}, existing)
 
               cond do
-                Map.get(deal, "stage") == "Pool Review" and Map.get(deal, "first_load") != true and not correction? ->
-                  fail_row.("Pool Review accepts only corrected rows for loans that were rejected or had missing data")
                 other_issue != nil -> fail_row.(other_issue)
                 match?({:error, _}, existing) -> fail_row.(elem(existing, 1))
-                match?({:ok, _}, existing) and (Map.get(elem(existing, 1), :status) || Map.get(elem(existing, 1), "status")) not in ["Data missing", "Not eligible"] ->
-                  {:ok, with_render.(%{"status" => "completed", "loan_id" => loan_id, "loan_key" => key, "note" => "already in the pool; not loaded again"}, case_row_render.(%{"status" => "already in the pool; not loaded again", "loan_id" => loan_id}))}
                 true ->
                   # ---- Integrity I3-I8 and the rule set from DA_Demo_Sample_Cases_20/00_POOL_FILES/Case_Index.xlsx, tab 'Rule set':
                   # L1 L2 L3 L3A L4 L6 L7 L8 L9 L11 L13 S1 S2 BN, each HARD or SOFT. Strict dates; nothing here raises. ----
@@ -714,7 +744,6 @@ dag_executor_config_fn_ast =
                       _ -> "Not eligible"
                     end
 
-                  replace_old = match?({:ok, _}, existing)
                   raw = %{
                     "lender_unique_id" => key, "orig_loan_id" => loan_id, "deal_code" => deal_code, "cut_off_date" => Map.get(deal, "cut_off_date"),
                     "assigned_share_pct" => share, "mob_months" => if(is_nil(mob), do: "", else: mob),
@@ -731,7 +760,7 @@ dag_executor_config_fn_ast =
                          (if secured == false, do: ["S1/S2: N/A: unsecured"], else: []))
                       |> Enum.join("; "),
                     "status" => status,
-                    "replaces" => if(replace_old, do: to_string(elem(existing, 1).id), else: ""),
+                    "added_at_refresh" => if(Map.get(deal, "first_load") == true, do: "", else: "Yes"),
                     "secured_bool" => (cond do
                       secured == true -> "true"
                       secured == false -> "false"
@@ -762,6 +791,60 @@ dag_executor_config_fn_ast =
                     end)
                   computed = Map.new(raw, fn {k, v} -> {k, jenc.(v)} end)
 
+                  if refresh? do
+                    # ---- Refresh in place: keep the previous figures, label the movement, re-run the Insights. ----
+                    loan = elem(existing, 1)
+                    old = udfd_of.(loan)
+                    old_status = to_string(Map.get(loan, :status) || "")
+                    # A shortlisted loan that is still eligible keeps its shortlist; a loan already in the final pool cannot be refreshed.
+                    status = if old_status == "Shortlisted" and status == "Eligible", do: "Shortlisted", else: status
+                    prev_result = to_string(Map.get(old, "screening_result") || "")
+                    movement =
+                      cond do
+                        not is_nil(pos) and round(pos * 100) <= 0 -> "Closed or prepaid"
+                        prev_result == "ELIGIBLE" and screening_result == "ELIGIBLE" -> "Still eligible"
+                        prev_result == "ELIGIBLE" -> "Newly rejected"
+                        screening_result == "ELIGIBLE" -> "Now eligible"
+                        true -> "Still rejected"
+                      end
+                    dd_task = Dash.Repo.get_by(Dash.Applications.Task, application_id: loan.id, stage_name: "Loan Review", stub: "dd_checklist")
+                    dd_done = not is_nil(dd_task) and to_string(Map.get(dd_task, :maker_status)) == "done"
+                    renames = %{"secured_bool" => "secured", "loan_type_mapped" => "loan_type", "credit_bureau" => "bureau_name"}
+                    drop = ["lender_unique_id", "created_ts", "status", "branch_name", "added_at_refresh"]
+                    changes =
+                      raw
+                      |> Enum.reject(fn {k, _} -> k in drop end)
+                      |> Enum.map(fn {k, v} -> {Map.get(renames, k, k), v} end)
+                      |> Map.new()
+                    changes = if dd_done, do: changes, else: Map.put(changes, "dd_outcome", Map.get(raw, "dd_suggested"))
+                    changes =
+                      Map.merge(changes, %{
+                        "prev_screening_result" => prev_result, "prev_pos_paise" => Map.get(old, "pos_paise"), "prev_current_dpd" => Map.get(old, "current_dpd"),
+                        "prev_overdue_at_cutoff" => Map.get(old, "overdue_at_cutoff"), "prev_max_dpd_since_inception" => Map.get(old, "max_dpd_since_inception"),
+                        "prev_bounces_last_12m" => Map.get(old, "bounces_last_12m"), "prev_cut_off_date" => Map.get(old, "cut_off_date"),
+                        "refresh_movement" => movement, "refreshed_at" => DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+                      })
+                    # The figures at the first upload, set once and never overwritten: the deal's change review compares against them.
+                    changes =
+                      Enum.reduce(["screening_result", "pos_paise", "current_dpd", "overdue_at_cutoff", "max_dpd_since_inception", "bounces_last_12m", "cut_off_date", "failed_rules"], changes, fn k, acc ->
+                        case Map.get(old, "first_" <> k) do
+                          v when v not in [nil, ""] -> Map.put(acc, "first_" <> k, v)
+                          _ -> Map.put(acc, "first_" <> k, Map.get(old, k))
+                        end
+                      end)
+                    if old_status in ["Selected", "Assigned"] do
+                      fail_row.("This loan is already in the final pool (#{old_status}); a refresh cannot change it")
+                    else
+                    case merge_udfd.(Dash.Applications.get_application!(loan.id), changes, %{status: status}) do
+                      {:ok, _} ->
+                        try do Dash.Automation.Runner.run(loan.id, "Loan Review") rescue _ -> :ok end
+                        r = %{"status" => "success", "application_id" => to_string(loan.id), "loan_id" => loan_id, "loan_key" => key, "loan_status" => status, "movement" => movement}
+                        {:ok, with_render.(r, case_row_render.(Map.put(r, "status", "refreshed: " <> movement)))}
+                      other ->
+                        fail_row.("The loan could not be refreshed: #{inspect(other) |> String.slice(0, 160)}")
+                    end
+                    end
+                  else
                   :logger.warning("DA MF1 row #{index}: create_case start")
                   created = Dash.MetaFlows.Extensions.CSVExtractor.create_case(row_entry, Map.put(wi, "computed", computed), csv_config)
                   :logger.warning("DA MF1 row #{index}: create_case returned #{elem(created, 0)}")
@@ -772,32 +855,15 @@ dag_executor_config_fn_ast =
                         new_id when is_binary(new_id) -> try do Dash.Automation.Runner.run(new_id, "Loan Review") rescue _ -> :ok end
                         _ -> :ok
                       end
-                      # Create first, copy the old loan's documents across, then archive the replaced loan (plan s7.4 step 3).
-                      carried =
-                        with true <- replace_old,
-                             new_id when not is_nil(new_id) <- Map.get(normalize_result.(result), "application_id"),
-                             old_att when is_map(old_att) and map_size(old_att) > 0 <- Map.get(elem(existing, 1), :attachments) do
-                          new_rec = Dash.Applications.get_application!(new_id)
-                          Dash.Repo.update(Ecto.Changeset.change(new_rec, %{attachments: Map.merge(old_att, Map.get(new_rec, :attachments) || %{})}))
-                        else
-                          _ -> {:ok, nil}
-                        end
-                      archived = if replace_old and match?({:ok, _}, carried), do: merge_udfd.(elem(existing, 1), %{"superseded_by" => key}, %{archived: true}), else: (if replace_old, do: {:error, :documents_not_carried}, else: {:ok, nil})
-                      result = Map.merge(normalize_result.(result), %{"loan_id" => loan_id, "loan_key" => key, "loan_status" => status})
-                      case archived do
-                        {:ok, _} ->
-                          {:ok, with_render.(result, case_row_render.(result))}
-
-                        other ->
-                          result = Map.merge(result, %{"status" => "failed", "error" => "The corrected loan was created, but the old one could not be retired. Tell an administrator.", "error_detail" => inspect(other)})
-                          {:error, with_render.(result, case_row_render.(result))}
-                      end
+                      result = Map.merge(normalize_result.(result), %{"loan_id" => loan_id, "loan_key" => key, "loan_status" => status, "movement" => (if Map.get(deal, "first_load") == true, do: "", else: "Added at refresh")})
+                      {:ok, with_render.(result, case_row_render.(result))}
 
                     {:error, result} ->
                       # The raw reason can echo the record (including the borrower's name), so the run page shows a generic line; the detail stays in the run data.
                       result = Map.merge(normalize_result.(result), %{"loan_id" => loan_id, "loan_key" => key, "error_detail" => inspect(result)})
                       shown = Map.merge(result, %{"status" => "failed", "error" => "Dash did not accept this loan record. Open the run details for the reason."})
                       {:error, with_render.(shown, case_row_render.(shown))}
+                  end
                   end
               end
               rescue
@@ -823,6 +889,7 @@ dag_executor_config_fn_ast =
         fn wi, step_results, _message, ctx ->
           unquote(mf1_helpers_ast)
           deal = Map.get(step_results, "load_deal", %{})
+          deal = Map.put(deal, "cut_off_date", get_in(step_results, ["inspect_csv", "effective_cut_off"]) || Map.get(deal, "cut_off_date"))
           deal_code = Map.get(deal, "deal_code")
           entries = step_results |> Map.get("inspect_csv", %{}) |> Map.get("rows", [])
           issue = fn text -> {:ok, %{"ok" => true, "docs_issues" => 1, "docs_issue_text" => text, "render_component" => list.("Documents", [["Issue", text]])}} end
@@ -925,7 +992,17 @@ dag_executor_config_fn_ast =
                   matched = Enum.filter(outcomes, & &1["matched"])
                   unmatched = Enum.reject(outcomes, & &1["matched"])
                   file_errors = Enum.flat_map(matched, fn o -> Enum.map(o["errors"], &(o["folder"] <> ": " <> &1)) end)
-                  no_docs = for e <- entries, not Enum.any?([col.(e, "case_folder"), col.(e, "loan_id")], &Map.has_key?(by_folder, &1)), do: col.(e, "loan_id")
+                  # On a refresh the ZIP carries only new documents (query answers, added loans): a loan without a folder is a problem
+                  # only if it still has no documents at all.
+                  has_docs = fn e ->
+                    case lookup.("#{deal_code}-#{col.(e, "loan_id")}", pool_product_id) do
+                      {:ok, loan} -> map_size(Map.get(loan, :attachments) || %{}) > 0
+                      _ -> false
+                    end
+                  end
+                  no_docs =
+                    for e <- entries, not Enum.any?([col.(e, "case_folder"), col.(e, "loan_id")], &Map.has_key?(by_folder, &1)),
+                        Map.get(deal, "first_load") == true or not has_docs.(e), do: col.(e, "loan_id")
                   problems =
                     Enum.map(unmatched, &(&1["folder"] <> ": " <> &1["detail"])) ++ file_errors ++
                       (if no_docs == [], do: [], else: ["no documents for loans: " <> Enum.join(no_docs, ", ")])
@@ -967,6 +1044,7 @@ dag_executor_config_fn_ast =
         fn wi, step_results, _message, _ctx ->
           unquote(mf1_helpers_ast)
           deal = Map.get(step_results, "load_deal", %{})
+          deal = Map.put(deal, "cut_off_date", get_in(step_results, ["inspect_csv", "effective_cut_off"]) || Map.get(deal, "cut_off_date"))
           inspected = Map.get(step_results, "inspect_csv", %{})
           results =
             step_results
@@ -1007,13 +1085,30 @@ dag_executor_config_fn_ast =
               end)
             existing_keys = udfd |> Map.get("loan_keys") |> to_string() |> String.split("\n", trim: true) |> Enum.map(&String.trim/1)
             all_keys = Enum.uniq(existing_keys ++ present)
+            # Refresh: a loan already in the deal but absent from the refreshed tape is marked, never silently kept.
+            if Map.get(deal, "first_load") != true do
+              for k <- existing_keys -- present, {:ok, loan} <- [lookup.(k, pool_product_id)] do
+                reason = "RT (HARD) Not in the refreshed tape at cut-off #{Map.get(deal, "cut_off_date")}"
+                lu = udfd_of.(loan)
+                firsts = for k <- ["screening_result", "pos_paise", "failed_rules", "cut_off_date"], into: %{}, do: {"first_" <> k, (case Map.get(lu, "first_" <> k) do v when v not in [nil, ""] -> v; _ -> Map.get(lu, k) end)}
+                merge_udfd.(loan, Map.merge(firsts, %{"refresh_movement" => "Not in refreshed tape", "prev_screening_result" => Map.get(lu, "screening_result"),
+                  "screening_result" => "REJECTED_HARD", "failed_rules" => "RT", "fail_reasons" => reason,
+                  "refreshed_at" => DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()}), %{status: "Not eligible"})
+                try do Dash.Automation.Runner.run(loan.id, "Loan Review") rescue _ -> :ok end
+              end
+            end
             # Pool totals the Deal BRE reads (it cannot read the loans): counts and POS by screening result, loans with documents.
+            # Funnel counts cover the loans of this run's tape (removed loans are reported in the change review).
             loan_rows =
-              for k <- all_keys, {:ok, loan} <- [lookup.(k, pool_product_id)] do
+              for k <- present, {:ok, loan} <- [lookup.(k, pool_product_id)] do
                 u = udfd_of.(loan)
                 att = Map.get(loan, :attachments)
                 pos_paise = case num.(Map.get(u, "pos_paise")) do nil -> 0; n -> round(n) end
                 {Map.get(u, "screening_result"), pos_paise, is_map(att) and map_size(att) > 0}
+              end
+            tape_rows =
+              for k <- present, {:ok, loan} <- [lookup.(k, pool_product_id)] do
+                {nil, (case num.(Map.get(udfd_of.(loan), "pos_paise")) do nil -> 0; n -> round(n) end), nil}
               end
             tally = fn result ->
               rows = Enum.filter(loan_rows, fn {r, _, _} -> r == result end)
@@ -1025,20 +1120,20 @@ dag_executor_config_fn_ast =
             {miss_n, miss_p} = tally.("DATA_MISSING")
             changes = %{
               "loan_keys" => Enum.join(all_keys, "\n"), "mf_run_lock" => "",
-              "pool_loaded_count" => length(loan_rows), "pool_loaded_pos_paise" => loan_rows |> Enum.map(fn {_, p, _} -> p end) |> Enum.sum(),
+              # The run's cut-off (from the tape) becomes the deal's current cut-off; the previous one is kept.
+              "cut_off_date" => Map.get(deal, "cut_off_date"), "prev_cut_off_date" => Map.get(udfd, "cut_off_date"),
+              # Reconciliation is against this run's tape: loans of this tape that exist, and the tape's own totals (declared below).
+              "pool_loaded_count" => length(tape_rows), "pool_loaded_pos_paise" => tape_rows |> Enum.map(fn {_, p, _} -> p end) |> Enum.sum(),
               "pool_eligible_count" => elig_n, "pool_eligible_pos_paise" => elig_p, "pool_soft_count" => soft_n, "pool_soft_pos_paise" => soft_p,
               "pool_hard_count" => hard_n, "pool_hard_pos_paise" => hard_p, "pool_missing_count" => miss_n, "pool_missing_pos_paise" => miss_p,
               "pool_docs_loans" => Enum.count(loan_rows, fn {result, _, has_docs} -> has_docs and result != "REJECTED_HARD" end)
             }
+            # The latest tape's totals (the declared fields left the form on 9 Oct 2026); refreshed on every run.
             changes =
-              if Map.get(udfd, "pool_rows_declared") in [nil, ""] and Map.get(summary, "failed", 0) == 0 do
-                Map.merge(changes, %{
-                  "pool_rows_declared" => get_in(wi, ["deal", "declared_rows"]),
-                  "pool_pos_declared_rs" => get_in(wi, ["deal", "declared_pos"])
-                })
-              else
-                changes
-              end
+              Map.merge(changes, %{
+                "pool_rows_declared" => num.(get_in(wi, ["deal", "declared_rows"])) || length(Map.get(inspected, "rows", [])),
+                "pool_pos_declared_rs" => num.(get_in(wi, ["deal", "declared_pos"])) || (Map.get(inspected, "rows", []) |> Enum.map(fn e -> num.(col.(e, "pos_at_cutoff")) || 0 end) |> Enum.sum())
+              })
             merge_udfd.(deal_rec, changes, %{})
             # A clean run (no failed rows, no document issues, every loan in Loan Review) moves the Deal from Pool Intake to Pool Review,
             # where the "Shortlist and final pool" task shows the pool screening preview. Same update as the loan move (user-approved
@@ -1070,9 +1165,11 @@ dag_executor_config_fn_ast =
               else
                 false
               end
-            # Refresh the Deal's Insights (pool screening results) for the stage it is now in, so the Deal shows the outcome at once.
+            # Refresh the Deal's Insights: Pool Intake always (it shows the intake result), plus the stage the Deal is in now.
             try do
-              Dash.Automation.Runner.run(deal_rec.id, to_string(Dash.Applications.get_current_stage(Dash.Applications.get_application!(deal_rec.id))))
+              Dash.Automation.Runner.run(deal_rec.id, "Pool Intake")
+              now_stage = to_string(Dash.Applications.get_current_stage(Dash.Applications.get_application!(deal_rec.id)))
+              if now_stage != "Pool Intake", do: Dash.Automation.Runner.run(deal_rec.id, now_stage)
             rescue
               _ -> :ok
             end

@@ -10,6 +10,23 @@ uds = %{}
 
 dd_ast = quote do
   fn application, _user ->
+    # Scoped form over application.udfd: Dash saves only this form's fields, which replaced every other field on the record
+    # (9 Oct 2026: saving the shortlist criteria wiped the deal's terms and loan list; saving a DD form wiped the loan's
+    # screening). This udv (pattern: Ardent ardent_ubl/fos.exs build_pd_application_form) merges the form's fields into the
+    # record's existing udfd before the save.
+    merge_udv = fn changeset ->
+      # Merge at write time. Dash applies this udv before it casts the form's fields, so a merge done here directly is
+      # overwritten by the cast and the save keeps only the form's fields (9 Oct 2026: DA-ORGY-012 deal and LN00104/LN00121).
+      # prepare_changes runs inside the repo update, after the cast, against the saved record.
+      Ecto.Changeset.prepare_changes(changeset, fn cs ->
+        saved =
+          case Map.get(cs.data, :id) && cs.repo.get(Dash.Applications.Application, cs.data.id) do
+            %{udfd: u} when is_map(u) -> u
+            _ -> %{}
+          end
+        Ecto.Changeset.put_change(cs, :udfd, Map.merge(saved, Ecto.Changeset.get_field(cs, :udfd) || %{}))
+      end)
+    end
     # Due-diligence review (layout follows Ardent_New_Flow/UBL_udc.exs credit_review_context_ast / maker_review_ast:
     # read-only ["table", ...] blocks above an editable table_form). Built live when the task opens, from the loan's own fields:
     # the tape values, the deal terms and limits MF1 copied from the DA Deal, and MF1's rule results (failed_rules / fail_reasons),
@@ -69,6 +86,7 @@ dd_ast = quote do
       {"BN", "Bounces in the last 12 months", "Up to " <> show.("lim_max_bounces_12m"), show.("bounces_last_12m"), "Waivable"}
     ]
 
+    terms = if "RT" in failed, do: [{"RT", "In the latest tape", "Present in the tape", "Removed by the originator", "Blocking"} | terms], else: terms
     term_rows =
       Enum.map(terms, fn {id, term, limit, value, kind} ->
         # Coloured badges, the same cells the Insights tables render: green met, red blocking miss, amber waivable miss or missing data.
@@ -116,7 +134,8 @@ dd_ast = quote do
       ["Location", show.("district") <> ", " <> show.("state")], ["Bureau score", show.("bureau_name") <> " " <> show.("bureau_score")],
       ["Cut-off date / bank share", show.("cut_off_date") <> " / " <> show.("assigned_share_pct") <> "%"],
       ["Screening result", screening],
-      ["Deal terms", "#{met} met, #{not_met} not met, #{length(term_rows) - met - not_met} other"],
+    ] ++ (case v.("refresh_movement") do "" -> []; m -> [["Since refresh", m <> " (cut-off " <> show.("prev_cut_off_date") <> " → " <> show.("cut_off_date") <> ")"]] end) ++ [
+      ["Deal terms", "#{met} met, #{not_met} not met, #{length(term_rows) - met - not_met} not applicable or data missing"],
       ["Documents", if(docs_missing == 0, do: "All required categories present", else: "#{docs_missing} required categories missing")],
       ["Suggested DD outcome", (if suggested == "Pass", do: ["badge-success", "Pass"], else: ["badge-error", "Fail"])],
       ["", "Set by the intake from the deal terms. Change it below if your review differs."]
@@ -143,12 +162,12 @@ dd_ast = quote do
               inner_id: "da_dd-" <> to_string(application_id || :new),
               layout_key: "da_dd",
               layout: form_layout,
-              module_assigns: %{application_id: application_id, product: application_product}
+              module_assigns: %{udv: merge_udv, application_id: application_id, product: application_product}
             ],
-            on_new: fn _ctx -> %{action: :edit, module_assigns: %{application_id: application_id, application: application, product: application_product}} end,
+            on_new: fn _ctx -> %{action: :edit, module_assigns: %{udv: merge_udv, application_id: application_id, application: application, product: application_product}} end,
             on_edit: fn rec, _ctx ->
               rec_id = Map.get(rec, :id) || Map.get(rec, "id") || application_id
-              %{action: :edit, module_assigns: %{application_id: rec_id, application: rec, product: application_product}}
+              %{action: :edit, module_assigns: %{udv: merge_udv, application_id: rec_id, application: rec, product: application_product}}
             end
           }
         }
@@ -161,7 +180,7 @@ dd_ast = quote do
         [
           "multi",
           [
-            ["text", "Check the loan against the deal terms, confirm the documents, then record the outcome. For the full rule-by-rule analysis open Insights.", [class: "text-xs text-gray-500 pb-2"]],
+            ["text", "Check the loan against the deal terms, confirm the documents, then record the outcome. Use the pool decision override only to include a soft-rejected loan in the shortlist or to leave a loan out, always with a reason. For the full rule-by-rule analysis open Insights.", [class: "text-xs text-gray-500 pb-2"]],
             ["table", ["Loan summary", [["Item", "Value"] | summary_rows]]],
             ["table", ["Deal terms and limits", [["Term", "Deal limit", "This loan", "Result", "Reason"] | term_rows]]],
             ["table", ["Documents", [["Category", "Result"] | doc_rows]]],
@@ -236,7 +255,9 @@ udf = %{
   ],
   "da_dd" => [
     %{"name" => "dd_outcome", "type" => "options", "label" => "DD outcome", "options" => ["Pass", "Fail"]},
-    %{"name" => "dd_remarks", "type" => "textarea", "label" => "DD remarks"}
+    %{"name" => "dd_remarks", "type" => "textarea", "label" => "DD remarks"},
+    %{"name" => "pool_override", "type" => "options", "label" => "Pool decision override (optional)", "options" => ["No override", "Include", "Exclude"]},
+    %{"name" => "pool_override_reason", "type" => "text", "label" => "Reason for the override (required with Include or Exclude)"}
   ]
 }
 
@@ -269,6 +290,6 @@ stages = [
   ["Application Creation", []],
 
   ["Loan Review", [
-    [1, "dd_checklist", "DD checklist and outcome", "Review the loan against the deal terms and the documents. The outcome is prefilled from the intake screening; confirm or change it, add remarks and complete the task.", "verification", ["maker:role:da_task_manager"], [["Due diligence", dd_encoded]], [], "3d"]
+    [1, "dd_checklist", "DD checklist and outcome", "Check the loan against the deal terms and its documents. The outcome is prefilled from the screening: confirm or change it, add remarks, and mark the task done.", "verification", ["maker:role:da_task_manager"], [["Due diligence", dd_encoded]], [], "3d"]
   ]]
 ]

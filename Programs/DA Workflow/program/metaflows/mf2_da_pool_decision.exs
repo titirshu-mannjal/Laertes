@@ -14,9 +14,23 @@
 # the CSV `row_entry` shape for the exceptions file (UNVERIFIED, read through `col`).
 # Originator validation is not part of this program: no originator review task is checked.
 
+# Deal dropdown: the live list of active DA Deals, newest first, built each time this file is saved. Between saves the DA Deal
+# "Application Creation" action (actions/deal/da_deal_on_create.exs) refreshes the list when a Deal is created, so nobody
+# types a Deal ID (user requirement, 9 Oct 2026).
+deal_options =
+  case Dash.Applications.list_applications(%{filters: [%{field: :status, op: :==, value: "Active"}], page_size: 1000}) do
+    {:ok, {apps, _}} ->
+      apps
+      |> Enum.filter(fn a -> to_string(a.product_id) == "03bc0761-cb2a-46b2-9a93-4ddd0b9dfa9b" and a.archived != true end)
+      |> Enum.sort_by(fn a -> to_string(a.inserted_at) end, :desc)
+      |> Enum.map(fn a -> to_string(a.lender_unique_id) end)
+    _ -> []
+  end
+deal_options = if deal_options == [], do: ["(no DA Deal yet)"], else: deal_options
+
 inputs = [
   [:form, "deal", "Deal", [
-    ["deal_code", "Deal ID (copy it from the Deal page)", "string"],
+    ["deal_code", "Deal", ["options", deal_options]],
     ["mode", "Mode", ["options", ["Preview shortlist", "Apply shortlist", "Preview final", "Apply final", "Assign", "Re-export"]]]
   ]],
   [:form, "exceptions", "Exceptions", [["files", "Exceptions CSV", "files"]]]
@@ -74,6 +88,14 @@ dag_executor_config_fn_ast =
         end
       end
       money_paise = fn v -> case money_to_rupees.(v) do nil -> nil; r -> round(r * 100) end end
+      # Rs with Indian digit grouping, no paise (task names and run summaries).
+      inr_text = fn paise ->
+        n = round((paise || 0) / 100)
+        digits = Integer.to_string(abs(n))
+        {head, tail} = if String.length(digits) > 3, do: String.split_at(digits, -3), else: {"", digits}
+        head = head |> String.reverse() |> String.replace(~r/(\d{2})(?=\d)/, "\\1,") |> String.reverse()
+        "Rs " <> (if n < 0, do: "-", else: "") <> (if head == "", do: tail, else: head <> "," <> tail)
+      end
       rupee_text = fn paise ->
         p = abs(paise)
         (if paise < 0, do: "-", else: "") <> "#{div(p, 100)}.#{p |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")}"
@@ -360,7 +382,7 @@ dag_executor_config_fn_ast =
                           end
                         no_pos = for l <- loans, is_nil(l.pos), l.status in ["Eligible", "Shortlisted", "Selected", "Assigned"], do: l.orig_id
                         loans = Enum.map(loans, fn l -> if is_nil(l.pos), do: %{l | pos: 0}, else: l end)
-                        report = fn rows -> rows ++ [["Loans not found", Enum.join(missing, ", ")], ["Loans without POS", Enum.join(no_pos, ", ")]] end
+                        report = fn rows -> rows ++ (if missing == [], do: [], else: [["Loans not found", Enum.join(missing, ", ")]]) ++ (if no_pos == [], do: [], else: [["Loans without POS", Enum.join(no_pos, ", ")]]) end
                         done = fn rows -> {:completed, %{"ok" => true, "render_component" => list.("Pool decision: #{mode}", report.(rows))}} end
 
                         cond do
@@ -406,18 +428,89 @@ dag_executor_config_fn_ast =
                               match?({:invalid, _}, exceptions) -> refuse.("The exceptions file has problems: #{Enum.join(elem(exceptions, 1), "; ")}")
                               true ->
                                 stage_stub = if mode == "Preview shortlist", do: "shortlist", else: "final"
+                                # ---- Shortlist selection (9 Oct 2026): saved criteria on the Deal + per-loan overrides + the exceptions CSV.
+                                # Phase 1 decides each loan's eligibility with a reason; phase 2 ranks the candidates (forced includes first)
+                                # and fills the pool up to the target within the state and district caps. Every loan left out has one reason.
+                                sl_decisions =
+                                  if mode != "Preview shortlist" do
+                                    %{}
+                                  else
+                                    crit = fn k -> num.(Map.get(udfd, k)) end
+                                    target_paise = case crit.("sel_target_pool_rs") do v when is_number(v) and v > 0 -> round(v * 100); _ -> nil end
+                                    state_cap = crit.("sel_max_state_pct")
+                                    district_cap = crit.("sel_max_district_pct")
+                                    min_bureau = crit.("sel_min_bureau_score")
+                                    max_ltv = crit.("sel_max_ltv_pct")
+                                    order = to_string(Map.get(udfd, "sel_order") || "Lowest current DPD")
+                                    txt = fn u, k -> to_string(Map.get(u, k) || "") end
+                                    override_of = fn l ->
+                                      case Map.get(exceptions, l.orig_id) do
+                                        {d, r} -> {d, r}
+                                        _ ->
+                                          case txt.(l.udfd, "pool_override") do
+                                            "Include" -> {"include", txt.(l.udfd, "pool_override_reason")}
+                                            "Exclude" -> {"exclude", txt.(l.udfd, "pool_override_reason")}
+                                            _ -> nil
+                                          end
+                                      end
+                                    end
+                                    phase1 =
+                                      Enum.map(loans, fn l ->
+                                        u = l.udfd
+                                        ov = override_of.(l)
+                                        sr = txt.(u, "screening_result")
+                                        bureau = num.(Map.get(u, "bureau_score"))
+                                        ltv = num.(Map.get(u, "ltv_at_sanction_pct"))
+                                        cond do
+                                          match?({"exclude", _}, ov) -> {l, :out, "excluded by reviewer: " <> elem(ov, 1)}
+                                          match?({"include", _}, ov) -> {l, :forced, "included by reviewer: " <> elem(ov, 1)}
+                                          sr == "REJECTED_HARD" -> {l, :out, "blocking term: " <> txt.(u, "failed_rules")}
+                                          sr == "REJECTED_SOFT" -> {l, :out, "waivable term: " <> txt.(u, "failed_rules") <> " (include with a reason to shortlist)"}
+                                          sr == "DATA_MISSING" or l.status == "Data missing" -> {l, :out, "data missing"}
+                                          l.status != "Eligible" -> {l, :out, "status " <> to_string(l.status)}
+                                          is_number(min_bureau) and is_number(bureau) and bureau < min_bureau -> {l, :out, "bureau score below #{round(min_bureau)}"}
+                                          is_number(max_ltv) and is_number(ltv) and ltv > max_ltv -> {l, :out, "LTV above #{max_ltv}%"}
+                                          true -> {l, :candidate, ""}
+                                        end
+                                      end)
+                                    sort_key = fn l ->
+                                      u = l.udfd
+                                      case order do
+                                        "Highest seasoning" -> -(num.(Map.get(u, "mob_months")) || 0)
+                                        "Lowest LTV" -> num.(Map.get(u, "ltv_at_sanction_pct")) || 999
+                                        "Highest principal outstanding" -> -(l.pos || 0)
+                                        _ -> num.(Map.get(u, "current_dpd")) || 0
+                                      end
+                                    end
+                                    forced = for {l, :forced, r} <- phase1, do: {l, r, true}
+                                    cands = (for {l, :candidate, _} <- phase1, do: l) |> Enum.sort_by(fn l -> {sort_key.(l), l.orig_id} end) |> Enum.map(fn l -> {l, "", false} end)
+                                    base = target_paise || Enum.sum(Enum.map(forced ++ cands, fn {l, _, _} -> l.pos || 0 end))
+                                    base = max(base, 1)
+                                    {placed, _} =
+                                      Enum.map_reduce(forced ++ cands, %{total: 0, state: %{}, district: %{}}, fn {l, r, forced?}, acc ->
+                                        st = txt.(l.udfd, "state")
+                                        di = txt.(l.udfd, "district")
+                                        pos = l.pos || 0
+                                        st_share = (Map.get(acc.state, st, 0) + pos) * 100 / base
+                                        di_share = (Map.get(acc.district, di, 0) + pos) * 100 / base
+                                        cond do
+                                          not forced? and is_integer(target_paise) and acc.total + pos > target_paise -> {{l, "Not selected", "over the target pool size"}, acc}
+                                          not forced? and is_number(state_cap) and st != "" and st_share > state_cap -> {{l, "Not selected", "state cap #{state_cap}% reached (#{st})"}, acc}
+                                          not forced? and is_number(district_cap) and di != "" and di_share > district_cap -> {{l, "Not selected", "district cap #{district_cap}% reached (#{di})"}, acc}
+                                          true ->
+                                            {{l, "Shortlisted", r},
+                                             %{acc | total: acc.total + pos, state: Map.update(acc.state, st, pos, &(&1 + pos)), district: Map.update(acc.district, di, pos, &(&1 + pos))}}
+                                        end
+                                      end)
+                                    Map.merge(Map.new(for {l, :out, r} <- phase1, do: {l.orig_id, {"Not selected", r}}), Map.new(placed, fn {l, d, r} -> {l.orig_id, {d, r}} end))
+                                  end
                                 proposals =
                                   Enum.map(loans, fn l ->
                                     ex = Map.get(exceptions, l.orig_id)
-                                    reason = case ex do {_, r} -> r; _ -> "" end
+                                    reason = if mode == "Preview shortlist", do: "", else: (case ex do {_, r} -> r; _ -> "" end)
                                     {decision, auto_reason} =
                                       if mode == "Preview shortlist" do
-                                        cond do
-                                          match?({"exclude", _}, ex) -> {"Not selected", ""}
-                                          match?({"include", _}, ex) -> {"Shortlisted", ""}
-                                          l.status == "Eligible" -> {"Shortlisted", ""}
-                                          true -> {"Not selected", ""}
-                                        end
+                                        Map.get(sl_decisions, l.orig_id, {"Not selected", "no decision"})
                                       else
                                         qs = open_queries.(l.rec)
                                         cond do
@@ -434,7 +527,7 @@ dag_executor_config_fn_ast =
                                       end
                                     %{l: l, decision: decision, reason: if(reason != "", do: reason, else: auto_reason)}
                                   end)
-                                dm_missing_reason = for p <- proposals, mode == "Preview shortlist", p.l.status == "Data missing", p.reason == "", do: p.l.orig_id
+                                dm_missing_reason = for p <- proposals, mode == "Preview shortlist", p.decision == "Shortlisted", p.l.status == "Data missing", p.reason in ["", "included by reviewer: "], do: p.l.orig_id
                                 issues = for p <- proposals, p.decision in ["Shortlisted", "Selected"], issue = other_deal_issue.(others, p.l.orig_id), do: issue
                                 hard_included = for p <- proposals, mode == "Preview shortlist", p.decision == "Shortlisted", Map.get(p.l.udfd, "screening_result") == "REJECTED_HARD", do: p.l.orig_id
                                 cond do
@@ -452,15 +545,29 @@ dag_executor_config_fn_ast =
                                     count = length(chosen)
                                     pos_total = chosen |> Enum.map(& &1.l.pos) |> Enum.sum()
                                     merge_udfd.(Dash.Applications.get_application!(deal.id), %{"#{stage_stub}_preview_code" => code, "#{stage_stub}_preview_count" => count, "#{stage_stub}_preview_pos_paise" => pos_total}, %{})
+                                    # The full proposal as a CSV on the Deal: edit decision/reason and upload it as the exceptions file to override in bulk.
+                                    csv_rows =
+                                      proposals
+                                      |> Enum.sort_by(& &1.l.orig_id)
+                                      |> Enum.map(fn p ->
+                                        u = p.l.udfd
+                                        [p.l.orig_id, (if p.decision in ["Shortlisted", "Selected"], do: "include", else: "exclude"), (if p.reason == "", do: "proposal", else: p.reason),
+                                         to_string(Map.get(u, "screening_result") || ""), to_string(Map.get(u, "failed_rules") || ""), rupee_text.(p.l.pos || 0),
+                                         to_string(Map.get(u, "state") || ""), to_string(Map.get(u, "district") || ""), to_string(Map.get(u, "refresh_movement") || "")]
+                                      end)
+                                    csv_content =
+                                      ([["loan_id", "decision", "reason", "screening_result", "failed_rules", "principal_outstanding_rs", "state", "district", "since_refresh"]] ++ csv_rows)
+                                      |> Enum.map(fn r -> r |> Enum.map(csv_escape) |> Enum.join(",") end) |> Enum.join("\r\n")
+                                    try do attach_to_deal.(deal.id, "#{Map.get(udfd, "deal_code") || deal.lender_unique_id}_#{stage_stub}_proposal_#{code}.csv", csv_content) rescue _ -> :ok end
                                     task_stage = "Pool Review"
                                     label = if mode == "Preview shortlist", do: "shortlist", else: "final pool"
                                     stub = if mode == "Preview shortlist", do: "shortlist_approval_#{code}", else: "final_approval_#{code}"
                                     task_note =
                                       ensure_task.(Dash.Applications.get_application!(deal.id), task_stage, stub,
-                                        "Approve #{label}: #{count} loans, Rs #{rupee_text.(pos_total)}",
-                                        "Open the Pool Explorer dashboard and review the loans whose proposed code is #{code}. Approve this task if the list is right.")
+                                        "Approve #{label}: #{count} loans, #{inr_text.(pos_total)}",
+                                        "On this deal open 'Shortlist and final pool' and check buttons 4 (loans in) and 5 (loans out) for proposal #{code}; every loan shows why it is in or out. The full list is also in the deal's Documents as a CSV. Approve this task if the list is right; then run 'DA Pool Decision' with mode 'Apply #{label}'.")
                                     case task_note do
-                                      {:ok, note} -> done.([["Code", code], ["Loans proposed", count], ["POS (₹)", rupee_text.(pos_total)], ["Approval task", note]])
+                                      {:ok, _note} -> done.([["Proposal", code], ["Loans proposed", count], ["Principal outstanding", inr_text.(pos_total)], ["Next", "Review buttons 4 and 5 on 'Shortlist and final pool', then approve the task 'Approve #{label}'"]])
                                       {:error, why} -> refuse.(why)
                                     end
                                 end

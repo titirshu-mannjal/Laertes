@@ -149,6 +149,13 @@ MCP tool approves a task.
 3.10 **Dashboards.** Table cards need `visualization_config: null`; an empty
 map fails `validate_dashboard` with `chart_type is unsupported`.
 
+3.11 **Scoped forms must merge.** A task-action form over part of `udfd` replaces the whole map unless it passes a
+merging `udv` (KF-030). Count fields before and after the first save of every form.
+
+3.12 **Existing tasks can be refreshed.** A temporary MetaFlow can rewrite `Task.actions` `function_binary` from the
+current UDC (`get_udc_config` stages) for every task of a product, so a UI fix reaches existing records (DA:
+`program/tools/refresh_task_actions.exs`, 160 tasks). Same standing-approval rules as other internals.
+
 ## 4. Engineering habits that made the debugging fast
 
 - **One MCP HTTP client script**, `scripts/dash_mcp_call.py` (initialize →
