@@ -1,0 +1,81 @@
+{
+  "captured_at_utc": "20261103-204059",
+  "counts": {
+    "files": 4353,
+    "sqlite_databases": 1,
+    "symlinks": 6
+  },
+  "selected_home_relative_roots": [
+    "Mannjal-Programs",
+    "Mannjal Zenden",
+    "Documents/Codex",
+    "Projects",
+    "linux-lab",
+    "web-lab",
+    "taskapp",
+    "zmq-labs",
+    "mystuff",
+    "Desktop/Study Material/Linux",
+    "Downloads/Thinkpad/Study Material",
+    ".config/Claude/scratch-workspaces",
+    "builds/google-chrome"
+  ],
+  "excluded": "Protected odyssey-v2 checkout, Laertes recursion, reinstallable dependencies/caches, live credential files",
+  "chunks": [
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part001",
+      "bytes": 41943040,
+      "sha256": "2d7362c425f88c8d720b2fa6aa80b3004da11c5ede5ef5560abca13fbe8f2252"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part002",
+      "bytes": 41943040,
+      "sha256": "2a3a525f8f91f97968b2472c75d86627e300cad6687e32490283692b03cc1561"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part003",
+      "bytes": 41943040,
+      "sha256": "11db185a3633dba40567e5af6e324653798c5c94ece2951112654b0de488f6b1"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part004",
+      "bytes": 41943040,
+      "sha256": "c54c78fa956d0ae029e865468d99172fbf0f927ce7fe8fe3cf5468967856d80f"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part005",
+      "bytes": 41943040,
+      "sha256": "7d6a5aa4b9048c4d61ed69f0e7d1517d52eb50812b335b81d3d6c0a1f614c466"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part006",
+      "bytes": 41943040,
+      "sha256": "1f1f54bc178163936221a4008fba556f507ecdd991a0b114d39524874f4fec61"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part007",
+      "bytes": 41943040,
+      "sha256": "185047e86eaa8972786230e950f6f7eb6c6c50ffb6ddda74d8a18041db334a5c"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part008",
+      "bytes": 41943040,
+      "sha256": "301d0e1fea216bad78bf3e7ef66bad829b8c6f733991f37fa04df9154393acee"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part009",
+      "bytes": 41943040,
+      "sha256": "035f99e29e21e6f70fae6aa9e36686e7563badbb113b9967e881edd1be6e0f8a"
+    },
+    {
+      "name": "active-projects-20261103-204059.tar.zst.gpg.part010",
+      "bytes": 38990246,
+      "sha256": "a511247fb9f25d0c1c83417052b20c06bc958b03173e7ba112da41411efc3c1d"
+    }
+  ],
+  "encrypted_sha256": "89a1e857ed475685dfeee8e578fe2ade0a6d369a258934de27526b205165f35d",
+  "plaintext_archive_sha256": "06890c3054c38a5641a356210c90a055d101eeb189ff920b3abe94121361b85d",
+  "decryption_roundtrip_verified": true,
+  "recovery_key_filename": "agent-history-20261103-203401.key",
+  "internal_manifest": "PROJECT-MANIFEST.json"
+}

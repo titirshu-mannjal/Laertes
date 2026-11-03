@@ -1,0 +1,6 @@
+*.key
+*.tar
+*.tar.zst
+*.gpg
+/decrypted/
+/UserHome/

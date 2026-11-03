@@ -1,0 +1,37 @@
+{
+  "name": "app-6a3293e129088191abf0875820e839da",
+  "version": "2.2.1",
+  "description": "Create images, videos and product ads with Higgsfield in ChatGPT. Start with an idea, a product photo or reference media, then use image and video models, ready-made presets and creative commands to bring it to life.\n\nWith Higgsfield, you can:\n\n• Generate images and videos from text or references. Explore different styles, create variations and animate still images.\n\n• Turn product photos into promotional visuals and short video ads. Try different looks and hooks with Marketing Studio.\n\n• Browse Viral effects and Marketing Studio presets with /effects, /product, /motion or /marketing-studio. Use creative commands such as /hero-shot and /reel-cover to start a specific workflow.\n\n• Use Genjutsu to transfer motion from a reference video or replace a subject or object in an existing clip using reference images.\n\n• Create an AI Influencer character, refine its appearance and use it as a reference for generated content.\n\n• Generate voiceovers from your text and choose a narration voice.\n\nConnect your Higgsfield account to get started.",
+  "author": {
+    "name": "Higgsfield AI, Inc."
+  },
+  "interface": {
+    "capabilities": [],
+    "category": "Creativity",
+    "defaultPrompt": [
+      "Create 4 image ads for my product in different styles",
+      "Generate 3 short video ads for my brand with different hooks",
+      "Turn my product photo into a set of promotional images and videos"
+    ],
+    "developerName": "Higgsfield AI, Inc.",
+    "displayName": "Higgsfield",
+    "longDescription": "Create images, videos and product ads with Higgsfield in ChatGPT. Start with an idea, a product photo or reference media, then use image and video models, ready-made presets and creative commands to bring it to life.\n\nWith Higgsfield, you can:\n\n• Generate images and videos from text or references. Explore different styles, create variations and animate still images.\n\n• Turn product photos into promotional visuals and short video ads. Try different looks and hooks with Marketing Studio.\n\n• Browse Viral effects and Marketing Studio presets with /effects, /product, /motion or /marketing-studio. Use creative commands such as /hero-shot and /reel-cover to start a specific workflow.\n\n• Use Genjutsu to transfer motion from a reference video or replace a subject or object in an existing clip using reference images.\n\n• Create an AI Influencer character, refine its appearance and use it as a reference for generated content.\n\n• Generate voiceovers from your text and choose a narration voice.\n\nConnect your Higgsfield account to get started.",
+    "privacyPolicyURL": "https://higgsfield.ai/privacy-policy",
+    "shortDescription": "Every image and video model",
+    "supportURL": "https://discord.com/invite/higgsfield",
+    "termsOfServiceURL": "https://higgsfield.ai/terms-of-use-agreement",
+    "websiteURL": "https://higgsfield.ai",
+    "logo": "./assets/higgsfield.png",
+    "composerIcon": "./assets/higgsfield.png"
+  },
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "release_notes": "Repackaged in Codex format to address duplicate MCP connections in affected clients. Skills, workflows, and the Higgsfield MCP endpoint are unchanged."
+      }
+    }
+  },
+  "apps": "./.app.json"
+}

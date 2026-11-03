@@ -1,0 +1,32 @@
+{
+  "captured_at_utc": "20261103-203401",
+  "counts": {
+    "files": 248,
+    "sqlite_databases": 7
+  },
+  "encryption": "OpenPGP symmetric AES256, random recovery password stored separately",
+  "archive_compression": "zstd",
+  "chunks": [
+    {
+      "name": "agent-history-20261103-203401.tar.zst.gpg.part001",
+      "bytes": 41943040,
+      "sha256": "ae44906dbdec90239d963e1be4052a12782a3803a5668937c5f28236fa24b31d"
+    },
+    {
+      "name": "agent-history-20261103-203401.tar.zst.gpg.part002",
+      "bytes": 41943040,
+      "sha256": "5c559d7a1f9e02023419f8117646d9b49fa10926724749abf5db242e0b509125"
+    },
+    {
+      "name": "agent-history-20261103-203401.tar.zst.gpg.part003",
+      "bytes": 30695209,
+      "sha256": "dbed6dddf29f513230bc228612c0deec5b04a24d7cbe26802861ddd9c9ab0d1f"
+    }
+  ],
+  "encrypted_sha256": "ee66305f2a3266686eeb483cc8db242bd8756fb4f4506c7f9f98d324b2b1d994",
+  "plaintext_archive_sha256": "d70fa2ee4e4c8831c08daeec1956cae4dfa5a6e4f00e2e026f2d579dbdb5cc44",
+  "decryption_roundtrip_verified": true,
+  "sqlite_consistency": "SQLite online backup API; every copied database passed PRAGMA quick_check",
+  "excluded": "Live authentication files, cookies/browser profiles, runtime sockets/locks and transient bridge processes",
+  "recovery_key_filename": "agent-history-20261103-203401.key"
+}

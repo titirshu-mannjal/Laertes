@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "plugins": {
+    "ponytail@ponytail": [
+      {
+        "scope": "user",
+        "installPath": "/home/mannjal/.claude/plugins/cache/ponytail/ponytail/4.9.0",
+        "version": "4.9.0",
+        "installedAt": "2026-08-25T05:58:48.554Z",
+        "lastUpdated": "2026-08-25T05:58:48.554Z",
+        "gitCommitSha": "2ed6c52c9d7e5e56942508591085fd45dea277d3"
+      }
+    ],
+    "ui-ux-pro-max@ui-ux-pro-max-skill": [
+      {
+        "scope": "user",
+        "installPath": "/home/mannjal/.claude/plugins/cache/ui-ux-pro-max-skill/ui-ux-pro-max/2.15.0",
+        "version": "2.15.0",
+        "installedAt": "2026-10-14T08:15:29.874Z",
+        "lastUpdated": "2026-10-14T08:15:29.874Z",
+        "gitCommitSha": "7246805992a42b7bba37d4cac83b01416f0c6c44"
+      }
+    ],
+    "frontend-design@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/mannjal/.claude/plugins/cache/claude-plugins-official/frontend-design/8bd00f08f0b0",
+        "version": "8bd00f08f0b0",
+        "installedAt": "2026-10-14T08:16:09.388Z",
+        "lastUpdated": "2026-10-14T08:16:09.388Z",
+        "gitCommitSha": "8bd00f08f0b04705e610cf132fbe2cf5ec44cfe3"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "installMethod": "native",
+  "autoUpdates": false,
+  "autoUpdatesProtectedForNative": true,
+  "projects": {
+    "/home/mannjal": {
+      "mcpServers": {
+        "dash": {
+          "type": "http",
+          "url": "https://dash.mannjal.com/mcp",
+          "headers": {
+            "Authorization": "SET_LOCALLY"
+          }
+        },
+        "playwright": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "@playwright/mcp@latest"
+          ],
+          "env": {}
+        }
+      }
+    }
+  }
+}

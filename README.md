@@ -4,7 +4,7 @@
 | --- | --- |
 | [`arch linux/`](<arch linux/README.md>) | Portable final Hyprland desktop, installers, assets, shortcuts and AI restoration instructions. |
 | `Study Material/` | Existing credit and Linux study documents, outside knowledge. |
-| `Agent Environments/` | Separate historical .codex/.claude configuration, session and plugin backups; not active settings. |
+| [`Agent Environments/`](<Agent Environments/README.md>) | Current agent setup, encrypted history migration, restoration guides and historical archives. |
 | `Programs/` | Existing program backups, including Gold Loan. |
 | `knowledge/` | Shared skill, standards, capabilities, schema/mapping, Odyssey source backup, Dash MCP docs, handoff and tools. |
 | `archive/` | Original skill and migration/recovery evidence. |
