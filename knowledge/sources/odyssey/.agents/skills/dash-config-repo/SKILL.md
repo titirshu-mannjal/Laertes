@@ -32,13 +32,14 @@ Read [references/repository-shape.md](references/repository-shape.md) when creat
 
 ## Change and verify
 
-1. Read current state and retain `id` and `updated_at`.
-2. Edit only the requested deployment/program files.
-3. Inspect the focused diff and unrelated worktree changes.
-4. If upload was requested, use the exact write schema and optimistic lock once.
-5. Read back without repeating the mutation.
-6. Exercise the narrow runtime path available for that family.
-7. Report local edit, MCP write, ingestion result, runtime evidence, and blockers separately.
+1. For policy thresholds, fields, extraction mappings, task/stage changes, or any request likely to span files, use `$dash-change-impact-tracer` before editing. It identifies which family skills apply; do not assume every nearby file changes.
+2. Read current state and retain `id` and `updated_at`.
+3. Edit only the requested deployment/program files.
+4. Inspect the focused diff and unrelated worktree changes.
+5. If upload was requested, use the exact write schema and optimistic lock once.
+6. Read back without repeating the mutation.
+7. Exercise the narrow runtime path available for that family.
+8. Report local edit, MCP write, ingestion result, runtime evidence, and blockers separately.
 
 Do not introduce a repository-wide test harness for configuration. Use existing Dash evaluators, MCP validation/execution tools, application testing operations, and focused source inspection. Add a reusable script only when the same deterministic check is repeatedly needed across real files.
 

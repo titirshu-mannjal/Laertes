@@ -3,8 +3,8 @@
 l3_approver_role = %{
   "actions" => [
     "Application Creation",
+    "Create Application",
     "Borrower Primary Information",
-#    "Document Intake",
     "Credit Assessment",
     "Technical & Legal Evaluation",
     "Deviation Management",
@@ -157,7 +157,6 @@ l3_approver_role = %{
 permissions = %{
   "Application Creation" => l3_approver_role,
   "Borrower Primary Information" => l3_approver_role,
-#  "Document Intake" => hf_maker_role,
   "Credit Assessment" => l3_approver_role,
   "Technical & Legal Evaluation" => l3_approver_role,
   "Deviation Management" => l3_approver_role,

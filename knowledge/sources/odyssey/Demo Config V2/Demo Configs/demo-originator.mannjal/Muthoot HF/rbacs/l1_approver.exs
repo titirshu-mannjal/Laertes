@@ -139,7 +139,6 @@ l1_approver_role = %{
     ["disbursal_details", "write"],
     ["deviations", "write"],
     ["loan_requirement", "write"],
-    ["vehicle_info", "write"],
     ["tasks", "write", [
       ["data_capture", "write"],
       ["processing", "write"],

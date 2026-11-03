@@ -1,0 +1,411 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Login App Flow Chart</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one tall swimlane chart. Columns are the parts, rows are moments in time,
+   arrows are messages: to the right = going in (request), to the left = coming back (answer). */
+:root{
+  --bg:#F3F5F8; --paper:#FFFFFF; --ink:#16213A; --muted:#5A6680; --line:#CDD4E0; --band:#E7EBF2;
+  --req:#16213A; --res:#2B8A3E; --bad:#C92A2A;
+  --k-program:#2F5BD3; --k-yours:#D9480F; --k-library:#0B8A7A; --k-data:#7A5C3E; --k-rule:#7048E8;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1321; --paper:#151C2D; --ink:#E6EBF5; --muted:#9CA8C1; --line:#2D3852; --band:#1C2539;
+  --req:#E6EBF5; --res:#69DB7C; --bad:#FF8787;
+  --k-program:#7EA2FF; --k-yours:#FF8A4C; --k-library:#3CC9B4; --k-data:#CFA77F; --k-rule:#A98BFF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1321; --paper:#151C2D; --ink:#E6EBF5; --muted:#9CA8C1; --line:#2D3852; --band:#1C2539;
+  --req:#E6EBF5; --res:#69DB7C; --bad:#FF8787;
+  --k-program:#7EA2FF; --k-yours:#FF8A4C; --k-library:#3CC9B4; --k-data:#CFA77F; --k-rule:#A98BFF; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{font-family:var(--f-display);font-stretch:80%;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.9rem,4vw,2.8rem);font-weight:800;font-stretch:75%}
+h2{font-size:1.4rem;font-weight:750}
+p{margin:0}
+code{font-family:var(--f-mono);font-size:.85em}
+.top{display:flex;flex-direction:column;gap:10px;max-width:1400px;margin-bottom:16px}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:75ch}
+.howto{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:.92rem;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+.howto span{display:inline-flex;align-items:center;gap:8px}
+.ar{display:inline-block;width:34px;height:0;border-top:2.5px solid var(--req);position:relative}
+.ar::after{content:"";position:absolute;right:-1px;top:-6px;border-left:9px solid var(--req);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.ar.res{border-top-color:var(--res);transform:scaleX(-1)} .ar.res::after{border-left-color:var(--res)}
+.ar.dash{border-top-style:dashed}
+.bx{display:inline-block;width:20px;height:14px;border:2px solid var(--muted);border-radius:3px}
+.ex{font-family:var(--f-mono);font-size:.78rem;font-weight:600;color:var(--bad)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;font-size:.9rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 13px;border-radius:5px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--k-yours);outline-offset:2px}
+.chartwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.chartwrap svg{display:block}
+.chartwrap.fit svg{width:100%;height:auto}
+svg text{fill:var(--ink)}
+svg .disp{font-family:var(--f-display);font-stretch:82%}
+svg .body{font-family:var(--f-body)}
+svg .mono{font-family:var(--f-mono)}
+svg .halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.below{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:18px;max-width:1900px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;border-top:0}
+td.code{font-family:var(--f-mono);font-weight:600;color:var(--bad);white-space:nowrap}
+.str{font-family:var(--f-mono);font-size:.8rem;background:var(--band);border-radius:4px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.hint{color:var(--muted);font-size:.9rem}
+</style>
+
+<div class="top">
+  <span class="eyebrow">Task 1 · revision chart</span>
+  <h1>Login App Flow Chart</h1>
+  <p class="lede">The whole life of your login app on one page, top to bottom: start-up, opening the site, the sign-up form, signing up, logging in, the profile page and logging out. Each column is one part of the system. Each row is one moment. Follow the arrows down the page and you follow the request in and the answer back out.</p>
+  <div class="howto">
+    <span><i class="ar"></i> going in (request, call)</span>
+    <span><i class="ar res"></i> coming back (answer, return)</span>
+    <span><i class="ar dash"></i> same path as before, shortened</span>
+    <span><i class="bx"></i> work done inside that part</span>
+    <span><span class="ex">EXIT 413</span> where a request can be refused</span>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="size" type="button" aria-pressed="false">Fit chart to screen</button>
+  </div>
+</div>
+
+<div class="chartwrap" id="wrap"><svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Swimlane flow chart of the login app"></svg></div>
+
+<div class="below">
+  <div class="card">
+    <h2>Where each refusal comes from</h2>
+    <table>
+      <tr><th>Code</th><th>Made by</th><th>When</th></tr>
+      <tr><td class="code">400</td><td>Flask (CSRF hook)</td><td>CSRF token missing or wrong on a POST</td></tr>
+      <tr><td class="code">400</td><td>app.py</td><td>Form errors on sign-up (shown on the form)</td></tr>
+      <tr><td class="code">401</td><td>app.py</td><td>Wrong email or password</td></tr>
+      <tr><td class="code">404</td><td>Flask</td><td>No route for that URL</td></tr>
+      <tr><td class="code">409</td><td>app.py</td><td>Email or phone already registered (UNIQUE in Postgres)</td></tr>
+      <tr><td class="code">413</td><td>nginx, then Flask</td><td>Body over 16 KB</td></tr>
+      <tr><td class="code">429</td><td>nginx</td><td>More than 10 login requests a minute from one IP</td></tr>
+      <tr><td class="code">429</td><td>app.py</td><td>5 failures for this email+IP, or 50 for this IP, in 15 minutes</td></tr>
+      <tr><td class="code">500</td><td>app.py</td><td>A bug; the traceback goes only to the journal</td></tr>
+      <tr><td class="code">502</td><td>nginx</td><td>gunicorn is not running</td></tr>
+      <tr><td class="code">503</td><td>app.py</td><td>Postgres unreachable (psycopg gives up after 5 s)</td></tr>
+      <tr><td class="code">504</td><td>nginx</td><td>The app took longer than 30 s</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Three strings to recognise</h2>
+    <p><b>The session cookie</b>: data . time made . signature</p>
+    <div class="str">session=eyJ1c2VyX2lkIjoxfQ.auDiEQ.N2x8…
+          {"user_id": 1} | time | HMAC with SECRET_KEY</div>
+    <p><b>The stored password</b>: method, cost, salt, hash</p>
+    <div class="str">$argon2id$v=19$m=65536,t=3,p=4$&lt;salt&gt;$&lt;hash&gt;</div>
+    <p><b>The database address</b> in <code>.env</code></p>
+    <div class="str">postgresql://app_user:&lt;password&gt;@localhost:5432/appdb
+             role       password    host     port  database</div>
+  </div>
+  <div class="card">
+    <h2>The hidden connections</h2>
+    <ul class="hint" style="margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px">
+      <li>Every arrow between the browser and nginx travels inside <b>TCP</b> (reliable, in order) and <b>TLS</b> (encrypted) to port <b>443</b>.</li>
+      <li>nginx → gunicorn is plain HTTP to <b>127.0.0.1:8000</b>; db.py → Postgres is TCP to <b>127.0.0.1:5432</b>. Both stay inside the machine.</li>
+      <li>gunicorn → Flask → app.py → passwords.py / db.py are <b>function calls</b> inside one worker process. Nothing travels on a network there.</li>
+      <li><code>.env</code> is loaded at start-up: <code>SECRET_KEY</code> for Flask, <code>DATABASE_URL</code> for db.py.</li>
+      <li>On your laptop with <code>flask run</code>, there is no nginx and no gunicorn: the browser talks to <code>127.0.0.1:5000</code>, and the rest of the chart is the same.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+/* ---------- the columns ---------- */
+const LANES = [
+ {id:"br",  w:156, kind:"program", name:"You + Browser", type:"Program on your laptop", desc:"Sends requests, draws pages, stores the cookie and sends it back on every request.", where:"your laptop"},
+ {id:"dns", w:100, kind:"rule",    name:"DNS", type:"Phone book", desc:"Turns yoursite.com into an IP address.", where:"internet"},
+ {id:"ng",  w:150, kind:"program", name:"nginx", type:"Program · :443", desc:"Front door: HTTPS, size and rate limits, then passes the request inside.", where:"nginx.service"},
+ {id:"gu",  w:152, kind:"program", name:"gunicorn", type:"Program · :8000", desc:"Master hands each request to a free worker process, which turns the text into a Python dict.", where:"taskapp.service"},
+ {id:"fl",  w:168, kind:"library", name:"Flask", type:"Library in the worker", desc:"Request object, signed session cookie, CSRF hook, routes, Jinja2 templates, headers.", where:"code from .venv"},
+ {id:"app", w:160, kind:"yours",   name:"app.py", type:"Your file", desc:"The rules: validate, decide, set the session, pick the page or the error.", where:"from ~/taskapp"},
+ {id:"pw",  w:146, kind:"yours",   name:"passwords.py", type:"Your file + argon2", desc:"Hashes and checks passwords. Holds the blocklist.", where:"from ~/taskapp"},
+ {id:"db",  w:152, kind:"yours",   name:"db.py + psycopg", type:"Your file + driver", desc:"All the SQL. psycopg carries it to Postgres and brings rows back.", where:"from ~/taskapp"},
+ {id:"pg",  w:166, kind:"program", name:"Postgres", type:"Program · :5432", desc:"Checks who connects, runs SQL, enforces rules. Data: memory, WAL, table files on disk.", where:"postgresql.service"}
+];
+const GROUPS1 = [["br","br","YOUR LAPTOP"],["dns","dns","INTERNET"],["ng","pg","SERVER MACHINE · Linux · systemd starts and restarts the services below"]];
+const GROUPS2 = [["ng","ng","nginx.service"],["gu","db","taskapp.service · gunicorn → a worker process holding Flask, app.py, passwords.py, db.py"],["pg","pg","postgresql.service"]];
+
+/* ---------- the rows ---------- */
+const P = (title, path) => ({t:"phase", title, path});
+const M = (from, to, label, detail, opt) => Object.assign({t:"msg", from, to, label, detail:detail||""}, opt||{});
+const S = (from, to, label, detail) => M(from, to, label, detail, {short:true});
+const A = (...boxes) => ({t:"act", boxes});
+const B = (lane, text, exit) => ({lane, text, exit});
+
+const ROWS = [
+ P("0 · Start-up (once, before any visitor)", "systemd starts the three services"),
+ A(B(["ng","ng"], "nginx loads the TLS certificate and listens on 80 and 443."),
+   B(["gu","db"], "gunicorn starts with .env loaded and forks 2 worker processes. Each one imports app.py: the Flask app is created, db.py reads DATABASE_URL, passwords.py loads the 100,000-word blocklist."),
+   B(["pg","pg"], "Postgres opens its data folder, reads pg_hba.conf and listens on 127.0.0.1:5432.")),
+
+ P("1 · Open the site", "GET /"),
+ M("br","dns","Where is yoursite.com?","browser, OS and resolver caches first; then root → .com → your name server"),
+ M("dns","br","198.51.100.20","comes with a TTL, so it is cached"),
+ M("br","ng","TCP handshake","SYN → SYN-ACK → ACK to port 443: a reliable connection is open"),
+ M("br","ng","TLS handshake","keys agreed; browser checks the certificate is for yoursite.com"),
+ M("br","ng","GET /","plain HTTP text, sent inside the encrypted tunnel; no cookie yet"),
+ M("ng","gu","GET / + X-Forwarded-For, X-Forwarded-Proto","decrypted, then plain HTTP to 127.0.0.1:8000"),
+ A(B("gu","A free worker takes it. The HTTP text becomes the environ dict.")),
+ M("gu","fl","app(environ, start_response)","the WSGI call"),
+ A(B("fl","ProxyFix sets the real client IP. Builds the request object. No session cookie yet. Matches / to index().")),
+ M("fl","app","index()"),
+ M("app","fl","render_template(\"index.html\")"),
+ A(B("fl","Jinja2 fills base.html + index.html and escapes every value. after_request adds CSP, X-Frame-Options, nosniff.")),
+ M("fl","gu","200 OK + HTML"),
+ M("gu","ng","200 OK + HTML","one access-log line goes to the journal"),
+ M("ng","br","200 OK + HTML (+ HSTS)","encrypted again on the way out"),
+ A(B("br","Draws the page. Asks for /static/style.css the same way; Flask returns the file; the browser caches it.")),
+
+ P("2 · Open the sign-up form", "GET /register"),
+ S("br","fl","GET /register","same path: nginx → gunicorn worker → Flask"),
+ M("fl","app","register()"),
+ A(B("app","csrf_token(): no token yet, so make a random one, keep it in the session, and put it in a hidden form field. Render register.html.")),
+ A(B("fl","The session changed, so Flask signs it with SECRET_KEY and adds Set-Cookie.")),
+ S("fl","br","200 form + Set-Cookie: session=…","HttpOnly · Secure · SameSite=Lax"),
+ A(B("br","Stores the cookie. Shows the form. Password boxes show dots, but the real text is what gets sent.")),
+
+ P("3 · Sign up", "POST /register"),
+ M("br","ng","POST /register","body: csrf_token, full_name, email, phone, password, confirm_password · Cookie: session=… added by the browser"),
+ A(B("ng","Body over 16 KB?","EXIT 413")),
+ S("ng","fl","POST /register","through a gunicorn worker"),
+ A(B("fl","Checks the cookie's signature and age. CSRF hook: form token equal to session token?","EXIT 400 if not")),
+ M("fl","app","register()"),
+ A(B("app","Validate: name 1–100, email shape, phone 10 digits, password 15–128, confirm matches.","EXIT 400 + messages")),
+ M("app","pw","is_blocked(password)?"),
+ M("pw","app","no","not in the 100,000 list; not your own name, email or phone"),
+ M("app","pw","hash_password(password)"),
+ A(B("pw","New random 16-byte salt + Argon2id (64 MiB, 3 passes). The plain password is dropped after this.")),
+ M("pw","app","\"$argon2id$v=19$m=65536,t=3,p=4$salt$hash\""),
+ M("app","db","create_user(name, email, phone, hash)"),
+ M("db","pg","connect as app_user","TCP to 127.0.0.1:5432; pg_hba.conf says: prove the password with SCRAM-SHA-256"),
+ A(B("pg","Starts a backend process just for this connection. Checks the SCRAM proof; the password itself never crosses.")),
+ M("pg","db","ready"),
+ M("db","pg","INSERT INTO users (…) VALUES ($1,$2,$3,$4) RETURNING id","the SQL and the 4 values travel separately (%s), so input can never become SQL"),
+ A(B("pg","Is app_user allowed to INSERT? Constraints: NOT NULL, CHECKs, UNIQUE email and phone. Fills id and created_at.","EXIT duplicate → 409")),
+ A(B("pg","Writes the row into a page in memory (shared buffers) plus a WAL record describing the change.")),
+ A(B("pg","COMMIT: the WAL is flushed to disk, so the data is safe now. The table file on disk is updated later by the checkpointer.")),
+ M("pg","db","id = 1"),
+ M("db","app","1","connection closes; the backend process ends"),
+ A(B("app","flash(\"Account created. Please log in.\") and redirect to /auth.")),
+ S("app","br","303 See Other · Location: /auth · Set-Cookie","Post/Redirect/Get: refreshing cannot submit the form twice"),
+ A(B("br","Follows the redirect with GET /auth. The login page shows the message once.")),
+
+ P("4 · Log in", "POST /auth"),
+ M("br","ng","POST /auth","body: csrf_token, email, password · Cookie: session=…"),
+ A(B("ng","More than 10 per minute from this IP?","EXIT 429")),
+ S("ng","fl","POST /auth","through a gunicorn worker"),
+ A(B("fl","Cookie valid, CSRF token matches. Calls login().","EXIT 400")),
+ M("fl","app","login()","email in lower case · ip = real client IP"),
+ M("app","db","count recent failures","this email + IP (limit 5) · this IP (limit 50) · last 15 minutes"),
+ M("db","pg","SELECT count(*) FROM login_failures WHERE …"),
+ S("pg","app","0 and 0","back through db.py"),
+ A(B("app","Over a limit?","EXIT 429")),
+ M("app","db","find_user_by_email(email)"),
+ M("db","pg","SELECT id, …, password_hash FROM users WHERE email = $1"),
+ A(B("pg","The unique index on email finds the row fast; the page is usually already in memory.")),
+ S("pg","app","the user row, with password_hash","back through db.py as a dict"),
+ M("app","pw","verify_password(stored_hash, typed)"),
+ A(B("pw","Reads the salt and cost from the stored string, hashes the typed password the same way, compares. Unknown email: burn_time does the same slow work.")),
+ M("pw","app","True","False → record_failure saves a row → 401, same message for every failure"),
+ M("app","db","clear_failures(email, ip)","DELETE FROM login_failures WHERE email = $1 AND ip = $2"),
+ A(B("app","session.clear() (stops session fixation). session[\"user_id\"] = 1. Marked permanent: expires after 30 idle minutes.")),
+ A(B("fl","Signs the session: data . time . signature (HMAC with SECRET_KEY).")),
+ S("fl","br","303 · Location: /user · Set-Cookie: session=…","HttpOnly · Secure · SameSite=Lax · Expires = now + 30 min"),
+ A(B("br","Replaces the old cookie and follows to /user.")),
+
+ P("5 · Open your profile", "GET /user"),
+ M("br","ng","GET /user","Cookie: session=… sent automatically; no password this time"),
+ S("ng","fl","GET /user","through a gunicorn worker"),
+ A(B("fl","Recomputes the signature with SECRET_KEY: does it match? Is the cookie under 30 minutes old? Then session = {user_id: 1}.","EXIT bad or old → empty session")),
+ M("fl","app","profile(), guarded by @login_required"),
+ A(B("app","No user_id? Send to the login page. Has one? Continue.","EXIT 303 → /auth")),
+ M("app","db","find_user_by_id(1)"),
+ M("db","pg","SELECT id, full_name, email, phone, created_at WHERE id = $1","never selects password_hash; the id comes only from the signed session"),
+ S("pg","app","the user row","back through db.py"),
+ M("app","fl","render_template(\"user.html\", user=…)"),
+ A(B("fl","Escapes every value (stops XSS). Adds Cache-Control: no-store. Re-issues the cookie with a fresh time, so activity keeps you logged in.")),
+ S("fl","br","200 profile page + refreshed cookie"),
+
+ P("6 · Log out", "POST /logout"),
+ S("br","fl","POST /logout + csrf_token","a form, not a link, so other sites cannot log you out"),
+ M("fl","app","logout()"),
+ A(B("app","session.clear()")),
+ S("app","br","303 → / · cookie deleted","the next /user request has no session and is sent to the login page")
+];
+
+/* ---------- drawing ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("chart");
+const X0 = 40, PADR = 12;
+let x = X0; LANES.forEach(l => { l.x = x; l.cx = x + l.w/2; x += l.w; });
+const W = x + PADR;
+const L = Object.fromEntries(LANES.map(l => [l.id, l]));
+const el = (tag, a, parent) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent||svg).appendChild(e); return e; };
+const txt = (s, a, parent) => { const t = el("text", a, parent); t.textContent = s; return t; };
+const kc = k => `var(--k-${k})`;
+
+function wrap(s, maxW, cw){
+  const max = Math.max(6, Math.floor(maxW / cw));
+  const out = []; let line = "";
+  s.split(" ").forEach(word => {
+    while (word.length > max) { if (line) { out.push(line); line = ""; } out.push(word.slice(0, max)); word = word.slice(max); }
+    if (!line) line = word;
+    else if ((line + " " + word).length <= max) line += " " + word;
+    else { out.push(line); line = word; }
+  });
+  if (line) out.push(line);
+  return out;
+}
+
+const defs = el("defs", {});
+[["req","var(--req)"],["res","var(--res)"]].forEach(([id,c]) => {
+  const m = el("marker", {id:"m-"+id, viewBox:"0 0 10 10", refX:"9", refY:"5", markerWidth:"8", markerHeight:"8", orient:"auto"}, defs);
+  el("path", {d:"M0,0 L10,5 L0,10 z", style:"fill:"+c}, m);
+});
+const gLife = el("g", {});
+const gMain = el("g", {});
+
+let y = 12;
+// group bands
+function band(list, h, cls){
+  list.forEach(([a, b, label]) => {
+    const x1 = L[a].x + 4, x2 = L[b].x + L[b].w - 4;
+    el("rect", {x:x1, y, width:x2-x1, height:h, rx:5, style:"fill:var(--band);stroke:var(--line)"}, gMain);
+    txt(label, {x:x1+10, y:y+h/2+4, class:"mono", "font-size":"11", "letter-spacing":".06em", style:"fill:var(--muted)"}, gMain);
+  });
+  y += h + 6;
+}
+band(GROUPS1, 26);
+band(GROUPS2, 26);
+
+// header cards
+const cardTop = y;
+let cardH = 0;
+const cards = LANES.map(l => {
+  const desc = wrap(l.desc, l.w - 26, 6.5);
+  const type = wrap(l.type.toUpperCase(), l.w - 26, 6.4);
+  const h = 30 + type.length * 14 + 8 + desc.length * 16 + 28;
+  cardH = Math.max(cardH, h);
+  return {l, desc, type};
+});
+cards.forEach(({l, desc, type}) => {
+  const cx1 = l.x + 6, w = l.w - 12;
+  el("rect", {x:cx1, y:cardTop, width:w, height:cardH, rx:6, style:`fill:var(--paper);stroke:${kc(l.kind)};stroke-width:1.5`}, gMain);
+  el("rect", {x:cx1, y:cardTop, width:w, height:6, rx:3, style:`fill:${kc(l.kind)}`}, gMain);
+  txt(l.name, {x:cx1+10, y:cardTop+29, class:"disp", "font-size":"17", "font-weight":"800"}, gMain);
+  type.forEach((t,i) => txt(t, {x:cx1+10, y:cardTop+47+i*14, class:"mono", "font-size":"10.5", "letter-spacing":".04em", style:`fill:${kc(l.kind)}`}, gMain));
+  desc.forEach((d,i) => txt(d, {x:cx1+10, y:cardTop+52+type.length*14+i*16, class:"body", "font-size":"12.5"}, gMain));
+  txt(l.where, {x:cx1+10, y:cardTop+cardH-12, class:"mono", "font-size":"10.5", style:"fill:var(--muted)"}, gMain);
+});
+y = cardTop + cardH + 14;
+const lifeTop = y;
+
+let stepNo = 0;
+function stepBadge(yc){
+  stepNo++;
+  el("circle", {cx:20, cy:yc, r:12, style:"fill:var(--band);stroke:var(--line)"}, gMain);
+  txt(String(stepNo), {x:20, y:yc+4, "text-anchor":"middle", class:"mono", "font-size":"11", "font-weight":"600"}, gMain);
+}
+
+ROWS.forEach(r => {
+  if (r.t === "phase") {
+    stepNo = 0;
+    y += 10;
+    el("rect", {x:8, y, width:W-16, height:46, rx:6, style:"fill:var(--ink)"}, gMain);
+    txt(r.title, {x:22, y:y+29, class:"disp", "font-size":"21", "font-weight":"800", style:"fill:var(--bg)"}, gMain);
+    txt(r.path, {x:W-24, y:y+29, "text-anchor":"end", class:"mono", "font-size":"14", "font-weight":"600", style:"fill:var(--bg)"}, gMain);
+    y += 46;
+    // lane name strip
+    el("rect", {x:8, y:y+4, width:W-16, height:26, style:"fill:var(--bg)"}, gMain);
+    LANES.forEach(l => txt(l.name, {x:l.cx, y:y+22, "text-anchor":"middle", class:"disp", "font-size":"12.5", "font-weight":"700", style:`fill:${kc(l.kind)}`}, gMain));
+    y += 40;
+    return;
+  }
+  if (r.t === "msg") {
+    const a = L[r.from], b = L[r.to];
+    const right = b.cx > a.cx;
+    const span = Math.abs(b.cx - a.cx);
+    const lw = Math.max(span - 14, 190);
+    const dw = Math.max(span - 14, 250);
+    const lab = wrap(r.label, lw, 7.6);
+    const det = r.detail ? wrap(r.detail, dw, 6.95) : [];
+    const top = y + 8;
+    const half = Math.max(lw, r.detail ? dw : 0) / 2;
+    const mid = Math.min(Math.max((a.cx + b.cx) / 2, X0 + half), W - PADR - half);
+    lab.forEach((s,i) => txt(s, {x:mid, y:top + 15 + i*18, "text-anchor":"middle", class:"disp halo", "font-size":"14.5", "font-weight":"700"}, gMain));
+    const ay = top + lab.length*18 + 8;
+    const kind = right ? "req" : "res";
+    const x1 = a.cx + (right ? 4 : -4), x2 = b.cx + (right ? -4 : 4);
+    el("line", {x1, y1:ay, x2, y2:ay, "marker-end":`url(#m-${kind})`,
+      style:`stroke:var(--${kind});stroke-width:2.5;${r.short?"stroke-dasharray:8 6;":""}`}, gMain);
+    el("circle", {cx:a.cx, cy:ay, r:4, style:`fill:var(--${kind})`}, gMain);
+    if (r.short) {
+      LANES.forEach(l => { if (l.cx > Math.min(a.cx,b.cx)+1 && l.cx < Math.max(a.cx,b.cx)-1)
+        el("circle", {cx:l.cx, cy:ay, r:4.5, style:`fill:var(--paper);stroke:var(--${kind});stroke-width:2`}, gMain); });
+    }
+    det.forEach((s,i) => txt(s, {x:mid, y:ay + 19 + i*15, "text-anchor":"middle", class:"mono halo", "font-size":"11.5", style:"fill:var(--muted)"}, gMain));
+    stepBadge(ay);
+    y = ay + (det.length ? 12 + det.length*15 : 0) + 14;
+    return;
+  }
+  if (r.t === "act") {
+    const top = y + 8;
+    let rowH = 0;
+    const drawn = r.boxes.map(bx => {
+      const [la, lb] = Array.isArray(bx.lane) ? bx.lane : [bx.lane, bx.lane];
+      const x1 = L[la].x + 10, x2 = L[lb].x + L[lb].w - 10;
+      const lines = wrap(bx.text, x2 - x1 - 20, 6.5);
+      const exitLines = bx.exit ? wrap(bx.exit, x2 - x1 - 20, 7.0) : [];
+      const h = 16 + lines.length*16 + exitLines.length*16 + 8;
+      rowH = Math.max(rowH, h);
+      return {bx, x1, x2, lines, la, h};
+    });
+    drawn.forEach(({bx, x1, x2, lines, la, h}) => {
+      const exitLines = bx.exit ? wrap(bx.exit, x2 - x1 - 20, 7.0) : [];
+      const k = L[la].kind;
+      el("rect", {x:x1, y:top, width:x2-x1, height:h, rx:6,
+        style:`fill:color-mix(in srgb, ${kc(k)} 10%, var(--paper));stroke:${kc(k)};stroke-width:1.5`}, gMain);
+      lines.forEach((s,i) => txt(s, {x:x1+10, y:top+20+i*16, class:"body", "font-size":"12.5"}, gMain));
+      exitLines.forEach((s,i) => txt(s, {x:x1+10, y:top+22+(lines.length+i)*16, class:"mono", "font-size":"11.5", "font-weight":"600", style:"fill:var(--bad)"}, gMain));
+    });
+    stepBadge(top + 14);
+    y = top + rowH + 10;
+  }
+});
+y += 16;
+// lifelines behind everything
+LANES.forEach(l => el("line", {x1:l.cx, y1:lifeTop, x2:l.cx, y2:y-8, style:`stroke:${kc(l.kind)};stroke-opacity:.35;stroke-width:1.5;stroke-dasharray:3 5`}, gLife));
+svg.setAttribute("viewBox", `0 0 ${W} ${y}`);
+svg.setAttribute("width", W);
+svg.setAttribute("height", y);
+
+/* ---------- fit toggle ---------- */
+const wrapEl = document.getElementById("wrap"), btn = document.getElementById("size");
+function setFit(on){
+  wrapEl.classList.toggle("fit", on);
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.textContent = on ? "Show actual size" : "Fit chart to screen";
+  try { localStorage.setItem("flow-fit", on ? "1" : "0"); } catch(e) {}
+}
+btn.addEventListener("click", () => setFit(!wrapEl.classList.contains("fit")));
+let pref = null;
+try { pref = localStorage.getItem("flow-fit"); } catch(e) {}
+if (pref === "1" || (pref === null && wrapEl.clientWidth >= W * 0.9 && wrapEl.clientWidth < W)) setFit(true);
+</script>
+
+</body></html>

@@ -1830,7 +1830,7 @@ pre_sanction_deviation_bre_capture_rows = [
     "Record pre-sanction deviations",
     "Open the Action",
     ["badge-info", "Action"],
-    ["form", "Raise/Record Deviation", pre_sanction_deviation_raising_encoded],
+    ["form", "Raise Deviation", pre_sanction_deviation_raising_encoded],
     "Pre-Sanction Deviation (deviations)"
   ]
 ]

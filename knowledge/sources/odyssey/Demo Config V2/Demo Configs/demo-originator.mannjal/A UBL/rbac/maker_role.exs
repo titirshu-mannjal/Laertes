@@ -22,6 +22,7 @@ task_manager_role = %{
     "Export Loan Docs.docx",
     "Export E-Nach_Template.xlsx",
     "Export Lender CAM.xlsm",
+    "Export export_application.exs",
     "Esign - Download File", "Esign - Initiate Contract", "Esign - Remind Signer",
     "Esign - Remove Signer", "Esign - Refresh Status", "Esign - Cancel Contract",
     "Esign - Keep Contract", "Esign - Start New Contract",

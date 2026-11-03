@@ -2,6 +2,7 @@
 
 hf_maker_role = %{
   "actions" => [
+    "Create Application",
     "Application Creation",
     "Borrower Primary Information",
 #    "Document Intake",
@@ -16,7 +17,7 @@ hf_maker_role = %{
     "Export Loan Docs.docx",
     "Export E-Nach_Template.xlsx",
     "Export Lender CAM.xlsm",
-    "Exprt DataTemplate.xlsx",
+    "Export DataTemplate.xlsx",
     "Export RPS.xlsm",
     "Export LSA_Migration_Template.xlsx",
     "Esign - Download File", "Esign - Initiate Contract", "Esign - Remind Signer",
@@ -28,7 +29,8 @@ hf_maker_role = %{
     "BSA - Edit Report",
     "BSA - Reject Report",
     "BSA - Retry Analysis",
-    "Create Application",
+    "Export export_application.exs",
+    "Copy Application",
     "TASK_MANAGER",
   ],
   "summary" => ["read"],
@@ -97,7 +99,7 @@ hf_maker_role = %{
         ["partnership_firm_other_income_and_expenses", "write", [["partnership_firm_business_expenses", "write"]]],
         ["partnership_firm_itr_and_financials", "write", [["partnership_firm_balance_sheet", "write"], ["partnership_firm_profit_and_loss_accounts", "write"]]],
         ["partnership_firm_bank_accounts", "write", [["partnership_firm_banking_analysis", "write", [["partnership_firm_banking_analysis_breakdowns", "write", [["partnership_firm_banking_analysis_breakdown_debit", "write"], ["partnership_firm_banking_analysis_breakdown_credit", "write"], ["partnership_firm_banking_analysis_breakdown_hygiene_check", "write"]]]]]]],
-        ["partnership_firm_gst", "write", [["partnership_firm_gst_returns", "write", [["partnership_firm_gst_analysis", "write"]]]]]
+        ["partnership_firm_gst", "write", [["partnership_firm_gst_returns", "write", ["partnership_firm_gst_analysis", "write"]]]]
       ]]
     ]],
     ["sole_proprietorships", "write", [
@@ -148,7 +150,6 @@ hf_maker_role = %{
     ["sanction_details", "write", [["sanction_letter_fees", "write"], ["insurance", "write"]]],
     ["disbursal_details", "write"],
     ["loan_requirement", "write"],
-    ["vehicle_info", "write"],
     ["deviations", "write"],
     ["tasks", "write", [
       ["data_capture", "write"],

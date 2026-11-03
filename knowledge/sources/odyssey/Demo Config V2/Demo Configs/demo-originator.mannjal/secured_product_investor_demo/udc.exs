@@ -288,7 +288,7 @@ sole_prop_dependent_info_ast = quote do
                   module_assigns: %{
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
-                    udv: sole_prop_dependent_info_udv
+                    #udv: sole_prop_dependent_info_udv
                   }
                 ],
                 on_new: fn _ctx ->
@@ -297,7 +297,7 @@ sole_prop_dependent_info_ast = quote do
                     module_assigns: %{
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
-                      udv: sole_prop_dependent_info_udv
+                      #udv: sole_prop_dependent_info_udv
                     }
                   }
                 end,
@@ -308,7 +308,7 @@ sole_prop_dependent_info_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       dependent_info: record,
-                      udv: sole_prop_dependent_info_udv
+                      #udv: sole_prop_dependent_info_udv
                     }
                   }
                 end
@@ -550,7 +550,7 @@ loan_requirements_ast = quote do
               layout_key: "loan_requirement",
               module_assigns: %{
                 application_id: application.id,
-                udv: loan_requirement_udv
+                #udv: loan_requirement_udv
               }
             ],
             on_new: fn _context ->
@@ -558,7 +558,7 @@ loan_requirements_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id,
-                  udv: loan_requirement_udv
+                  #udv: loan_requirement_udv
                 }
               }
             end,
@@ -568,7 +568,7 @@ loan_requirements_ast = quote do
                 module_assigns: %{
                   application_id: application.id,
                   loan_requirement: rec,
-                  udv: loan_requirement_udv
+                  #udv: loan_requirement_udv
                 }
               }
             end
@@ -1256,7 +1256,7 @@ complete_sp_kyc_ast = quote do
                   module_assigns: %{
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
-                    udv: sole_prop_kyc_udv
+                    #udv: sole_prop_kyc_udv
                   }
                 ],
                 on_edit: fn record, _ctx ->
@@ -1266,7 +1266,7 @@ complete_sp_kyc_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       kyc_info: record,
-                      udv: sole_prop_kyc_udv
+                      #udv: sole_prop_kyc_udv
                     }
                   }
                 end
@@ -1305,6 +1305,375 @@ complete_sp_kyc_ast = quote do
 end
 
 complete_sp_kyc_encoded = complete_sp_kyc_ast |> Macro.to_string() |> Base.encode64()
+
+# Workflow-backed KYC/KYB renderer. Sole proprietorship tabs expose PAN, Driving
+# License, Voter ID and Udyam; company/partnership tabs expose Business PAN.
+kyc_verification_ast = quote do
+  fn application, user ->
+    orchestrator = Dash.Automation.Workflows.Orchestrator
+    opts = [orchestrator: orchestrator]
+
+    supported = [
+      {:kyc, "PAN", "PAN"},
+      {:kyc, "Driving License", "Driving License"},
+      {:kyc, "Voter ID", "Voter ID"},
+      {:udyam, "Udyam", "Udyam"}
+    ]
+
+    workflow_stub_for = fn
+      :kyc -> "secured-kyc-verification"
+      :udyam -> "secured-udyam-extraction"
+      :business_pan -> "secured-business-pan-verification"
+    end
+
+    run_stub_for = fn
+      :kyc, rec_id -> "kyc-verif-" <> to_string(rec_id)
+      :udyam, rec_id -> "udyam-extr-" <> to_string(rec_id)
+      :business_pan, rec_id -> "business-pan-verif-" <> to_string(rec_id)
+    end
+
+    workflow_input_for = fn
+      :kyc, rec_id -> %{"sole_prop_kyc_info_id" => rec_id}
+      :udyam, rec_id -> %{"sole_prop_kyc_info_id" => rec_id}
+      :business_pan, {kind, rec_id} ->
+        if kind == :company,
+          do: %{"company_kyc_info_id" => rec_id},
+          else: %{"partnership_firm_kyc_info_id" => rec_id}
+    end
+
+    dl_note =
+      "Note: Only Driving Licenses from Delhi, Karnataka, Rajasthan, Punjab and " <>
+        "Bihar are currently supported."
+
+    stack = fn children ->
+      ["rows", Enum.map(children, fn child -> [["column", nil, child]] end)]
+    end
+
+    app =
+      Dash.Repo.preload(
+        application,
+        [
+          sole_proprietorships: :sole_proprietorship_kyc_info,
+          companies: :company_kyc_info,
+          partnership_firms: :partnership_firm_kyc_info
+        ],
+        force: true
+      )
+
+    sole_props =
+      (app.sole_proprietorships || [])
+      |> Enum.sort_by(fn sp -> {sp.name || "", sp.id} end)
+
+    {applicant_tabs, _seen} =
+      Enum.map_reduce(sole_props, %{}, fn sp, seen ->
+        kyc = sp.sole_proprietorship_kyc_info || []
+        is_applicant = (Map.get(sp, :applicant_type) || "") == "Applicant"
+
+        find_rec = fn route, _dt, label ->
+          case route do
+            :udyam -> Enum.find(kyc, fn k -> to_string(k.document_type || "") in ["Udyam", "Udhyam"] end)
+            _ -> Enum.find(kyc, fn k -> to_string(k.document_type || "") == label end)
+          end
+        end
+
+        visible_supported =
+          Enum.filter(supported, fn {route, _dt, _label} ->
+            route == :kyc or (route == :udyam and is_applicant)
+          end)
+
+        headers = ["Document Type", "Document No.", "Verified"]
+
+        table_rows =
+          Enum.map(visible_supported, fn {route, dt, label} ->
+            rec = find_rec.(route, dt, label)
+            number = (rec && rec.document_uid) || "—"
+
+            badge =
+              cond do
+                rec && rec.verification_status == "Yes" -> ["badge", "success", "Verified"]
+                rec -> ["badge", "warning", "Pending"]
+                true -> ["badge", "neutral", "Not added"]
+              end
+
+            [label, number, badge]
+          end)
+
+        table = ["table", ["KYC Verification Status", [headers | table_rows]]]
+
+        type_tabs =
+          visible_supported
+          |> Enum.map(fn {route, dt, label} -> {route, dt, label, find_rec.(route, dt, label)} end)
+          |> Enum.filter(fn {_route, _dt, _label, rec} -> rec != nil end)
+          |> Enum.map(fn {route, _dt, label, rec} ->
+            run_stub = run_stub_for.(route, rec.id)
+
+            wf_stub = workflow_stub_for.(route)
+            resolved =
+              case orchestrator.get_latest_run(wf_stub, application.id, run_stub, opts) do
+                {:ok, run} ->
+                  {:ok, run}
+
+                _ ->
+                  orchestrator.create_workflow_run(
+                    %{
+                      workflow_stub: wf_stub,
+                      application_id: application.id,
+                      stub: run_stub,
+                      inputs: workflow_input_for.(route, rec.id),
+                      instance: orchestrator.local_instance_id()
+                    },
+                    opts
+                  )
+              end
+
+            exec =
+              case resolved do
+                {:ok, run} ->
+                  {:ok, ui_module} = orchestrator.ui_component(run.id, opts)
+
+                  [
+                    "live_component",
+                    %{
+                      module: ui_module,
+                      id: run_stub <> "-" <> application.id <> "-" <> run.id,
+                      workflow_run_id: run.id,
+                      orchestrator: orchestrator,
+                      application: application,
+                      current_user: user
+                    }
+                  ]
+
+                {:error, reason} ->
+                  ["text", "Workflow unavailable: " <> inspect(reason)]
+              end
+
+            body =
+              if label == "Driving License",
+                do: ["multi", [["text", dl_note], exec]],
+                else: exec
+
+            check = if rec.verification_status == "Yes", do: " ✓", else: ""
+            ["type-" <> rec.id, ["text", label <> check], body]
+          end)
+
+        app_content =
+          case type_tabs do
+            [] ->
+              stack.([
+                table,
+                ["text", "No PAN, Driving License, Voter ID or Udyam documents added for this applicant yet."]
+              ])
+
+            _ ->
+              stack.([table, ["tabs", type_tabs]])
+          end
+
+        base =
+          case sp.name do
+            name when is_binary(name) and name != "" -> name
+            _ -> "Sole Proprietor"
+          end
+
+        type_suffix =
+          case sp.applicant_type do
+            t when is_binary(t) and t != "" -> " — " <> t
+            _ -> ""
+          end
+
+        count = Map.get(seen, base, 0)
+        label = if count == 0, do: base <> type_suffix, else: "#{base} (#{count + 1})" <> type_suffix
+        tab = ["appl-" <> sp.id, ["text", label], app_content]
+        {tab, Map.put(seen, base, count + 1)}
+      end)
+
+    business_tabs =
+      [{:company, app.companies || [], :company_kyc_info}, {:partnership_firm, app.partnership_firms || [], :partnership_firm_kyc_info}]
+      |> Enum.flat_map(fn {kind, entities, kyc_key} ->
+        Enum.flat_map(entities, fn entity ->
+          kyc = Map.get(entity, kyc_key) || []
+          rec = Enum.find(kyc, fn k -> to_string(k.document_type || "") == "PAN" end)
+
+          if rec do
+            route = :business_pan
+            run_stub = run_stub_for.(route, rec.id)
+            wf_stub = workflow_stub_for.(route)
+
+            resolved =
+              case orchestrator.get_latest_run(wf_stub, application.id, run_stub, opts) do
+                {:ok, run} -> {:ok, run}
+                _ ->
+                  orchestrator.create_workflow_run(
+                    %{
+                      workflow_stub: wf_stub,
+                      application_id: application.id,
+                      stub: run_stub,
+                      inputs: workflow_input_for.(route, {kind, rec.id}),
+                      instance: orchestrator.local_instance_id()
+                    },
+                    opts
+                  )
+              end
+
+            exec =
+              case resolved do
+                {:ok, run} ->
+                  {:ok, ui_module} = orchestrator.ui_component(run.id, opts)
+                  ["live_component", %{module: ui_module, id: run_stub <> "-" <> application.id <> "-" <> run.id,
+                    workflow_run_id: run.id, orchestrator: orchestrator, application: application, current_user: user}]
+                {:error, reason} -> ["text", "Workflow unavailable: " <> inspect(reason)]
+              end
+
+            name = Map.get(entity, :name) || "Business Entity"
+            status = if rec.verification_status == "Yes", do: " ✓", else: ""
+            [["business-pan-" <> to_string(rec.id), ["text", to_string(name) <> " — Business PAN" <> status], exec]]
+          else
+            []
+          end
+        end)
+      end)
+
+    top_content =
+      case applicant_tabs do
+        [] -> ["text", "No sole proprietorships found for this application."]
+        _ -> ["tabs", applicant_tabs ++ business_tabs]
+      end
+
+    [["kyc-verification", ["text", "KYC Verification"], top_content]]
+  end
+end
+
+kyc_verification_encoded = kyc_verification_ast |> Macro.to_string() |> Base.encode64()
+
+# Workflow-backed legal/technical PDF extraction renderer. The workflow receives
+# the application's matching PDF attachment keys and publishes extracted JSON
+# artifacts for review against master_schema.json.
+# legal_technical_extraction_ast = quote do
+#   fn application, user ->
+#     orchestrator = Dash.Automation.Workflows.Orchestrator
+#     opts = [orchestrator: orchestrator]
+#     workflow_stub = "legal-technical-pdf-extraction-v1"
+#     app_id = to_string(application.id || "new")
+#
+#     file_field = fn info, key ->
+#       info = if is_map(info), do: info, else: %{}
+#       atom_key = try do String.to_existing_atom(to_string(key)) rescue _ -> nil end
+#       Map.get(info, key) || Map.get(info, to_string(key)) || (atom_key && Map.get(info, atom_key))
+#     end
+#
+#     app = Dash.Repo.preload(application, [:property_info], force: true)
+#
+#     descriptor? = fn info ->
+#       is_map(info) and
+#         Enum.any?(["client_name", "client_type", "content_type", "mime_type", "s3_path", "url", "file_url", "download_url"], fn key ->
+#           not is_nil(file_field.(info, key))
+#         end)
+#     end
+#
+#     expand_entries = fn entries ->
+#       Enum.reduce(1..5, entries, fn _, acc ->
+#         Enum.flat_map(acc, fn {id, info} ->
+#           if is_map(info) and not descriptor?.(info), do: Map.to_list(info), else: [{id, info}]
+#         end)
+#       end)
+#     end
+#
+#     normalize_entries = fn raw ->
+#       cond do
+#         is_map(raw) -> Map.to_list(raw)
+#         is_list(raw) ->
+#           raw
+#           |> Enum.map(fn
+#             {id, info} -> {id, info}
+#             info when is_map(info) ->
+#               id = file_field.(info, "id") || file_field.(info, "attachment_id") || file_field.(info, "key")
+#               if is_nil(id), do: nil, else: {id, info}
+#             _ -> nil
+#           end)
+#           |> Enum.reject(&is_nil/1)
+#         true -> []
+#       end
+#     end
+#
+#     property_info_records = Map.get(app, :property_info) || Map.get(app, "property_info") || []
+#     property_info_attachment_maps =
+#       property_info_records
+#       |> List.wrap()
+#       |> Enum.map(fn record -> Map.get(record, :attachments) || Map.get(record, "attachments") || %{} end)
+#       |> Enum.filter(&is_map/1)
+#
+#     attachment_entries =
+#       (normalize_entries.(Map.get(app, :attachments) || Map.get(app, "attachments") || %{}) ++
+#          Enum.flat_map(property_info_attachment_maps, &normalize_entries.(&1)))
+#       |> expand_entries.()
+#
+#     document_attachment_ids =
+#       attachment_entries
+#       |> Enum.filter(fn {_id, info} ->
+#         filename = file_field.(info, "client_name") || file_field.(info, "filename") || file_field.(info, "name") || ""
+#         content_type = file_field.(info, "content_type") || file_field.(info, "client_type") || file_field.(info, "mime_type") || ""
+#         down_filename = String.downcase(to_string(filename))
+#         down_type = String.downcase(to_string(content_type))
+#         relevant_file = String.contains?(down_type, "pdf") or String.ends_with?(down_filename, ".pdf")
+#         relevant_file
+#       end)
+#       |> Enum.map(fn {id, _info} -> to_string(id) end)
+#       |> Enum.uniq()
+#
+#     attachment_fingerprint =
+#       document_attachment_ids
+#       |> Enum.sort()
+#       |> :erlang.phash2()
+#       |> Integer.to_string()
+#
+#     run_stub = "legal-technical-extraction-" <> app_id <> "-" <> attachment_fingerprint
+#
+#     resolved =
+#       case orchestrator.get_latest_run(workflow_stub, application.id, run_stub, opts) do
+#         {:ok, run} ->
+#           {:ok, run}
+#
+#         _ ->
+#           orchestrator.create_workflow_run(
+#             %{
+#               workflow_stub: workflow_stub,
+#               application_id: application.id,
+#               stub: run_stub,
+#               inputs: %{
+#                 "application_id" => application.id,
+#                 "document_attachment_ids" => document_attachment_ids
+#               },
+#               instance: orchestrator.local_instance_id()
+#             },
+#             opts
+#           )
+#       end
+#
+#     case resolved do
+#       {:ok, run} ->
+#         {:ok, ui_module} = orchestrator.ui_component(run.id, opts)
+#
+#         content = [
+#           "live_component",
+#           %{
+#             module: ui_module,
+#             id: run_stub <> "-" <> app_id <> "-" <> to_string(run.id),
+#             workflow_run_id: run.id,
+#             orchestrator: orchestrator,
+#             application: application,
+#             current_user: user
+#           }
+#         ]
+#
+#         [[run_stub, ["text", "Legal/Technical Extraction"], content]]
+#
+#       {:error, reason} ->
+#         [[run_stub, ["text", "Legal/Technical Extraction"], ["text", "Workflow unavailable: " <> inspect(reason)]]]
+#     end
+#   end
+# end
+#
+# legal_technical_extraction_encoded =
+#   legal_technical_extraction_ast |> Macro.to_string() |> Base.encode64()
 
 sole_prop_bank_info_ast = quote do
   fn application, _user ->
@@ -1376,7 +1745,7 @@ sole_prop_bank_info_ast = quote do
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
                     sole_proprietorship_financial_info_id: financial_info_id,
-                    udv: sole_prop_bank_info_udv
+                    #udv: sole_prop_bank_info_udv
                   }
                 ],
                 on_new: fn _ctx ->
@@ -1386,7 +1755,7 @@ sole_prop_bank_info_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       sole_proprietorship_financial_info_id: financial_info_id,
-                      udv: sole_prop_bank_info_udv
+                      #udv: sole_prop_bank_info_udv
                     }
                   }
                 end,
@@ -1398,7 +1767,7 @@ sole_prop_bank_info_ast = quote do
                       sole_proprietorship_name: sp.name,
                       sole_proprietorship_financial_info_id: financial_info_id,
                       sole_proprietorship_bank_account: record,
-                      udv: sole_prop_bank_info_udv
+                      #udv: sole_prop_bank_info_udv
                     }
                   }
                 end
@@ -1534,7 +1903,7 @@ sole_prop_banking_analysis_ast = quote do
                         sole_proprietorship_financial_info_id: info.id,
                         sole_proprietorship_bank_account_id: account.id,
                         sole_proprietorship_bank_name: account.bank_name,
-                        udv: sole_prop_banking_analysis_udv
+                        #udv: sole_prop_banking_analysis_udv
                       }
                     ],
                     on_new: fn _ctx ->
@@ -1546,7 +1915,7 @@ sole_prop_banking_analysis_ast = quote do
                           sole_proprietorship_financial_info_id: info.id,
                           sole_proprietorship_bank_account_id: account.id,
                           sole_proprietorship_bank_name: account.bank_name,
-                          udv: sole_prop_banking_analysis_udv
+                          #udv: sole_prop_banking_analysis_udv
                         }
                       }
                     end,
@@ -1560,7 +1929,7 @@ sole_prop_banking_analysis_ast = quote do
                           sole_proprietorship_bank_account_id: account.id,
                           sole_proprietorship_bank_name: account.bank_name,
                           sole_proprietorship_banking_analysis: record,
-                          udv: sole_prop_banking_analysis_udv
+                          #udv: sole_prop_banking_analysis_udv
                         }
                       }
                     end
@@ -3191,7 +3560,7 @@ sole_prop_banking_analysis_breakdowns_ast = quote do
                           sole_proprietorship_bank_account_id: account.id,
                           sole_proprietorship_bank_name: account.bank_name,
                           sole_proprietorship_banking_analysis_id: analysis.id,
-                          udv: sole_prop_banking_analysis_breakdowns_udv
+                          #udv: sole_prop_banking_analysis_breakdowns_udv
                         }
                       ],
                       on_new: fn _ctx ->
@@ -3204,7 +3573,7 @@ sole_prop_banking_analysis_breakdowns_ast = quote do
                             sole_proprietorship_bank_account_id: account.id,
                             sole_proprietorship_bank_name: account.bank_name,
                             sole_proprietorship_banking_analysis_id: analysis.id,
-                            udv: sole_prop_banking_analysis_breakdowns_udv
+                            #udv: sole_prop_banking_analysis_breakdowns_udv
                           }
                         }
                       end,
@@ -3219,7 +3588,7 @@ sole_prop_banking_analysis_breakdowns_ast = quote do
                             sole_proprietorship_bank_name: account.bank_name,
                             sole_proprietorship_banking_analysis_id: analysis.id,
                             sole_proprietorship_banking_analysis_breakdown: record,
-                            udv: sole_prop_banking_analysis_breakdowns_udv
+                            #udv: sole_prop_banking_analysis_breakdowns_udv
                           }
                         }
                       end
@@ -3396,14 +3765,14 @@ sole_prop_credit_info_ast = quote do
                   module_assigns: %{
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
-                    udv: sole_prop_credit_info_udv
+                    #udv: sole_prop_credit_info_udv
                   }
                 ],
                 on_new: fn _ctx ->
                   %{
                     action: :new,
                     module_assigns: %{
-                      udv: sole_prop_credit_info_udv
+                      #udv: sole_prop_credit_info_udv
                     }
                   }
                 end,
@@ -3412,7 +3781,7 @@ sole_prop_credit_info_ast = quote do
                     action: :edit,
                     module_assigns: %{
                       credit_info: record,
-                      udv: sole_prop_credit_info_udv
+                      #udv: sole_prop_credit_info_udv
                     }
                   }
                 end
@@ -3554,7 +3923,7 @@ sole_prop_business_info_ast = quote do
                   module_assigns: %{
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
-                    udv: sole_prop_business_info_udv
+                    #udv: sole_prop_business_info_udv
                   }
                 ],
                 on_new: fn _ctx ->
@@ -3563,7 +3932,7 @@ sole_prop_business_info_ast = quote do
                     module_assigns: %{
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
-                      udv: sole_prop_business_info_udv
+                      #udv: sole_prop_business_info_udv
                     }
                   }
                 end,
@@ -3574,7 +3943,7 @@ sole_prop_business_info_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       business_info: record,
-                      udv: sole_prop_business_info_udv
+                      #udv: sole_prop_business_info_udv
                     }
                   }
                 end
@@ -3741,7 +4110,7 @@ sole_prop_office_address_ast = quote do
                       sole_proprietorship_name: captured_sp_name,
                       sole_proprietorship_business_info_id: captured_business_info_id,
                       sole_proprietorship_business_info_name: captured_business_name,
-                      udv: sole_prop_office_address_udv
+                      #udv: sole_prop_office_address_udv
                     }
                   ],
                   on_new: fn _ctx ->
@@ -3752,7 +4121,7 @@ sole_prop_office_address_ast = quote do
                         sole_proprietorship_name: captured_sp_name,
                         sole_proprietorship_business_info_id: captured_business_info_id,
                         sole_proprietorship_business_info_name: captured_business_name,
-                        udv: sole_prop_office_address_udv
+                        #udv: sole_prop_office_address_udv
                       }
                     }
                   end,
@@ -3765,7 +4134,7 @@ sole_prop_office_address_ast = quote do
                         sole_proprietorship_business_info_id: captured_business_info_id,
                         sole_proprietorship_business_info_name: captured_business_name,
                         sole_proprietorship_office_address: record,
-                        udv: sole_prop_office_address_udv
+                        #udv: sole_prop_office_address_udv
                       }
                     }
                   end
@@ -3907,7 +4276,7 @@ sole_prop_existing_loans_ast = quote do
                           sole_proprietorship_name: sp.name,
                           sole_proprietorship_credit_info_id: credit_info_id,
                           sole_proprietorship_credit_bureau: info.credit_bureau,
-                          udv: sole_prop_existing_loans_udv
+                          #udv: sole_prop_existing_loans_udv
                         }
                       ],
                       on_new: fn _ctx ->
@@ -3918,7 +4287,7 @@ sole_prop_existing_loans_ast = quote do
                             sole_proprietorship_name: sp.name,
                             sole_proprietorship_credit_info_id: credit_info_id,
                             sole_proprietorship_credit_bureau: info.credit_bureau,
-                            udv: sole_prop_existing_loans_udv
+                            #udv: sole_prop_existing_loans_udv
                           }
                         }
                       end,
@@ -4025,7 +4394,7 @@ sole_prop_verification_details_ast = quote do
                   module_assigns: %{
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
-                    udv: sole_prop_verification_details_udv
+                    #udv: sole_prop_verification_details_udv
                   }
                 ],
                 on_new: fn _ctx ->
@@ -4034,7 +4403,7 @@ sole_prop_verification_details_ast = quote do
                     module_assigns: %{
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
-                      udv: sole_prop_verification_details_udv
+                      #udv: sole_prop_verification_details_udv
                     }
                   }
                 end,
@@ -4045,7 +4414,7 @@ sole_prop_verification_details_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       verification_details: record,
-                      udv: sole_prop_verification_details_udv
+                      #udv: sole_prop_verification_details_udv
                     }
                   }
                 end
@@ -4155,7 +4524,7 @@ sole_prop_itr_financials_ast = quote do
                     sole_proprietorship_id: sp.id,
                     sole_proprietorship_name: sp.name,
                     sole_proprietorship_financial_info_id: financial_info_id,
-                    udv: sole_prop_itr_financials_udv
+                    #udv: sole_prop_itr_financials_udv
                   }
                 ],
                 on_new: fn _context ->
@@ -4165,7 +4534,7 @@ sole_prop_itr_financials_ast = quote do
                       sole_proprietorship_id: sp.id,
                       sole_proprietorship_name: sp.name,
                       sole_proprietorship_financial_info_id: financial_info_id,
-                      udv: sole_prop_itr_financials_udv
+                      #udv: sole_prop_itr_financials_udv
                     }
                   }
                 end,
@@ -4177,7 +4546,7 @@ sole_prop_itr_financials_ast = quote do
                       sole_proprietorship_name: sp.name,
                       sole_proprietorship_financial_info_id: record.sole_proprietorship_financial_info_id,
                       sole_proprietorship_itr_and_financials: record,
-                      udv: sole_prop_itr_financials_udv
+                      #udv: sole_prop_itr_financials_udv
                     }
                   }
                 end
@@ -7052,7 +7421,7 @@ sole_prop_other_income_and_expenses_ast = quote do
                             sole_proprietorship_name: tab_label,
                             sole_proprietorship_financial_info_id: financial_info_id,
                             assoc_udf_schemas: assoc_udf_schemas,
-                            udv: sole_prop_other_income_and_expenses_udv
+                            #udv: sole_prop_other_income_and_expenses_udv
                             }
                           ],
                           on_new: fn _ctx ->
@@ -7063,7 +7432,7 @@ sole_prop_other_income_and_expenses_ast = quote do
                               sole_proprietorship_name: tab_label,
                               sole_proprietorship_financial_info_id: financial_info_id,
                               assoc_udf_schemas: assoc_udf_schemas,
-                              udv: sole_prop_other_income_and_expenses_udv
+                              #udv: sole_prop_other_income_and_expenses_udv
                               }
                             }
                           end,
@@ -7076,7 +7445,7 @@ sole_prop_other_income_and_expenses_ast = quote do
                               sole_proprietorship_financial_info_id: financial_info_id,
                               sole_proprietorship_other_income_and_expenses: record,
                               assoc_udf_schemas: assoc_udf_schemas,
-                              udv: sole_prop_other_income_and_expenses_udv
+                              #udv: sole_prop_other_income_and_expenses_udv
                               }
                             }
                           end
@@ -8893,7 +9262,7 @@ sole_prop_income_sources_ast = quote do
                               sole_proprietorship_financial_info_id: financial_info_id,
                               sole_proprietorship_itr_and_financials_id: Map.get(itr, :id) || Map.get(itr, "id"),
                               sole_proprietorship_itr_and_financial_year: financial_year,
-                              udv: sole_prop_income_sources_udv
+                              #udv: sole_prop_income_sources_udv
                             }
                           ],
                           on_new: fn _ctx ->
@@ -8905,7 +9274,7 @@ sole_prop_income_sources_ast = quote do
                                 sole_proprietorship_financial_info_id: financial_info_id,
                                 sole_proprietorship_itr_and_financials_id: Map.get(itr, :id) || Map.get(itr, "id"),
                                 sole_proprietorship_itr_and_financial_year: financial_year,
-                                udv: sole_prop_income_sources_udv
+                                #udv: sole_prop_income_sources_udv
                               }
                             }
                           end,
@@ -8919,7 +9288,7 @@ sole_prop_income_sources_ast = quote do
                                 sole_proprietorship_itr_and_financials_id: Map.get(itr, :id) || Map.get(itr, "id"),
                                 sole_proprietorship_itr_and_financial_year: financial_year,
                             sole_proprietorship_income_sources: record,
-                            udv: sole_prop_income_sources_udv
+                            #udv: sole_prop_income_sources_udv
                               }
                             }
                           end
@@ -9283,7 +9652,7 @@ loan_application_fee_ast = quote do
               layout_key: "loan_application_fee",
               module_assigns: %{
                 application_id: application.id || Map.get(application, "id"),
-                udv: loan_application_fee_udv
+                #udv: loan_application_fee_udv
               }
             ],
             on_new: fn _ctx ->
@@ -9291,7 +9660,7 @@ loan_application_fee_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                  udv: loan_application_fee_udv
+                  #udv: loan_application_fee_udv
                 }
               }
             end,
@@ -9301,7 +9670,7 @@ loan_application_fee_ast = quote do
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
                   loan_application_fee: record,
-                  udv: loan_application_fee_udv
+                  #udv: loan_application_fee_udv
                 }
               }
             end
@@ -9579,7 +9948,7 @@ property_info_ast = quote do
               layout_key: "property_info",
               module_assigns: %{
                 application_id: application.id || Map.get(application, "id"),
-                udv: property_info_udv
+                #udv: property_info_udv
               }
             ],
             on_new: fn _ctx ->
@@ -9587,7 +9956,7 @@ property_info_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                  udv: property_info_udv
+                  #udv: property_info_udv
                 }
               }
             end,
@@ -9597,7 +9966,7 @@ property_info_ast = quote do
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
                   property_info: rec,
-                  udv: property_info_udv
+                  #udv: property_info_udv
                 }
               }
             end
@@ -9720,7 +10089,7 @@ borrower_property_share_ast = quote do
               module_assigns: %{
                 application_id: application.id || Map.get(application, "id"),
                 property_info_id: property_info_id,
-                udv: borrower_property_share_udv
+                #udv: borrower_property_share_udv
               }
             ],
             on_new: fn _ctx ->
@@ -9729,7 +10098,7 @@ borrower_property_share_ast = quote do
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
                   property_info_id: property_info_id,
-                  udv: borrower_property_share_udv
+                  #udv: borrower_property_share_udv
                 }
               }
             end,
@@ -9740,7 +10109,7 @@ borrower_property_share_ast = quote do
                   application_id: application.id || Map.get(application, "id"),
                   property_info_id: property_info_id,
                   borrower_property_share: rec,
-                  udv: borrower_property_share_udv
+                  #udv: borrower_property_share_udv
                 }
               }
             end
@@ -10677,7 +11046,7 @@ sanction_details_editable_ast = quote do
               layout: sanction_details_layout,
               module_assigns: %{
                 application_id: application.id || Map.get(application, "id"),
-                udv: sanction_details_udv,
+                #udv: sanction_details_udv,
                 udf: sanction_details_editable_udf_defs
               }
             ],
@@ -10686,7 +11055,7 @@ sanction_details_editable_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                  udv: sanction_details_udv,
+                  #udv: sanction_details_udv,
                   udf: sanction_details_editable_udf_defs
                 }
               }
@@ -10697,7 +11066,7 @@ sanction_details_editable_ast = quote do
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
                   sanction_details: rec,
-                  udv: sanction_details_udv,
+                  #udv: sanction_details_udv,
                   udf: sanction_details_editable_udf_defs
                 }
               }
@@ -11386,7 +11755,7 @@ sanction_capture_ast = quote do
                     layout: sanction_capture_layout,
                     module_assigns: %{
                       application_id: application.id || Map.get(application, "id"),
-                      udv: sanction_capture_udv,
+                      #udv: sanction_capture_udv,
                       udf: sanction_capture_udf_defs
                     }
                   ],
@@ -11395,7 +11764,7 @@ sanction_capture_ast = quote do
                       action: :new,
                       module_assigns: %{
                         application_id: application.id || Map.get(application, "id"),
-                        udv: sanction_capture_udv,
+                        #udv: sanction_capture_udv,
                         udf: sanction_capture_udf_defs
                       }
                     }
@@ -11406,7 +11775,7 @@ sanction_capture_ast = quote do
                       module_assigns: %{
                         application_id: application.id || Map.get(application, "id"),
                         sanction_details: rec,
-                        udv: sanction_capture_udv,
+                        #udv: sanction_capture_udv,
                         udf: sanction_capture_udf_defs
                       }
                     }
@@ -11568,7 +11937,7 @@ sanction_capture_ast = quote do
                 layout: sanction_capture_layout,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                      udv: sanction_capture_udv,
+                      #udv: sanction_capture_udv,
                       udf: sanction_capture_udf_defs
                 }
               ],
@@ -11577,7 +11946,7 @@ sanction_capture_ast = quote do
                   action: :new,
                   module_assigns: %{
                     application_id: application.id || Map.get(application, "id"),
-                        udv: sanction_capture_udv,
+                        #udv: sanction_capture_udv,
                         udf: sanction_capture_udf_defs
                   }
                 }
@@ -11588,7 +11957,7 @@ sanction_capture_ast = quote do
                   module_assigns: %{
                     application_id: application.id || Map.get(application, "id"),
                     sanction_details: rec,
-                        udv: sanction_capture_udv,
+                        #udv: sanction_capture_udv,
                         udf: sanction_capture_udf_defs
                   }
                 }
@@ -12853,7 +13222,7 @@ disbursal_pdd_details_ast = quote do
               layout_key: "disbursal_details",
               module_assigns: %{
                 application_id: application.id,
-                udv: disbursal_pdd_details_udv
+                #udv: disbursal_pdd_details_udv
               }
             ],
             on_new: fn _ctx ->
@@ -12861,7 +13230,7 @@ disbursal_pdd_details_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id,
-                  udv: disbursal_pdd_details_udv
+                  #udv: disbursal_pdd_details_udv
                 }
               }
             end,
@@ -12871,7 +13240,7 @@ disbursal_pdd_details_ast = quote do
                 module_assigns: %{
                   application_id: application.id,
                   disbursal_details: rec,
-                  udv: disbursal_pdd_details_udv
+                  #udv: disbursal_pdd_details_udv
                 }
               }
             end
@@ -13025,7 +13394,7 @@ disbursal_details_ast = quote do
               layout: disbursal_details_layout,
               module_assigns: %{
                 application_id: application.id,
-                udv: disbursal_details_udv,
+                #udv: disbursal_details_udv,
                 udf: disbursal_udf_defs
               }
             ],
@@ -13034,7 +13403,7 @@ disbursal_details_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id,
-                  udv: disbursal_details_udv,
+                  #udv: disbursal_details_udv,
                   udf: disbursal_udf_defs
                 }
               }
@@ -13045,7 +13414,7 @@ disbursal_details_ast = quote do
                 module_assigns: %{
                   application_id: application.id,
                   disbursal_details: rec,
-                  udv: disbursal_details_udv,
+                  #udv: disbursal_details_udv,
                   udf: disbursal_udf_defs
                 }
               }
@@ -13147,7 +13516,7 @@ disbursal_esign_ast = quote do
               layout: disbursal_details_layout,
               module_assigns: %{
                 application_id: application.id || Map.get(application, "id"),
-                udv: disbursal_esign_udv
+                #udv: disbursal_esign_udv
               }
             ],
             on_new: fn _ctx ->
@@ -13155,7 +13524,7 @@ disbursal_esign_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                  udv: disbursal_esign_udv
+                  #udv: disbursal_esign_udv
                 }
               }
             end,
@@ -13165,7 +13534,7 @@ disbursal_esign_ast = quote do
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
                   disbursal_details: rec,
-                  udv: disbursal_esign_udv
+                  #udv: disbursal_esign_udv
                 }
               }
             end
@@ -15012,7 +15381,7 @@ pre_sanction_deviation_raising_ast = quote do
               layout: pre_sanction_deviation_layout,
               module_assigns: %{
                 application_id: application.id,
-                udv: deviation_udv,
+                #udv: deviation_udv,
                 udf: pre_sanction_deviation_udf_defs
               }
             ],
@@ -15021,7 +15390,7 @@ pre_sanction_deviation_raising_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id,
-                  udv: deviation_udv,
+                  #udv: deviation_udv,
                   udf: pre_sanction_deviation_udf_defs
                 }
               }
@@ -15033,7 +15402,7 @@ pre_sanction_deviation_raising_ast = quote do
                   application_id: application.id,
                   deviations: rec,
                   deviation: rec,
-                  udv: deviation_udv,
+                  #udv: deviation_udv,
                   udf: pre_sanction_deviation_udf_defs
                 }
               }
@@ -15196,7 +15565,7 @@ general_deviation_custom_raising_ast = quote do
               layout: pre_sanction_deviation_custom_layout,
               module_assigns: %{
                 application_id: application.id,
-                udv: deviation_udv,
+                #udv: deviation_udv,
                 udf: pre_sanction_deviation_custom_udf_defs
               }
             ],
@@ -15205,7 +15574,7 @@ general_deviation_custom_raising_ast = quote do
                 action: :new,
                 module_assigns: %{
                   application_id: application.id,
-                  udv: deviation_udv,
+                  #udv: deviation_udv,
                   udf: pre_sanction_deviation_custom_udf_defs
                 }
               }
@@ -15217,7 +15586,7 @@ general_deviation_custom_raising_ast = quote do
                   application_id: application.id,
                   deviations: rec,
                   deviation: rec,
-                  udv: deviation_udv,
+                  #udv: deviation_udv,
                   udf: pre_sanction_deviation_custom_udf_defs
                 }
               }
@@ -15256,9 +15625,9 @@ stages = [
   ["Application Creation", []],
 
   ["Borrower Primary Information", [
-    [0, "capture_borrower_information**", "Capture Borrower Information", "Capture borrower/co-applicant basics, relationship, profile, and contacts", "data_capture", ["maker:role:hf_maker"], [["Borrower Details", create_sole_prop_encoded], ["KYC/KYB", complete_sp_kyc_encoded]], [], "1d"],
+    [0, "capture_borrower_information**", "Capture Borrower Information", "Capture borrower/co-applicant basics, relationship, profile, and contacts", "data_capture", ["maker:role:hf_maker"], [["Borrower Details", create_sole_prop_encoded],["KYC", complete_sp_kyc_encoded], ["KYC Workflow", kyc_verification_encoded]], [], "1d"],
     [1, "capture_basic_property_details_and_complete_login_check**", "Capture Basic Property Details and Complete Login Check", "Capture basic property snapshot and validate minimum login completeness", "validation", ["maker:role:hf_maker"], [["Property Details", property_info_encoded]], [], "1d"],
-    [2, "specify_product_sub_product_and_loan_requirement**", "Specify Product, Sub-Product, and Loan Requirement", "Select HL / LAP, sub-product, amount, tenure, purpose/end use", "data_capture", ["maker:role:hf_maker"], [["Loan Requirement", loan_requirements_encoded]], [], "1d", %{task_origin: :udc, disable_user_actions: true}],
+    [2, "specify_product_sub_product_and_loan_requirement**", "Specify Product, Sub-Product, and Loan Requirement", "Select HL / LAP, sub-product, amount, tenure, purpose/end use", "data_capture", ["maker:role:hf_maker"], [["Loan Requirement", loan_requirements_encoded]], [], "1d"],
   ]],
 
   # ["Document Intake", [

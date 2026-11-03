@@ -312,9 +312,21 @@ deviation_related_to_options_by_type_pre_sanction = %{
     "Transaction Activity",
     "EMI/Chq Bounce Check 1",
     "EMI/Chq Bounce Check 2",
-    "Surrogate — Bank Vintage",
+    "Surrogate — HL Ticket",
+    "Surrogate — ITR",
+    "Surrogate — Income Assessment",
+    "Surrogate — Bank Statement RCU",
+    "Surrogate — Primary Bank Vintage",
+    "Surrogate — Other Bank Vintage",
     "Surrogate — EMI vs ABB",
-    "Surrogate — Bank Account Count"
+    "Surrogate — EMI / ABB",
+    "Surrogate — Bank Account Count",
+    "Surrogate — Monthly Activity",
+    "Surrogate — Inward Bounces",
+    "Surrogate — Outward Bounces",
+    "Surrogate — CC/OD Exclusion",
+    "Surrogate — Loan Credits Removed",
+    "Surrogate — ABB Floor"
   ],
   "BUSINESS AND REFERENCES" => [
     "Income Documentation",
@@ -367,6 +379,7 @@ deviation_related_to_options_by_type_pre_sanction = %{
   "VALUATION & LTV" => [
     "Valuation Basis",
     "Conservative Valuation Principle",
+    "Surrogate — HL LTV",
     "Second Valuation Trigger",
     "Second Valuation Completion",
     "Final Valuation Considered",
@@ -1564,31 +1577,141 @@ property_age_years = to_number.(property_age_raw)
 
 get_udf = fn key -> Map.get(property_udfd, key, nil) end
 
+parse_date = fn value ->
+  case value do
+    %Date{} = date -> date
+    %DateTime{} = datetime -> DateTime.to_date(datetime)
+    %NaiveDateTime{} = datetime -> NaiveDateTime.to_date(datetime)
+    value when is_binary(value) ->
+      value
+      |> String.trim()
+      |> String.slice(0, 10)
+      |> Date.from_iso8601()
+      |> case do
+        {:ok, date} -> date
+        _ -> nil
+      end
+    _ -> nil
+  end
+end
+
+days_since = fn value ->
+  case parse_date.(value) do
+    nil -> nil
+    date -> Date.diff(Date.utc_today(), date)
+  end
+end
+
+includes_value? = fn value, expected ->
+  values = if is_list(value), do: value, else: [value]
+  Enum.any?(values, fn item -> to_string(item || "") == expected end)
+end
+
 # Hazard / eligibility flags
 is_flood_prone          = get_udf.("Is Flood Prone")
 is_disputed             = get_udf.("Is Disputed Property")
 is_encroached           = get_udf.("Is Encroached Property")
 is_legally_restricted   = get_udf.("Is Legally Restricted Zone")
 has_motorable_road      = get_udf.("Has Motorable Road Access")
-residential_plot_eligible = get_udf.("Residential Plot Eligible")
 land_use_type           = get_udf.("Land Use Type")
-na_order_available      = get_udf.("NA Order Available")
 municipal_approval_available = get_udf.("Municipal Approval Available")
+sanctioned_plan_available = get_udf.("Sanctioned Plan Available")
 
 # Identity / matching
 site_address_match      = get_udf.("Site Address Matches Legal Docs")
 boundary_match_status   = get_udf.("Boundary Match Status")
-location_match_status   = get_udf.("Location Match Status")
 
 # Technical appraisal
 structural_soundness        = get_udf.("Structural Soundness Status")
 approved_plan_status        = get_udf.("Approved Plan Compliance Status")
 technical_deviation_severity = get_udf.("Technical Deviation Severity")
-technical_deviation_approved = get_udf.("Technical Deviation Approved")
+
+# Rule evidence fields, interpreted through the legal and technical policy.
+title_search_period_raw       = get_udf.("Title Search Period (Years)")
+title_search_period_years     = to_number.(title_search_period_raw)
+title_chain_status            = get_udf.("Title Chain Status")
+title_search_report_available = get_udf.("Title Search Report Available")
+cersai_search_status          = get_udf.("CERSAI Search Status")
+existing_charge_type          = get_udf.("Existing Charge Type")
+existing_lender_noc_status    = get_udf.("Existing Lender NOC Status")
+bt_charge_satisfaction_status = get_udf.("BT Charge Satisfaction Status")
+litigation_status             = get_udf.("Litigation / Lis Pendens Status")
+legal_owner_count_raw         = get_udf.("Legal Owner Count")
+legal_owner_count             = to_number.(legal_owner_count_raw)
+all_owners_in_structure       = get_udf.("All Legal Owners in Loan Structure")
+residential_use_permitted     = get_udf.("Residential Use Permitted")
+conversion_na_status          = get_udf.("Conversion / NA Certificate Status")
+na_order_available            =
+  case conversion_na_status do
+    nil -> nil
+    status -> status in ["Available", "Not Required"]
+  end
+original_title_deed_status    = get_udf.("Original Title Deed Status")
+previous_title_deed_status    = get_udf.("Immediate Previous Owner Title Deed Status")
+
+plan_requirement_outcome      = get_udf.("Plan Requirement Outcome")
+old_property_evidence_status  = get_udf.("Old Property Alternative Evidence Status")
+technical_deviation_types     = get_udf.("Technical Deviation Type")
+front_setback_status          = get_udf.("Front Setback Compliance Status")
+fsi_status                    = get_udf.("FSI Compliance Status")
+additional_floor_present      = get_udf.("Additional Floor Present")
+structural_certificate_status = get_udf.("Structural Stability Certificate Status")
+deviation_preratification     = get_udf.("Deviation Pre-Ratification Status")
+technical_deviation_approved  = deviation_preratification in ["Approved", "Not Required"]
+
+boundary_evidence_verified    = get_udf.("Boundary Evidence Verified")
+boundary_indemnity_status     = get_udf.("Boundary Indemnity Status")
+identity_match_status         = get_udf.("Name / Identity Match Status")
+access_width_raw              = get_udf.("Access Width (ft)")
+access_width_ft               = to_number.(access_width_raw)
+documented_area_raw           = get_udf.("Documented Area (sqft)")
+documented_area_sqft          = to_number.(documented_area_raw)
+measured_area_raw             = get_udf.("Measured Area (sqft)")
+measured_area_sqft            = to_number.(measured_area_raw)
+area_match_status             = get_udf.("Area Match Status")
+plot_land_area_raw            = get_udf.("Plot / Land Area (sqft)")
+plot_land_area_sqft           = to_number.(plot_land_area_raw)
+
+valuation_1_type              = get_udf.("Valuation 1 Type")
+valuation_2_type              = get_udf.("Valuation 2 Type")
+valuation_date_1              = get_udf.("Valuation Date 1")
+valuation_date_2              = get_udf.("Valuation Date 2")
+second_technical_visit_done   = get_udf.("Second Technical Visit Completed")
+npa_status                    = get_udf.("NPA Status")
+revaluation_required          = get_udf.("Revaluation Required")
+volatility_sampling_flag      = get_udf.("Volatility Sampling Flag")
+reserve_price_basis           = get_udf.("Reserve Price Basis")
+competent_authority_status    = get_udf.("Competent Authority Approval Status")
+
+hazard_proximity_types        = get_udf.("Hazard Proximity Type")
+hazard_setback_distance_raw   = get_udf.("Hazard Setback Distance (ft)")
+hazard_setback_distance_ft    = to_number.(hazard_setback_distance_raw)
+hazard_setback_status          = get_udf.("Hazard Setback Compliance Status")
+crz_applicable                = get_udf.("CRZ Applicable")
+distance_from_htl_raw         = get_udf.("Distance from HTL (m)")
+distance_from_htl_m            = to_number.(distance_from_htl_raw)
+crz_classification             = get_udf.("CRZ Classification")
+crz_compliance_status          = get_udf.("CRZ Compliance Status")
+negative_location_types        = get_udf.("Negative Location Type")
+negative_location_approval     = get_udf.("Negative Location Approval Status")
+habitation_percentage_raw      = get_udf.("Development / Habitation Percentage")
+habitation_percentage          = to_number.(habitation_percentage_raw)
+habitation_assessment_basis    = get_udf.("Development / Habitation Assessment Basis")
+basic_utilities_available      = get_udf.("Basic Utilities Available")
+occupancy_certificate         = get_udf.("Occupancy Certificate Available")
+resale_restrictions_present   = get_udf.("Resale Restrictions Present")
+seismic_or_landslide_risk     = get_udf.("Landslide or Earthquake Sensitive")
+hazardous_industry_proximity  = get_udf.("Hazardous Industry or Waste Proximity")
+crime_or_social_unrest        = get_udf.("High Crime or Social Unrest Area")
+taxes_and_utilities_current   = get_udf.("Property Taxes and Utilities Current")
+stamp_registration_clear      = get_udf.("Stamp Duty and Registration Charges Clear")
+valuation_risk_cleared        = get_udf.("Valuation Risk Cleared")
+
+valuation_age_days_1           = days_since.(valuation_date_1)
+valuation_age_days_2           = days_since.(valuation_date_2)
 
 # Marketability
 marketability_rating    = get_udf.("Marketability Rating")
-resale_demand_rating    = get_udf.("Resale Demand Rating")
 
 # Valuation
 market_value_1              = to_number.(get_udf.("Market Value 1"))
@@ -1603,6 +1726,15 @@ effective_realizable_value =
     final_valuation_considered > 0 -> final_valuation_considered
     realizable_value_1 > 0         -> realizable_value_1
     true                            -> 0
+  end
+
+# For HL purchase cases, the LTV basis cannot exceed the lower of documented
+# transaction value and first-valuer FMV. This is applied before the LTV grid.
+effective_realizable_value =
+if is_hl_purchase? and transaction_value > 0 and market_value_1 > 0 do
+    Enum.min([effective_realizable_value, transaction_value, market_value_1])
+  else
+    effective_realizable_value
   end
 
 # Disbursement / construction
@@ -1996,9 +2128,45 @@ sp_property_eligibility =
         "Technical Policy Section 4.1"]]
   end
 
-# ── 2.4 Negative Property Check (consolidated hazard flags) ──────────────────────────────────
-negative_flags_present = Enum.any?([is_flood_prone, is_disputed, is_encroached, is_legally_restricted], &truthy?.(&1))
-all_flags_nil = Enum.all?([is_flood_prone, is_disputed, is_encroached, is_legally_restricted], &is_nil/1)
+# ── 2.4 Negative Property Check (CP-039 consolidated risk families) ──────────────────────────
+negative_location_list =
+  case negative_location_types do
+    list when is_list(list) -> list
+    nil -> []
+    value -> [value]
+  end
+
+negative_property_inputs = [
+  is_flood_prone, is_disputed, is_encroached, is_legally_restricted,
+  structural_soundness, basic_utilities_available, occupancy_certificate,
+  resale_restrictions_present, seismic_or_landslide_risk, hazardous_industry_proximity,
+  crime_or_social_unrest, taxes_and_utilities_current, stamp_registration_clear,
+  valuation_risk_cleared, marketability_rating, crz_compliance_status,
+  negative_location_types
+]
+
+all_flags_nil = Enum.all?(negative_property_inputs, &is_nil/1)
+
+negative_property_reasons =
+  [
+    if(truthy?.(is_flood_prone), do: "flood-prone", else: nil),
+    if(truthy?.(is_disputed), do: "litigation/disputed ownership", else: nil),
+    if(truthy?.(is_encroached), do: "encroachment", else: nil),
+    if(truthy?.(is_legally_restricted), do: "legal/regulatory restriction", else: nil),
+    if(structural_soundness in ["Unsafe", "Major Defect"], do: "structurally unsafe", else: nil),
+    if(basic_utilities_available in [false, "false", "No", 0], do: "basic infrastructure unavailable", else: nil),
+    if(occupancy_certificate in [false, "false", "No", 0], do: "occupancy certificate unavailable", else: nil),
+    if(truthy?.(resale_restrictions_present), do: "resale restriction", else: nil),
+    if(truthy?.(seismic_or_landslide_risk), do: "landslide/earthquake-sensitive zone", else: nil),
+    if(truthy?.(hazardous_industry_proximity), do: "hazardous industry/waste proximity", else: nil),
+    if(truthy?.(crime_or_social_unrest), do: "high crime/social unrest", else: nil),
+    if(taxes_and_utilities_current in [false, "false", "No", 0], do: "unpaid property tax/utility exposure", else: nil),
+    if(stamp_registration_clear in [false, "false", "No", 0], do: "pending stamp duty/registration charges", else: nil),
+    if(valuation_risk_cleared in [false, "false", "No", 0], do: "valuation/overvaluation risk unresolved", else: nil),
+    if(marketability_rating == "Low", do: "low marketability/liquidity", else: nil),
+    if(crz_compliance_status == "Breach", do: "CRZ/ecological compliance breach", else: nil)
+  ] ++ Enum.reject(negative_location_list, &(&1 in [nil, "", "None"]))
+  |> Enum.reject(&is_nil/1)
 
 sp_property_eligibility =
   cond do
@@ -2006,28 +2174,22 @@ sp_property_eligibility =
       sp_property_eligibility ++ [["Negative Property Check",
         "Negative property risk flags not captured",
         bre_status_missing,
-        "Capture all property risk flags in Property UDF: Is Flood Prone, Is Disputed Property, Is Encroached Property, Is Legally Restricted Zone.",
-        "Technical Policy Section 4.1 (Negative Property List)"]]
+        "Capture the CP-039 legal, structural, infrastructure, marketability, environmental/social and financial/tax risk fields.",
+        "CP-039 — Credit Policy Section 10 (Negative Properties)"]]
 
-    negative_flags_present ->
-      flags_found = [
-        if(truthy?.(is_flood_prone), do: "Flood Prone", else: nil),
-        if(truthy?.(is_disputed), do: "Disputed / Litigated", else: nil),
-        if(truthy?.(is_encroached), do: "Encroached", else: nil),
-        if(truthy?.(is_legally_restricted), do: "Legally Restricted Zone (CRZ/Forest/Defence)", else: nil)
-      ] |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+    negative_property_reasons != [] ->
       sp_property_eligibility ++ [["Negative Property Check",
-        "Adverse flags detected: #{flags_found}",
+        "Adverse risks detected: #{Enum.join(negative_property_reasons, ", ")}",
         bre_status_fail,
-        "One or more negative property flags are set. Properties with these conditions cannot be accepted as collateral. Resolve before proceeding. (Technical Policy Section 4.1)",
-        "Technical Policy Section 4.1 (Negative Property List)"]]
+        "Resolve or formally clear every CP-039 negative-property risk before collateral acceptance.",
+        "CP-039 — Credit Policy Section 10 (Negative Properties)"]]
 
     true ->
       sp_property_eligibility ++ [["Negative Property Check",
         "No adverse property risk flags",
         bre_status_pass,
         "None",
-        "Technical Policy Section 4.1 (Negative Property List)"]]
+        "CP-039 — Credit Policy Section 10 (Negative Properties)"]]
   end
 
 # ── 2.5 Property Access (Motorable Road) ─────────────────────────────────────────────────────
@@ -2055,21 +2217,20 @@ sp_property_eligibility =
         "Technical Policy Section 4.1"]]
   end
 
-# ── 2.6 Property Identification Match (address / boundary / location) ─────────────────────────
-all_match_nil = Enum.all?([site_address_match, boundary_match_status, location_match_status], &is_nil/1)
+# ── 2.6 Property Identification Match (address / boundary) ───────────────────────────────────
+all_match_nil = Enum.all?([site_address_match, boundary_match_status], &is_nil/1)
 
 sp_property_eligibility =
   cond do
     all_match_nil ->
       sp_property_eligibility ++ [["Property Identification Match",
-        "Address / boundary / location matching details not captured",
+        "Address / boundary matching details not captured",
         bre_status_missing,
-        "Capture Site Address Matches Legal Docs, Boundary Match Status, and Location Match Status in Property UDF. Critical for title linkage.",
+        "Capture Site Address Matches Legal Docs and Boundary Match Status in Property UDF. Critical for title linkage.",
         "Technical Policy Section 4.1 (Property Appraisal)"]]
 
     truthy?.(site_address_match) and
-    boundary_match_status in ["Match", "Full Match", "Confirmed", "Yes"] and
-    truthy?.(location_match_status) ->
+    boundary_match_status in ["Match", "Full Match", "Confirmed", "Yes"] ->
       sp_property_eligibility ++ [["Property Identification Match",
         "Address, boundary and location confirmed — matches legal documents",
         bre_status_pass,
@@ -2081,14 +2242,186 @@ sp_property_eligibility =
         if(!truthy?.(site_address_match), do: "Site address mismatch", else: nil),
         if(boundary_match_status not in ["Match", "Full Match", "Confirmed", "Yes", nil],
            do: "Boundary: #{boundary_match_status}", else: nil),
-        if(!truthy?.(location_match_status) and not is_nil(location_match_status),
-           do: "Location mismatch", else: nil)
       ] |> Enum.reject(&is_nil/1) |> Enum.join("; ")
       sp_property_eligibility ++ [["Property Identification Match",
         if(String.length(mismatch_details) > 0, do: mismatch_details, else: "Identity details incomplete"),
         bre_status_deviation,
-        "Resolve address, boundary, or location mismatch before technical clearance. Legal title must match physical identification. (Technical Policy Section 4.1)",
+        "Resolve address or boundary mismatch before technical clearance. Legal title must match physical identification. (Technical Policy Section 4.1)",
         "Technical Policy Section 4.1"]]
+  end
+
+# ── 2.7 Boundary consistency ─────────────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(boundary_match_status) and is_nil(boundary_evidence_verified) ->
+      sp_property_eligibility ++ [["Boundary Consistency", "Boundary evidence not captured", bre_status_missing,
+        "Compare layout / Naksha / sale deed boundaries and capture Boundary Match Status with supporting evidence.",
+        "Rule: Cross-Document Matching — Boundary consistency"]]
+
+    boundary_match_status in ["Mismatch", "mismatch"] and boundary_indemnity_status in ["Received", "Accepted"] ->
+      sp_property_eligibility ++ [["Boundary Consistency", "Boundary mismatch covered by executed indemnity", bre_status_deviation,
+        "Proceed only conditionally; retain the borrower/seller indemnity and obtain legal acceptance before sanction/disbursement.",
+        "Rule: Boundary mismatch may proceed only with indemnity"]]
+
+    boundary_match_status in ["Mismatch", "mismatch"] ->
+      sp_property_eligibility ++ [["Boundary Consistency", "Boundary mismatch without accepted indemnity", bre_status_fail,
+        "Hard stop until layout, Naksha and sale deed are reconciled or an executed borrower/seller indemnity is accepted by legal.",
+        "Rule: Cross-Document Matching — Boundary consistency"]]
+
+    boundary_match_status in ["Match", "Full Match", "Confirmed", "Yes"] and truthy?.(boundary_evidence_verified) ->
+      sp_property_eligibility ++ [["Boundary Consistency", "Boundaries match and evidence is verified", bre_status_pass,
+        "None", "Rule: Cross-Document Matching — Boundary consistency"]]
+
+    true ->
+      sp_property_eligibility ++ [["Boundary Consistency", "Boundary comparison incomplete", bre_status_missing,
+        "Complete the boundary comparison and evidence verification before relying on the property identification result.",
+        "Rule: Cross-Document Matching — Boundary consistency"]]
+  end
+
+# ── 2.8 Access-width adequacy ────────────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(access_width_raw) or access_width_ft <= 0 ->
+      sp_property_eligibility ++ [["Access Width Adequacy", "Access width not captured", bre_status_missing,
+        "Capture measured motorable access width in feet. The rule uses an 8 ft escalation threshold.",
+        "Rule: Cross-Document Matching — Access-width adequacy"]]
+
+    access_width_ft < 8 ->
+      sp_property_eligibility ++ [["Access Width Adequacy", "Access width #{access_width_ft} ft — below 8 ft threshold", bre_status_deviation,
+        "Escalate to technical/credit review and record the access-risk rationale before proceeding.",
+        "Rule: Cross-Document Matching — Access-width adequacy"]]
+
+    true ->
+      sp_property_eligibility ++ [["Access Width Adequacy", "Access width #{access_width_ft} ft — adequate", bre_status_pass,
+        "None", "Rule: Cross-Document Matching — Access-width adequacy"]]
+  end
+
+# ── 2.9 Name / identity consistency ──────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(identity_match_status) ->
+      sp_property_eligibility ++ [["Name / Identity Consistency", "Identity match status not captured", bre_status_missing,
+        "Compare applicant/owner names across KYC, title, sale deed and technical documents.",
+        "Rule: Cross-Document Matching — Name/identity consistency"]]
+
+    identity_match_status in ["Match"] ->
+      sp_property_eligibility ++ [["Name / Identity Consistency", "Names match across records", bre_status_pass,
+        "None", "Rule: Cross-Document Matching — Name/identity consistency"]]
+
+    true ->
+      sp_property_eligibility ++ [["Name / Identity Consistency", "Identity status: #{identity_match_status}", bre_status_deviation,
+        "Escalate for human identity review; no automatic pass is permitted without a documented explanation.",
+        "Rule: Cross-Document Matching — Name/identity consistency"]]
+  end
+
+# ── 2.10 Extent / area consistency (open policy tolerance) ─────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(documented_area_raw) or is_nil(measured_area_raw) or documented_area_sqft <= 0 or measured_area_sqft <= 0 ->
+      sp_property_eligibility ++ [["Extent / Area Consistency", "Documented and measured area are not both captured", bre_status_missing,
+        "Capture both areas. The source policies define no tolerance percentage, so this rule remains non-automatable until a tolerance is approved.",
+        "Rule: Cross-Document Matching — Extent/area consistency (open tolerance gap)"]]
+
+    is_nil(area_match_status) ->
+      sp_property_eligibility ++ [["Extent / Area Consistency", "Area comparison status not captured", bre_status_missing,
+        "Record the legal-versus-measured comparison; do not infer a pass because no tolerance percentage is defined.",
+        "Rule: Cross-Document Matching — Extent/area consistency (open tolerance gap)"]]
+
+    area_match_status == "Match" ->
+      sp_property_eligibility ++ [["Extent / Area Consistency", "Areas marked as matching", bre_status_deviation,
+        "Human review remains required because the policy set does not define an acceptable variance percentage.",
+        "Rule: Cross-Document Matching — Extent/area consistency (open tolerance gap)"]]
+
+    true ->
+      sp_property_eligibility ++ [["Extent / Area Consistency", "Area status: #{area_match_status}", bre_status_deviation,
+        "Resolve the variance or obtain an approved tolerance decision; this check cannot auto-pass on an undefined threshold.",
+        "Rule: Cross-Document Matching — Extent/area consistency (open tolerance gap)"]]
+  end
+
+# ── 2.11 Hazard-proximity setback ────────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(hazard_proximity_types) and is_nil(hazard_setback_status) ->
+      sp_property_eligibility ++ [["Hazard-Proximity Setback", "Hazard proximity assessment not captured", bre_status_missing,
+        "Capture nearby waterbody/river/canal/railway/HT line, measured setback and compliance status.",
+        "Rule: Physical Asset & Location Risk — Hazard-proximity setback"]]
+
+    hazard_setback_status == "Breach" ->
+      sp_property_eligibility ++ [["Hazard-Proximity Setback", "Setback breach identified", bre_status_deviation,
+        "Escalate to technical/legal review with the measured distance and applicable local setback rule.",
+        "Rule: Physical Asset & Location Risk — Hazard-proximity setback"]]
+
+    hazard_setback_status in ["Compliant", "Not Applicable"] ->
+      sp_property_eligibility ++ [["Hazard-Proximity Setback", "Hazard setback compliant / not applicable", bre_status_pass,
+        "None", "Rule: Physical Asset & Location Risk — Hazard-proximity setback"]]
+
+    true ->
+      sp_property_eligibility ++ [["Hazard-Proximity Setback", "Hazard setback status not verified", bre_status_missing,
+        "Complete the setback measurement and compliance review before technical clearance.",
+        "Rule: Physical Asset & Location Risk — Hazard-proximity setback"]]
+  end
+
+# ── 2.12 CRZ proximity ──────────────────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(crz_applicable) ->
+      sp_property_eligibility ++ [["CRZ Proximity", "CRZ applicability not captured", bre_status_missing,
+        "Confirm whether the property is within the coastal regulation screening area and capture HTL distance/classification.",
+        "Rule: Physical Asset & Location Risk — CRZ proximity"]]
+
+    not truthy?.(crz_applicable) ->
+      sp_property_eligibility ++ [["CRZ Proximity", "CRZ not applicable", bre_status_pass,
+        "None", "Rule: Physical Asset & Location Risk — CRZ proximity"]]
+
+    crz_compliance_status == "Compliant" and distance_from_htl_m > 500 ->
+      sp_property_eligibility ++ [["CRZ Proximity", "CRZ review compliant at #{distance_from_htl_m} m from HTL", bre_status_pass,
+        "None", "Rule: Physical Asset & Location Risk — CRZ proximity"]]
+
+    true ->
+      sp_property_eligibility ++ [["CRZ Proximity", "CRZ proximity / compliance requires escalation", bre_status_deviation,
+        "Properties within the 400–500 m screening band or with unresolved CRZ classification require legal/technical escalation.",
+        "Rule: Physical Asset & Location Risk — CRZ proximity"]]
+  end
+
+# ── 2.13 Negative-location classification ────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(negative_location_types) ->
+      sp_property_eligibility ++ [["Negative-Location Classification", "Negative-location assessment not captured", bre_status_missing,
+        "Screen demolition list, road widening, religious-place adjacency, community-dominant and other negative locations.",
+        "Rule: Physical Asset & Location Risk — Negative-location classification"]]
+
+    includes_value?.(negative_location_types, "None") and negative_location_approval in [nil, "Not Required"] ->
+      sp_property_eligibility ++ [["Negative-Location Classification", "No negative-location flag recorded", bre_status_pass,
+        "None", "Rule: Physical Asset & Location Risk — Negative-location classification"]]
+
+    negative_location_approval == "Approved" ->
+      sp_property_eligibility ++ [["Negative-Location Classification", "Negative-location flag approved by authority", bre_status_deviation,
+        "Retain the approval and monitor marketability; approval is an escalation outcome, not a clean automatic pass.",
+        "Rule: Physical Asset & Location Risk — Negative-location classification"]]
+
+    true ->
+      sp_property_eligibility ++ [["Negative-Location Classification", "Negative-location risk identified: #{inspect(negative_location_types)}", bre_status_deviation,
+        "Escalate for credit/legal review and capture the authority decision before proceeding.",
+        "Rule: Physical Asset & Location Risk — Negative-location classification"]]
+  end
+
+# ── 2.14 Habitation-density threshold ────────────────────────────────────────────────────────
+sp_property_eligibility =
+  cond do
+    is_nil(habitation_percentage_raw) or habitation_percentage <= 0 ->
+      sp_property_eligibility ++ [["Habitation-Density Threshold", "Development / habitation percentage not captured", bre_status_missing,
+        "Capture the assessment basis and the surrounding development percentage.",
+        "Rule: Physical Asset & Location Risk — Habitation-density threshold"]]
+
+    habitation_percentage < 30 ->
+      sp_property_eligibility ++ [["Habitation-Density Threshold", "Development / habitation level #{habitation_percentage}% requires escalation", bre_status_deviation,
+        "The rule flags the 15–30% band; conservatively escalate values below 30% until the approved policy threshold is confirmed.",
+        "Rule: Physical Asset & Location Risk — Habitation-density threshold"]]
+
+    true ->
+      sp_property_eligibility ++ [["Habitation-Density Threshold", "Development / habitation level #{habitation_percentage}%", bre_status_pass,
+        "None", "Rule: Physical Asset & Location Risk — Habitation-density threshold"]]
   end
 
 "BRE1 — Table 2 (Property Eligibility & Hazards) done"
@@ -2334,8 +2667,8 @@ sp_technical_appraisal =
   end
 
 # ── 3.7 Dual Technical Visit ──────────────────────────────────────────────────────────────────
-# Technical Policy: Loans > ₹50L or high-risk cases may require a second technical visit
-dual_visit_threshold = 5_000_000   # ₹50 lakh
+# Technical Policy §4.2 A: loans above ₹20L require two technical visits.
+dual_visit_threshold = 2_000_000   # ₹20 lakh
 
 sp_technical_appraisal =
   cond do
@@ -2344,27 +2677,252 @@ sp_technical_appraisal =
 
     applied_loan_amount <= dual_visit_threshold ->
       sp_technical_appraisal ++ [["Dual Technical Visit",
-        "Loan ≤ ₹50L — second technical visit not required",
+        "Loan ≤ ₹20L — second technical visit not required",
         bre_status_pass,
         "None",
-        "Technical Policy Section 4.1 (Technical Appraisal)"]]
+        "Technical Policy Section 4.2 A (Technical Visits)"]]
 
-    applied_loan_amount > dual_visit_threshold and truthy?.(technical_deviation_approved) ->
+    applied_loan_amount > dual_visit_threshold and truthy?.(second_technical_visit_done) ->
       sp_technical_appraisal ++ [["Dual Technical Visit",
-        "Loan > ₹50L — second technical visit or dual report obtained",
+        "Loan > ₹20L — second technical visit completed",
         bre_status_pass,
-        "Dual technical visit / dual valuation confirmed. Ensure second valuation is captured.",
-        "Technical Policy Section 4.1 (Technical Appraisal)"]]
+        "Two technical visits are recorded. The separate second-valuation control remains unchanged.",
+        "Technical Policy Section 4.2 A (Technical Visits)"]]
 
     applied_loan_amount > dual_visit_threshold ->
       sp_technical_appraisal ++ [["Dual Technical Visit",
-        "Loan > ₹50L — second technical visit not confirmed",
+        "Loan > ₹20L — second technical visit not confirmed",
         bre_status_missing,
-        "Loans above ₹50 lakh require a second independent technical visit / report. Trigger second technical visit and capture dual valuation report. Informational trigger.",
-        "Technical Policy Section 4.1 (Technical Appraisal)"]]
+        "Loans above ₹20 lakh require two technical visits. Complete the second visit and record it separately from the second-valuation control.",
+        "Technical Policy Section 4.2 A (Technical Visits)"]]
 
     true ->
       sp_technical_appraisal
+  end
+
+# ── 3.8 Title-chain adequacy (13-year flow) ──────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(title_search_period_raw) or is_nil(title_chain_status) or is_nil(title_search_report_available) ->
+      sp_technical_appraisal ++ [["Title Chain Adequacy", "13-year title-chain evidence not fully captured", bre_status_missing,
+        "Capture the search period, search-from date, chain status and title-search report availability before legal clearance.",
+        "Rule: Title & Legal Integrity — Title chain adequacy"]]
+
+    title_search_period_years < 13 or title_chain_status in ["Gap Identified", "Not Available"] ->
+      sp_technical_appraisal ++ [["Title Chain Adequacy", "Title search covers #{title_search_period_years} years; chain status #{title_chain_status}", bre_status_fail,
+        "Hard stop until a continuous 13-year title flow is evidenced and every gap is resolved.",
+        "Rule: Title & Legal Integrity — Title chain adequacy"]]
+
+    title_chain_status == "Complete" and title_search_period_years >= 13 and truthy?.(title_search_report_available) ->
+      sp_technical_appraisal ++ [["Title Chain Adequacy", "Continuous #{title_search_period_years}-year title chain evidenced", bre_status_pass,
+        "None", "Rule: Title & Legal Integrity — Title chain adequacy"]]
+
+    true ->
+      sp_technical_appraisal ++ [["Title Chain Adequacy", "Title-chain review pending", bre_status_missing,
+        "Confirm the search period, continuous chain and report availability; do not treat an incomplete record as a pass.",
+        "Rule: Title & Legal Integrity — Title chain adequacy"]]
+  end
+
+# ── 3.9 CERSAI charge resolution ─────────────────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(cersai_search_status) or is_nil(existing_charge_type) ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "CERSAI / existing-charge evidence not captured", bre_status_missing,
+        "Run the CERSAI search and capture whether the charge is none, non-BT or BT, with the applicable NOC/charge-satisfaction evidence.",
+        "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+
+    cersai_search_status == "Not Searched" ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "CERSAI search not completed", bre_status_missing,
+        "Complete CERSAI search before legal clearance.", "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+
+    cersai_search_status == "Clear" and existing_charge_type == "None" ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "CERSAI clear; no existing charge", bre_status_pass,
+        "None", "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+
+    cersai_search_status == "Charge Found" and existing_charge_type == "Non-BT" and existing_lender_noc_status == "Received" ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "Non-BT charge supported by lender NOC", bre_status_deviation,
+        "Conditional pass only; retain and validate the existing lender NOC before sanction.",
+        "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+
+    cersai_search_status == "Charge Found" and existing_charge_type == "BT" and bt_charge_satisfaction_status in ["Pending Post-Disbursement", "Satisfied", "Evidence Received"] ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "BT charge has a recorded satisfaction covenant/status", bre_status_deviation,
+        "Conditional pass only; track post-disbursement charge satisfaction as a mandatory covenant/PDD item.",
+        "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+
+    true ->
+      sp_technical_appraisal ++ [["CERSAI Charge Resolution", "Charge found without valid resolution evidence", bre_status_fail,
+        "Hard stop until a valid non-BT lender NOC is received or a BT post-disbursement charge-satisfaction covenant is recorded and accepted.",
+        "Rule: Title & Legal Integrity — CERSAI charge resolution"]]
+  end
+
+# ── 3.10 Ownership-structure completeness ───────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(legal_owner_count_raw) or is_nil(all_owners_in_structure) ->
+      sp_technical_appraisal ++ [["Ownership-Structure Completeness", "Legal-owner structure not fully captured", bre_status_missing,
+        "Capture every legal owner in borrower_property_shares and confirm each owner is an applicant/co-applicant in the loan structure.",
+        "Rule: Title & Legal Integrity — Ownership-structure completeness"]]
+
+    legal_owner_count <= 0 ->
+      sp_technical_appraisal ++ [["Ownership-Structure Completeness", "Legal-owner count is invalid", bre_status_missing,
+        "Capture the verified number of legal owners and link each owner to the loan structure.",
+        "Rule: Title & Legal Integrity — Ownership-structure completeness"]]
+
+    not truthy?.(all_owners_in_structure) ->
+      sp_technical_appraisal ++ [["Ownership-Structure Completeness", "One or more legal owners are outside the loan structure", bre_status_fail,
+        "Hard stop until every legal owner is included as applicant/co-applicant and signs the required security documents.",
+        "Rule: Title & Legal Integrity — Ownership-structure completeness"]]
+
+    true ->
+      sp_technical_appraisal ++ [["Ownership-Structure Completeness", "All #{trunc(legal_owner_count)} legal owners included", bre_status_pass,
+        "None", "Rule: Title & Legal Integrity — Ownership-structure completeness"]]
+  end
+
+# ── 3.11 Litigation / lis-pendens clearance ──────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(litigation_status) ->
+      sp_technical_appraisal ++ [["Litigation Clearance", "Litigation / lis-pendens status not captured", bre_status_missing,
+        "Obtain title litigation and lis-pendens search result before legal clearance.",
+        "Rule: Title & Legal Integrity — Litigation clearance"]]
+
+    litigation_status in ["Pending", "Not Verified"] ->
+      sp_technical_appraisal ++ [["Litigation Clearance", "Title litigation status: #{litigation_status}", if(litigation_status == "Pending", do: bre_status_fail, else: bre_status_missing),
+        "Pending title litigation is a hard stop; an unverified result must be completed before proceeding.",
+        "Rule: Title & Legal Integrity — Litigation clearance"]]
+
+    litigation_status in ["None", "Cleared"] ->
+      sp_technical_appraisal ++ [["Litigation Clearance", "No pending title litigation recorded", bre_status_pass,
+        "None", "Rule: Title & Legal Integrity — Litigation clearance"]]
+
+    true ->
+      sp_technical_appraisal ++ [["Litigation Clearance", "Unrecognised litigation status", bre_status_missing,
+        "Use a controlled litigation status and attach the legal search evidence.",
+        "Rule: Title & Legal Integrity — Litigation clearance"]]
+  end
+
+# ── 3.12 Zoning conformity ───────────────────────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(land_use_type) or is_nil(residential_use_permitted) ->
+      sp_technical_appraisal ++ [["Zoning Conformity", "Land-use / residential-permission evidence incomplete", bre_status_missing,
+        "Capture land-use type, residential-use permission and conversion/NA certificate status.",
+        "Rule: Statutory & Regulatory Compliance — Zoning conformity"]]
+
+    land_use_type == "Agricultural" and conversion_na_status == "Available" and truthy?.(residential_use_permitted) ->
+      sp_technical_appraisal ++ [["Zoning Conformity", "Agricultural land converted and residential use permitted", bre_status_pass,
+        "None", "Rule: Statutory & Regulatory Compliance — Zoning conformity"]]
+
+    land_use_type == "Agricultural" ->
+      sp_technical_appraisal ++ [["Zoning Conformity", "Agricultural land lacks confirmed conversion/residential permission", bre_status_fail,
+        "Hard stop until valid conversion/NA evidence and permitted residential use are confirmed.",
+        "Rule: Statutory & Regulatory Compliance — Zoning conformity"]]
+
+    truthy?.(residential_use_permitted) ->
+      sp_technical_appraisal ++ [["Zoning Conformity", "Residential use permitted for #{land_use_type}", bre_status_pass,
+        "None", "Rule: Statutory & Regulatory Compliance — Zoning conformity"]]
+
+    true ->
+      sp_technical_appraisal ++ [["Zoning Conformity", "Residential-use permission not confirmed", bre_status_deviation,
+        "Escalate for land-use and municipal approval review before relying on the property as collateral.",
+        "Rule: Statutory & Regulatory Compliance — Zoning conformity"]]
+  end
+
+# ── 3.13 Sanctioned-plan requirement, age-conditioned ────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    is_nil(property_age_raw) ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Property age is required to apply the plan rule", bre_status_missing,
+        "Capture property age before deciding whether the sanctioned-plan requirement is mandatory or eligible for old-property relaxation.",
+        "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    property_age_years < 10 and truthy?.(sanctioned_plan_available) and approved_plan_status in ["Compliant", "Fully Compliant", "Confirmed"] ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Plan present and compliant for property under 10 years", bre_status_pass,
+        "None", "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    property_age_years < 10 ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Mandatory sanctioned plan not evidenced for #{trunc(property_age_years)}-year property", bre_status_fail,
+        "Hard stop until the sanctioned plan and compliance assessment are captured. The age-conditioned relaxation does not apply below 10 years.",
+        "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    property_age_years >= 10 and plan_requirement_outcome == "Old Property Relaxation" and old_property_evidence_status == "Complete" ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Old-property relaxation supported by alternative evidence", bre_status_deviation,
+        "RTM/competent-authority discretion remains required; retain the alternative evidence and approval rationale.",
+        "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    property_age_years >= 10 and truthy?.(sanctioned_plan_available) and approved_plan_status in ["Compliant", "Fully Compliant", "Confirmed"] ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Plan present and compliant", bre_status_pass,
+        "None", "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    property_age_years >= 10 ->
+      sp_technical_appraisal ++ [["Sanctioned-Plan Requirement", "Older property requires documented relaxation or alternative evidence", bre_status_deviation,
+        "Obtain RTM/competent-authority decision and capture complete alternative evidence before proceeding.",
+        "Rule: Statutory & Regulatory Compliance — Sanctioned-plan requirement"]]
+
+    true -> sp_technical_appraisal
+  end
+
+# ── 3.14 Deviation, FSI and vertical-addition gates ─────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    front_setback_status == "Breach" or includes_value?.(technical_deviation_types, "Front Setback") ->
+      sp_technical_appraisal ++ [["Front-Setback Deviation", "Front-setback violation identified", bre_status_fail,
+        "Zero-relaxation hard stop. Correct the violation; do not route it as an ordinary technical deviation.",
+        "Rule: Statutory & Regulatory Compliance — Deviation from sanctioned plan"]]
+
+    fsi_status == "Breach" or includes_value?.(technical_deviation_types, "FSI") ->
+      sp_technical_appraisal ++ [["FSI Compliance", "FSI breach identified", bre_status_fail,
+        "Hard stop. FSI breaches are not eligible for relaxation under the configured rule.",
+        "Rule: Statutory & Regulatory Compliance — FSI/vertical addition"]]
+
+    truthy?.(additional_floor_present) or includes_value?.(technical_deviation_types, "Additional Floor") ->
+      if structural_certificate_status == "Received" do
+        sp_technical_appraisal ++ [["Additional Floor / Structural Certification", "Additional floor supported by structural stability certificate", bre_status_deviation,
+          "Conditional pass only; retain the certificate and route through the required technical approval.",
+          "Rule: Statutory & Regulatory Compliance — FSI/vertical addition"]]
+      else
+        sp_technical_appraisal ++ [["Additional Floor / Structural Certification", "Additional floor without acceptable structural certificate", bre_status_fail,
+          "Hard stop until an acceptable structural stability certificate is received and reviewed.",
+          "Rule: Statutory & Regulatory Compliance — FSI/vertical addition"]]
+      end
+
+    includes_value?.(technical_deviation_types, "Horizontal") or includes_value?.(technical_deviation_types, "Vertical") ->
+      sp_technical_appraisal ++ [["Plan Deviation Escalation", "Horizontal/vertical deviation requires L2 review", bre_status_deviation,
+        "Escalate through the deviation matrix; retain the technical report and approval decision.",
+        "Rule: Statutory & Regulatory Compliance — Deviation from sanctioned plan"]]
+
+    true -> sp_technical_appraisal
+  end
+
+# ── 3.15 Structural-age gating ───────────────────────────────────────────────────────────────
+sp_technical_appraisal =
+  cond do
+    property_age_years <= 0 and is_nil(property_age_raw) ->
+      sp_technical_appraisal ++ [["Structural-Age Gating", "Property age not captured", bre_status_missing,
+        "Capture property age before applying the >30 / >=50 year structural-certification gates.",
+        "Rule: Physical Asset & Location Risk — Structural-age gating"]]
+
+    property_age_years >= 50 and structural_certificate_status == "Received" and deviation_preratification == "Approved" ->
+      sp_technical_appraisal ++ [["Structural-Age Gating", "Age #{trunc(property_age_years)} years — overridden with certificate and approval", bre_status_deviation,
+        "Retain both the structural certificate and override approval; this is not a routine pass.",
+        "Rule: Physical Asset & Location Risk — Structural-age gating"]]
+
+    property_age_years >= 50 ->
+      sp_technical_appraisal ++ [["Structural-Age Gating", "Age #{trunc(property_age_years)} years — hard-stop band", bre_status_fail,
+        "Hard stop unless an authorised override and acceptable structural certification are both recorded.",
+        "Rule: Physical Asset & Location Risk — Structural-age gating"]]
+
+    property_age_years > 30 and structural_certificate_status == "Received" ->
+      sp_technical_appraisal ++ [["Structural-Age Gating", "Age #{trunc(property_age_years)} years — certification captured", bre_status_deviation,
+        "Mandatory structural certification has been captured; retain it for technical approval.",
+        "Rule: Physical Asset & Location Risk — Structural-age gating"]]
+
+    property_age_years > 30 ->
+      sp_technical_appraisal ++ [["Structural-Age Gating", "Age #{trunc(property_age_years)} years — certification missing", bre_status_deviation,
+        "Obtain mandatory structural certification before proceeding.",
+        "Rule: Physical Asset & Location Risk — Structural-age gating"]]
+
+    true -> sp_technical_appraisal
   end
 
 "BRE1 — Table 3 (Technical Appraisal) done"
@@ -2379,6 +2937,28 @@ sp_valuation_ltv = []
 
 ltv_band_30L = 3_000_000    # ₹30,00,000
 dual_val_threshold = 5_000_000  # ₹50,00,000
+surrogate_program = Map.get(loan_requirement_udfd, "Program Type") || Map.get(loan_requirement_udfd, "Surrogate Program")
+surrogate_total_exposure = to_number.(Map.get(loan_requirement_udfd, "Total Exposure Including Insurance"))
+
+sp_valuation_ltv =
+  if surrogate_program in ["Banking Surrogate", "Low LTV Surrogate", "banking_surrogate", "low_ltv_surrogate"] do
+    ltv_cap = if surrogate_program in ["Banking Surrogate", "banking_surrogate"], do: 75, else: 50
+    policy_id = if ltv_cap == 75, do: "CP-034", else: "CP-036"
+    surrogate_ltv = if effective_realizable_value > 0 and surrogate_total_exposure > 0, do: surrogate_total_exposure / effective_realizable_value * 100, else: nil
+
+    cond do
+      product_key != "HL" ->
+        sp_valuation_ltv ++ [["Surrogate — HL LTV", "Surrogate selected for non-HL product", bre_status_fail, "These W1 surrogate controls are configured only for HL.", "#{policy_id} — Credit Policy Section 8"]]
+      is_nil(surrogate_ltv) ->
+        sp_valuation_ltv ++ [["Surrogate — HL LTV", "Total exposure including insurance or valuation basis missing", bre_status_missing, "Capture total exposure including insurance and the final/realizable valuation to calculate surrogate LTV.", "#{policy_id} — Credit Policy Section 8"]]
+      surrogate_ltv <= ltv_cap ->
+        sp_valuation_ltv ++ [["Surrogate — HL LTV", "#{Float.round(surrogate_ltv, 2)}% — within #{ltv_cap}% cap", bre_status_pass, "None", "#{policy_id} — Credit Policy Section 8"]]
+      true ->
+        sp_valuation_ltv ++ [["Surrogate — HL LTV", "#{Float.round(surrogate_ltv, 2)}% — exceeds #{ltv_cap}% cap", bre_status_fail, "Reduce total HL exposure to the #{ltv_cap}% surrogate LTV ceiling, including insurance.", "#{policy_id} — Credit Policy Section 8"]]
+    end
+  else
+    sp_valuation_ltv
+  end
 
 # ── 4.1 Valuation Basis — Primary Realizable Value ────────────────────────────────────────────
 sp_valuation_ltv =
@@ -2514,33 +3094,33 @@ sp_valuation_ltv =
         "Technical Policy Section 4.2 (Valuation Policy)"]]
   end
 
-# ── 4.6 Marketability & Resale ────────────────────────────────────────────────────────────────
+# ── 4.6 Marketability ─────────────────────────────────────────────────────────────────────────
 sp_valuation_ltv =
   cond do
-    is_nil(marketability_rating) and is_nil(resale_demand_rating) ->
-      sp_valuation_ltv ++ [["Marketability & Resale",
-        "Detailed marketability / resale ratings not captured",
+    is_nil(marketability_rating) ->
+      sp_valuation_ltv ++ [["Marketability",
+        "Marketability rating not captured",
         bre_status_missing,
-        "Capture Marketability Rating and Resale Demand Rating in Property UDF. Critical for LTV calibration and collateral risk assessment. Review locality liquidity and resale demand.",
+        "Capture Marketability Rating in Property UDF. Review locality liquidity and collateral risk.",
         "Technical Policy Section 4.2 (Valuation Policy)"]]
 
     String.downcase(to_string(marketability_rating || "")) in ["high", "good", "excellent"] ->
-      sp_valuation_ltv ++ [["Marketability & Resale",
-        "High marketability — #{marketability_rating}#{if resale_demand_rating, do: " | Resale: #{resale_demand_rating}", else: ""}",
+      sp_valuation_ltv ++ [["Marketability",
+        "High marketability — #{marketability_rating}",
         bre_status_pass,
         "None",
         "Technical Policy Section 4.2 (Valuation Policy)"]]
 
     String.downcase(to_string(marketability_rating || "")) in ["medium", "moderate", "average"] ->
-      sp_valuation_ltv ++ [["Marketability & Resale",
-        "Medium marketability — #{marketability_rating}#{if resale_demand_rating, do: " | Resale: #{resale_demand_rating}", else: ""}",
+      sp_valuation_ltv ++ [["Marketability",
+        "Medium marketability — #{marketability_rating}",
         bre_status_deviation,
         "Medium marketability — apply conservative LTV. Monitor property value over loan tenure. Review locality liquidity and resale demand. (Technical Policy Section 4.2)",
         "Technical Policy Section 4.2 (Valuation Policy)"]]
 
     true ->
-      sp_valuation_ltv ++ [["Marketability & Resale",
-        "Low marketability — #{marketability_rating}#{if resale_demand_rating, do: " | Resale: #{resale_demand_rating}", else: ""}",
+      sp_valuation_ltv ++ [["Marketability",
+        "Low marketability — #{marketability_rating}",
         bre_status_deviation,
         "Low marketability — cap LTV at Low LTV surrogate ceiling (≤ 50% for HL, ≤ 45% for LAP). Credit head approval required. (Credit Policy Section 8 / Technical Policy Section 4.2)",
         "Credit Policy Section 8 / Technical Policy Section 4.2"]]
@@ -2739,6 +3319,150 @@ ltv_card_base =
 
 info = summary(info, "LTV — Calculation Detail (Credit Policy Section 7.3)", :list, ltv_card_base)
 
+# ── 4.11 Loan-size-conditioned valuation rigor ───────────────────────────────────────────────
+sp_valuation_ltv =
+  cond do
+    applied_loan_amount <= 0 ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "Loan amount not captured", bre_status_missing,
+        "Capture the applied/sanctioned loan amount before deciding single versus dual valuation.",
+        "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+
+    applied_loan_amount < 5_000_000 and not truthy?.(second_valuation_required) ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "Below ₹50L — single valuation permitted", bre_status_pass,
+        "None", "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+
+    applied_loan_amount < 5_000_000 ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "Below ₹50L — second valuation captured unnecessarily", bre_status_deviation,
+        "Confirm the additional valuation is documented and does not replace the single-valuation policy basis.",
+        "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+
+    applied_loan_amount < 7_500_000 and truthy?.(second_valuation_required) and market_value_2 > 0 and effective_realizable_value > 0 ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "₹50L–<₹75L — dual valuation captured; lower value used", bre_status_pass,
+        "None", "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+
+    applied_loan_amount >= 7_500_000 and truthy?.(second_valuation_required) and valuation_1_type == "Independent" and valuation_2_type == "Independent" and market_value_2 > 0 ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "₹75L+ — dual independent valuations captured", bre_status_pass,
+        "None", "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+
+    true ->
+      sp_valuation_ltv ++ [["Loan-Size Valuation Rigor", "Required dual valuation / independence evidence incomplete", bre_status_missing,
+        "For ₹50L and above, capture both valuations; for ₹75L and above, both valuers must be independent and the lower value must be used.",
+        "Rule: Valuation — Loan-size-conditioned valuation rigor"]]
+  end
+
+# ── 4.12 LTV value ceiling ──────────────────────────────────────────────────────────────────
+ltv_ceiling_value =
+  cond do
+    market_value_1 > 0 and transaction_value > 0 -> min(market_value_1, transaction_value)
+    true -> 0
+  end
+
+sp_valuation_ltv =
+  if is_hl_purchase? do
+    cond do
+      ltv_ceiling_value <= 0 ->
+        sp_valuation_ltv ++ [["LTV Value Ceiling", "Documented transaction value / FMV basis incomplete", bre_status_missing,
+          "Capture both documented transaction value and first-valuer FMV; LTV value is capped at the lower of the two.",
+          "Rule: Valuation — LTV value ceiling"]]
+
+      effective_realizable_value > ltv_ceiling_value ->
+        sp_valuation_ltv ++ [["LTV Value Ceiling", "Final valuation exceeds lower transaction-value / FMV ceiling", bre_status_fail,
+          "Hard stop until the LTV basis is reduced to the lower of documented transaction value and FMV.",
+          "Rule: Valuation — LTV value ceiling"]]
+
+      true ->
+        sp_valuation_ltv ++ [["LTV Value Ceiling", "LTV basis is within lower transaction-value / FMV ceiling", bre_status_pass,
+          "None", "Rule: Valuation — LTV value ceiling"]]
+    end
+  else
+    sp_valuation_ltv
+  end
+
+# ── 4.13 Asset-size floor and ceiling ────────────────────────────────────────────────────────
+size_floor_trigger =
+  (property_type in ["Residential Plot", "Residential Plot with Construction"] and plot_land_area_sqft > 0 and plot_land_area_sqft < 350) or
+    (property_type in ["Residential Apartment"] and to_number.(get_udf.("Property Size (sqft)*")) > 0 and to_number.(get_udf.("Property Size (sqft)*")) < 200) or
+    (return_amount.(get_prop.([:cost_of_land])) > 0 and return_amount.(get_prop.([:cost_of_land])) < 300_000)
+
+size_ceiling_trigger = plot_land_area_sqft > 5_000
+
+sp_valuation_ltv =
+  cond do
+    size_floor_trigger ->
+      sp_valuation_ltv ++ [["Asset-Size Floor", "Property falls below the configured size/value floor", bre_status_deviation,
+        "Escalate for technical/credit review: plot/house <350 sqft, apartment <200 sqft, or land value below ₹3 lakh.",
+        "Rule: Valuation — Asset-size floor"]]
+
+    is_nil(plot_land_area_raw) and property_type in ["Residential Plot", "Residential Plot with Construction"] ->
+      sp_valuation_ltv ++ [["Asset-Size Floor / Ceiling", "Plot/land area not captured", bre_status_missing,
+        "Capture plot/land area to apply the 350 sqft floor and 5,000 sqft ceiling.",
+        "Rule: Valuation — Asset-size floor and ceiling"]]
+
+    size_ceiling_trigger ->
+      sp_valuation_ltv ++ [["Asset-Size Ceiling", "Land area #{plot_land_area_sqft} sqft exceeds 5,000 sqft", bre_status_deviation,
+        "Escalate for land-use, marketability and product-fit review.",
+        "Rule: Valuation — Asset-size ceiling"]]
+
+    true ->
+      sp_valuation_ltv ++ [["Asset-Size Floor / Ceiling", "Asset size/value within configured screening limits", bre_status_pass,
+        "None", "Rule: Valuation — Asset-size floor and ceiling"]]
+  end
+
+# ── 4.14 Valuation staleness and revaluation governance ─────────────────────────────────────
+stale_primary_valuation = valuation_age_days_1 != nil and valuation_age_days_1 > 180
+annual_npa_revaluation_due = npa_status == "Yes" and (valuation_age_days_1 == nil or valuation_age_days_1 > 365)
+volatility_sampling_due = applied_loan_amount > 1_200_000
+
+sp_valuation_ltv =
+  cond do
+    is_nil(valuation_date_1) ->
+      sp_valuation_ltv ++ [["Valuation Staleness", "Primary valuation date not captured", bre_status_missing,
+        "Capture the valuer visit date to apply the six-month SARFAESI, annual-NPA and volatility-sampling rules.",
+        "Rule: Valuation — Valuation staleness"]]
+
+    stale_primary_valuation and not truthy?.(revaluation_required) ->
+      sp_valuation_ltv ++ [["Valuation Staleness", "Primary valuation is older than six months", bre_status_deviation,
+        "Mandatory revaluation is due before relying on the value.",
+        "Rule: Valuation — Valuation staleness"]]
+
+    annual_npa_revaluation_due and not truthy?.(revaluation_required) ->
+      sp_valuation_ltv ++ [["Valuation Staleness", "NPA annual revaluation is due", bre_status_deviation,
+        "Complete the mandatory annual NPA revaluation before relying on the value.",
+        "Rule: Valuation — Valuation staleness"]]
+
+    volatility_sampling_due and is_nil(volatility_sampling_flag) ->
+      sp_valuation_ltv ++ [["Valuation Staleness", "Volatility-market sampling decision not captured for POS above ₹12L", bre_status_missing,
+        "Capture whether the case was selected for volatility-market sampling and retain the sampling evidence.",
+        "Rule: Valuation — Valuation staleness"]]
+
+    true ->
+      sp_valuation_ltv ++ [["Valuation Staleness", "Valuation-age controls satisfied", bre_status_pass,
+        "None", "Rule: Valuation — Valuation staleness"]]
+  end
+
+# ── 4.15 Distress-value invocation ───────────────────────────────────────────────────────────
+sp_valuation_ltv =
+  cond do
+    is_nil(reserve_price_basis) ->
+      sp_valuation_ltv ++ [["Distress-Value Invocation", "Reserve-price basis not captured", bre_status_missing,
+        "Default the reserve-price basis to Realizable Value unless a Competent Authority approves a Distress Value downgrade.",
+        "Rule: Valuation — Distress-value invocation"]]
+
+    reserve_price_basis == "Realizable Value" ->
+      sp_valuation_ltv ++ [["Distress-Value Invocation", "Reserve price uses Realizable Value", bre_status_pass,
+        "None", "Rule: Valuation — Distress-value invocation"]]
+
+    reserve_price_basis == "Distress Value" and competent_authority_status == "Approved" ->
+      sp_valuation_ltv ++ [["Distress-Value Invocation", "Distress Value approved by Competent Authority", bre_status_deviation,
+        "Retain the authority approval and the market rationale; the downgrade is judgment-bound.",
+        "Rule: Valuation — Distress-value invocation"]]
+
+    true ->
+      sp_valuation_ltv ++ [["Distress-Value Invocation", "Distress Value selected without approved authority decision", bre_status_fail,
+        "Hard stop until Competent Authority approval and the documented market rationale are captured.",
+        "Rule: Valuation — Distress-value invocation"]]
+  end
+
 "BRE1 — Table 4 (Valuation & LTV) done"
 
 ################################################################################################
@@ -2906,28 +3630,28 @@ sp_disbursement =
         "Borrower margin / own contribution details not captured",
         bre_status_missing,
         "Capture Borrower Margin Required in Property UDF. Own contribution must be verified before first disbursement. Verify borrower contribution before disbursement.",
-        "Credit Policy Section 7.3 (LTV / Own Contribution)"]]
+        "Technical Policy §4.1.11 (Own Contribution)"]]
 
     truthy?.(borrower_margin_verified_flag) ->
       sp_disbursement ++ [["Borrower Margin Verification",
         "Own contribution verified — Required: #{format_rupees.(borrower_margin_required_val)} | Received: #{format_rupees.(borrower_margin_received_val)}",
         bre_status_pass,
         "None",
-        "Credit Policy Section 7.3 (LTV / Own Contribution)"]]
+        "Technical Policy §4.1.11 (Own Contribution)"]]
 
     borrower_margin_received_val >= borrower_margin_required_val ->
       sp_disbursement ++ [["Borrower Margin Verification",
         "Margin received (#{format_rupees.(borrower_margin_received_val)}) but verification flag not set",
         bre_status_deviation,
-        "Borrower margin appears received but the Borrower Margin Verified flag is not set. Verify bank receipts / payment proofs and update the flag. (Technical Policy Section 4.4)",
-        "Technical Policy Section 4.4 / Credit Policy Section 7.3"]]
+        "Borrower margin appears received but the Borrower Margin Verified flag is not set. Verify bank receipts / payment proofs and update the flag. (Technical Policy §4.1.11)",
+        "Technical Policy §4.1.11 (Own Contribution)"]]
 
     true ->
       sp_disbursement ++ [["Borrower Margin Verification",
         "Margin shortfall — Required: #{format_rupees.(borrower_margin_required_val)} | Received: #{format_rupees.(borrower_margin_received_val)}",
         bre_status_fail,
-        "Borrower has not contributed the required own margin. First tranche cannot be released until full margin is paid and verified. (Credit Policy Section 7.3 / Technical Policy Section 4.4)",
-        "Credit Policy Section 7.3 / Technical Policy Section 4.4"]]
+        "Borrower has not contributed the required own margin. First tranche cannot be released until full margin is paid and verified. (Technical Policy §4.1.11)",
+        "Technical Policy §4.1.11 (Own Contribution)"]]
   end
 
 # ── 5.7 Property Documentation Verification ──────────────────────────────────────────────────

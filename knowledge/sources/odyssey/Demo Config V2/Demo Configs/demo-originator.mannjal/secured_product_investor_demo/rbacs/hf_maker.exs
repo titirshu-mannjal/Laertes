@@ -3,8 +3,8 @@
 hf_maker_role = %{
   "actions" => [
     "Application Creation",
+    "Create Application",
     "Borrower Primary Information",
-#    "Document Intake",
     "Credit Assessment",
     "Technical & Legal Evaluation",
     "Deviation Management",
@@ -168,7 +168,6 @@ hf_maker_role = %{
 permissions = %{
   "Application Creation" => hf_maker_role,
   "Borrower Primary Information" => hf_maker_role,
-#  "Document Intake" => hf_maker_role,
   "Credit Assessment" => hf_maker_role,
   "Technical & Legal Evaluation" => hf_maker_role,
   "Deviation Management" => hf_maker_role,

@@ -13,7 +13,7 @@ create_sole_prop_ast = quote do
       )
       |> then(fn cs ->
         udfd = Ecto.Changeset.get_field(cs, :udfd) || %{}
-        udf_required_fields = ["Occupation*", "Lifestyle Category*", "Personal & Family Info*", "Locality Type*", "Type of Structure*", "Property Owner*"]
+        udf_required_fields = ["Occupation*", "Financial Party*", "Lifestyle Category*", "Personal & Family Info*", "Locality Type*", "Type of Structure*", "Property Owner*"]
         Enum.reduce(udf_required_fields, cs, fn field_name, acc ->
           case Map.fetch(udfd, field_name) do
             {:ok, value} when value in [nil, "", []] ->
@@ -974,7 +974,6 @@ complete_sp_kyc_ast = quote do
         applicant_only_documents =
           if is_applicant do
             [
-              {"BKYC (Udyam + CPV)", udhyam_aliases ++ cpv_aliases, bkyc_satisfied, {udhyam_record, cpv_record}},
               {"Ownership Proof", ownership_proof_aliases, nil, ownership_proof_record}
             ]
           else
@@ -1165,13 +1164,12 @@ complete_sp_kyc_ast = quote do
             ]
           end)
 
-        # Add informational message about core KYC documents
-        # BKYC message only for Applicants
+        # Business KYC is not mandatory for the phase-one individual HL path.
         info_message =
           if is_applicant do
             [
               [
-                ["text", "ℹ️ Aadhaar & PAN are mandatory KYC documents & Udyam + CPV are mandatory BKYC documents", [class: "text-xs text-blue-600 font-medium mb-2"]],
+                ["text", "ℹ️ Aadhaar, PAN and ownership proof are the applicable KYC documents for the individual HL path.", [class: "text-xs text-blue-600 font-medium mb-2"]],
                 ["text", ""]
               ]
             ]
@@ -1274,7 +1272,7 @@ complete_sp_kyc_ast = quote do
             "multi",
             [
               ["text", "All fields marked in red with asterisk symbols are mandatory", [class: "text-base text-red-600 font-semibold pb-2"]],
-              ["text", "Review KYC & BKYC proofs and ensure attachments are captured before proceeding.", [class: "text-xs text-gray-500 pb-2"]],
+              ["text", "Review the applicable KYC proofs and ensure attachments are captured before proceeding.", [class: "text-xs text-gray-500 pb-2"]],
               validation_layout,
               table_form
             ]
@@ -3526,7 +3524,7 @@ sole_prop_business_info_ast = quote do
                   end
                 },
                 %{
-                  label: "Incorporation Date[as per Udhyam]",
+                  label: "Incorporation Date[as per Udyam]",
                   render: fn record ->
                     Map.get(record, :date_of_incorporation) ||
                       Map.get(record, "date_of_incorporation") ||
@@ -9484,25 +9482,6 @@ property_info_ast = quote do
     #     x -> x
     #   end)
     #   |> LayoutUtils.attachments_at_bottom()
-    property_info_udv = fn changeset ->
-      Ecto.Changeset.validate_required(
-        changeset,
-        [:property_type, :cost_of_land, :visit_on, :distress_value, :verification_status, :structure_type],
-        message: "This field is required!"
-      )
-      |> then(fn cs ->
-        udfd = Ecto.Changeset.get_field(cs, :udfd) || %{}
-        udf_required_fields = ["Description of the property*", "Property Size (sqft)*", "Address of the property*", "Square Feet*", "Boundaries*", "East Boundary*", "West Boundary*", "North Boundary*", "South Boundary*",
-        "List of deposit of title deeds - Document 1*", "List of deposit of title deeds - Document 2*", "List of deposit of title deeds - Document 3*", "List of deposit of title deeds - Document 4*", "List of deposit of title deeds - Document 5*", "List of deposit of title deeds - Document 6*", "List of deposit of title deeds - Document 7*", "List of deposit of title deeds - Document 8*", "List of deposit of title deeds - Document 9*", "List of deposit of title deeds - Document 10*"]
-        Enum.reduce(udf_required_fields, cs, fn field_name, acc ->
-          case Map.fetch(udfd, field_name) do
-            {:ok, value} when value in [nil, "", []] ->
-              Ecto.Changeset.add_error(acc, :udfd, "#{field_name} is required")
-            _ -> acc
-          end
-        end)
-      end)
-    end
     property_info_table =
       [
         "table_form",
@@ -9579,16 +9558,14 @@ property_info_ast = quote do
               inner_id: "property-info-" <> to_string(application.id || :new),
               layout_key: "property_info",
               module_assigns: %{
-                application_id: application.id || Map.get(application, "id"),
-                udv: property_info_udv
+                application_id: application.id || Map.get(application, "id")
               }
             ],
             on_new: fn _ctx ->
               %{
                 action: :new,
                 module_assigns: %{
-                  application_id: application.id || Map.get(application, "id"),
-                  udv: property_info_udv
+                  application_id: application.id || Map.get(application, "id")
                 }
               }
             end,
@@ -9597,8 +9574,7 @@ property_info_ast = quote do
                 action: :edit,
                 module_assigns: %{
                   application_id: application.id || Map.get(application, "id"),
-                  property_info: rec,
-                  udv: property_info_udv
+                  property_info: rec
                 }
               }
             end
@@ -9627,6 +9603,159 @@ property_info_ast = quote do
 end
 
 property_info_encoded = property_info_ast |> Macro.to_string() |> Base.encode64()
+
+pre_disbursal_release_gate_ast = quote do
+  fn application, _user ->
+    property_info =
+      case Map.get(application, :property_info) || Map.get(application, "property_info") || [] do
+        [first | _] -> first
+        _ -> %{}
+      end
+
+    loan_requirement =
+      Map.get(application, :loan_requirement) ||
+        Map.get(application, "loan_requirement") ||
+        %{}
+
+    sub_product =
+      Map.get(loan_requirement, :end_use) ||
+        Map.get(loan_requirement, "end_use") ||
+        ""
+
+    bt_sub_products = [
+      "Home Loan Balance Transfer[HL]",
+      "Balance Transfer[LAP]",
+      " Balance Transfer and Top-Up[LAP]",
+      "Balance Transfer and Top-Up[LAP]",
+      "Top Up for Home Loan Balance Transfer Customer[LAP]"
+    ]
+
+    bt_case? = String.trim(to_string(sub_product)) in Enum.map(bt_sub_products, &String.trim/1)
+
+    parse_amount = fn value ->
+      case value do
+        value when is_integer(value) -> value * 1.0
+        value when is_float(value) -> value
+        value when is_binary(value) ->
+          cleaned = value |> String.replace(~r/[^0-9.\-]/, "") |> String.trim()
+
+          case Float.parse(cleaned) do
+            {amount, ""} -> amount
+            {amount, _rest} -> amount
+            :error -> 0.0
+          end
+        _ -> 0.0
+      end
+    end
+
+    truthy? = fn value -> value in [true, "true", "True", "TRUE", "yes", "Yes", "YES", 1, "1"] end
+
+    pre_disbursal_gate_udv = fn changeset ->
+      udfd = Ecto.Changeset.get_field(changeset, :udfd) || %{}
+      margin_required = parse_amount.(Map.get(udfd, "Borrower Margin Required"))
+      margin_received = parse_amount.(Map.get(udfd, "Borrower Margin Received"))
+      margin_verified? = truthy?.(Map.get(udfd, "Borrower Margin Verified"))
+      cersai_status = Map.get(udfd, "CERSAI Search Status")
+      charge_type = Map.get(udfd, "Existing Charge Type")
+      bt_status = Map.get(udfd, "BT Charge Satisfaction Status")
+
+      own_contribution_clear? =
+        margin_required > 0 and margin_received >= margin_required and margin_verified?
+
+      cersai_clear? =
+        (cersai_status == "Clear" and charge_type == "None") or
+          (bt_case? and cersai_status == "Charge Found" and charge_type == "BT" and
+             bt_status in ["Pending Post-Disbursement", "Satisfied", "Evidence Received"])
+
+      changeset
+      |> then(fn cs ->
+        if own_contribution_clear? do
+          cs
+        else
+          Ecto.Changeset.add_error(
+            cs,
+            :udfd,
+            "Disbursal blocked: record the required and received own contribution, then verify full receipt (Technical Policy §4.1.11)."
+          )
+        end
+      end)
+      |> then(fn cs ->
+        if cersai_clear? do
+          cs
+        else
+          Ecto.Changeset.add_error(
+            cs,
+            :udfd,
+            "Disbursal blocked: record CERSAI as Clear with no charge, or record a BT charge with its satisfaction status for a BT case (LP-017; Legal Policy §11)."
+          )
+        end
+      end)
+    end
+
+    udfd = Map.get(property_info, :udfd) || Map.get(property_info, "udfd") || %{}
+
+    gate_status =
+      if truthy?.(Map.get(udfd, "Borrower Margin Verified")) and
+           Map.get(udfd, "CERSAI Search Status") in ["Clear", "Charge Found"] do
+        "Captured — save the record to validate both release conditions."
+      else
+        "Blocked — complete and save both release conditions."
+      end
+
+    records = if map_size(property_info) == 0, do: [], else: [property_info]
+
+    gate_table = [
+      "table_form",
+      %{
+        title: "Own Contribution and CERSAI Release Gate",
+        records: records,
+        row_id: fn rec ->
+          (Map.get(rec, :id) || Map.get(rec, "id") || to_string(System.unique_integer([:positive])))
+          |> to_string()
+        end,
+        columns: [
+          %{label: "Gate status", render: fn _rec -> gate_status end},
+          %{label: "CERSAI", render: fn rec ->
+            rec_udfd = Map.get(rec, :udfd) || Map.get(rec, "udfd") || %{}
+            Map.get(rec_udfd, "CERSAI Search Status") || "Not Searched"
+          end}
+        ],
+        form: %{
+          action_form: [
+            target_module: DashWeb.PropertyInfoLive.FormComponent,
+            inner_id: "pre-disbursal-release-gate-" <> to_string(application.id || :new),
+            layout_key: "property_info",
+            module_assigns: %{application_id: application.id || Map.get(application, "id"), udv: pre_disbursal_gate_udv}
+          ],
+          on_new: fn _ctx ->
+            %{action: :new, module_assigns: %{application_id: application.id || Map.get(application, "id"), udv: pre_disbursal_gate_udv}}
+          end,
+          on_edit: fn rec, _ctx ->
+            %{
+              action: :edit,
+              module_assigns: %{
+                application_id: application.id || Map.get(application, "id"),
+                property_info: rec,
+                udv: pre_disbursal_gate_udv
+              }
+            }
+          end
+        }
+      }
+    ]
+
+    [[
+      "pre-disbursal-release-gate",
+      ["text", "Own Contribution and CERSAI Release Gate"],
+      ["multi", [
+        ["text", "Disbursal remains blocked until this record saves with both conditions satisfied.", [class: "mb-2 text-sm font-semibold text-red-700"]],
+        gate_table
+      ]]
+    ]]
+  end
+end
+
+pre_disbursal_release_gate_encoded = pre_disbursal_release_gate_ast |> Macro.to_string() |> Base.encode64()
 
 borrower_property_share_ast = quote do
   fn application, _user ->
@@ -9883,7 +10012,7 @@ sanction_details_ast = quote do
         %{"name" => "PG stamp Ref. No*", "type" => "text"},
         %{"name" => "Agreement Executed Date*", "type" => "date"},
         %{"name" => "Total Interest Amount*", "type" => "text"},
-        %{"name" => "Total Amount to be paid by Borrower*", "type" => "text"}
+        %{"name" => "Total Amount to be paid by Borrower*", "type" => "text"},
         ]
       }
 
@@ -10620,7 +10749,7 @@ sanction_details_editable_ast = quote do
       %{"name" => "PG stamp Ref. No*", "type" => "text"},
       %{"name" => "Agreement Executed Date*", "type" => "date"},
       %{"name" => "Total Interest Amount*", "type" => "text"},
-      %{"name" => "Total Amount to be paid by Borrower*", "type" => "text"}
+      %{"name" => "Total Amount to be paid by Borrower*", "type" => "text"},
     ]
 
     sanction_details_layout =
@@ -14636,8 +14765,14 @@ loan_requirement = %{
   "loan_requirement" => [
     %{"name" => "Loan Amount in Words*", "type" => "text"},
     %{"name" => "Processing Fee Percentage*", "type" => "options", "prompt" => "Select the PF%", "options" => ["2.0", "2.25", "2.5", "2.75", "3.0"]},
-    %{"name" => "Product*", "type" => "options", "prompt" => "Select the Product", "options" => ["HL", "LAP"]}
-    #%{"name" => "end_use", "type" => "options", "prompt" => "Select the Sub Product", "options" => ["Builder Purchase property[HL]", "Resale Purchase property[HL]", "Self-construction property[HL]", "Home Improvement Loan[HL]", "Home Extension Loan[HL]", "Purchase for Plot and Construction[HL]", "Home Loan Balance Transfer[HL]", "Property Loan[LAP]", "Balance Transfer[LAP]", " Balance Transfer and Top-Up[LAP]", "Existing Top Up for Internal Customer - HL[LAP]", "Existing Top Up for Internal Customer[LAP]", "Top Up for Home Loan Balance Transfer Customer[LAP]"]}
+    %{"name" => "Product*", "type" => "options", "prompt" => "Select the Product", "options" => ["HL"]},
+    %{"name" => "Program Type", "type" => "options", "prompt" => "Select the underwriting program", "options" => ["Standard", "Banking Surrogate", "Low LTV Surrogate"]},
+    %{"name" => "Total Exposure Including Insurance", "type" => "number"},
+    %{"name" => "Income Assessment Completed", "type" => "boolean"},
+    %{"name" => "Latest ITR Available", "type" => "boolean"},
+    %{"name" => "Bank Statement RCU Verified", "type" => "boolean"},
+    %{"name" => "Loan Credits Removed From ABB", "type" => "boolean"}
+    #%{"name" => "end_use", "type" => "options", "prompt" => "Select the Sub Product", "options" => ["Builder Purchase property[HL]", "Resale Purchase property[HL]", "Self-construction property[HL]", "Home Improvement Loan[HL]", "Home Extension Loan[HL]", "Purchase for Plot and Construction[HL]", "Home Loan Balance Transfer[HL]"]}
   ]
 }
 
@@ -14677,9 +14812,21 @@ deviation_related_to_options_by_type_pre_sanction = %{
     "Transaction Activity",
     "EMI/Chq Bounce Check 1",
     "EMI/Chq Bounce Check 2",
-    "Surrogate — Bank Vintage",
+    "Surrogate — HL Ticket",
+    "Surrogate — ITR",
+    "Surrogate — Income Assessment",
+    "Surrogate — Bank Statement RCU",
+    "Surrogate — Primary Bank Vintage",
+    "Surrogate — Other Bank Vintage",
     "Surrogate — EMI vs ABB",
-    "Surrogate — Bank Account Count"
+    "Surrogate — EMI / ABB",
+    "Surrogate — Bank Account Count",
+    "Surrogate — Monthly Activity",
+    "Surrogate — Inward Bounces",
+    "Surrogate — Outward Bounces",
+    "Surrogate — CC/OD Exclusion",
+    "Surrogate — Loan Credits Removed",
+    "Surrogate — ABB Floor"
   ],
   "BUSINESS AND REFERENCES" => [
     "Income Documentation",
@@ -14732,6 +14879,7 @@ deviation_related_to_options_by_type_pre_sanction = %{
   "VALUATION & LTV" => [
     "Valuation Basis",
     "Conservative Valuation Principle",
+    "Surrogate — HL LTV",
     "Second Valuation Trigger",
     "Second Valuation Completion",
     "Final Valuation Considered",
@@ -15257,7 +15405,7 @@ stages = [
   ["Borrower Primary Information", [
     [0, "capture_borrower_information**", "Capture Borrower Information", "Capture borrower/co-applicant basics, relationship, profile, and contacts", "data_capture", ["maker:role:hf_maker"], [["Borrower Details", create_sole_prop_encoded], ["KYC/KYB", complete_sp_kyc_encoded]], [], "1d"],
     [1, "capture_basic_property_details_and_complete_login_check**", "Capture Basic Property Details and Complete Login Check", "Capture basic property snapshot and validate minimum login completeness", "validation", ["maker:role:hf_maker"], [["Property Details", property_info_encoded]], [], "1d"],
-    [2, "specify_product_sub_product_and_loan_requirement**", "Specify Product, Sub-Product, and Loan Requirement", "Select HL / LAP, sub-product, amount, tenure, purpose/end use", "data_capture", ["maker:role:hf_maker"], [["Loan Requirement", loan_requirements_encoded]], [], "1d", %{task_origin: :udc, disable_user_actions: true}]
+    [2, "specify_product_sub_product_and_loan_requirement**", "Specify Product, Sub-Product, and Loan Requirement", "Select the HL sub-product, amount, tenure, and purpose/end use", "data_capture", ["maker:role:hf_maker"], [["Loan Requirement", loan_requirements_encoded]], [], "1d", %{task_origin: :udc, disable_user_actions: true}]
   ]],
 
   # ["Document Intake", [
@@ -15296,20 +15444,20 @@ stages = [
 
   ["Sanction Decision", [
     [0, "structure_sanction_terms**", "Structure Sanction Terms", "Finalize sanctionable amount, tenure (months), ROI/pricing, repayment instrument, fees/insurance, and condition precedent list based on policy outputs.", "documentation", ["maker:role:hf_maker"], [["Sanction capture", sanction_capture_encoded], ["Sanction details (summary)", sanction_details_encoded], ["Loan application fee", loan_application_fee_encoded], ["Insurance", insurance_encoded]], [], "1d"],
-    [1, "sanction_approval**", "Sanction Approval", "Approve / Reject / Send Back the application; ensure all sanction-blocking BREs are Pass or approved as Deviations.", "verification", ["maker:role:hf_maker"], [["Sanction decision (CAD)", cad_sanction_details_encoded], ["Sanction details (editable)", sanction_details_editable_encoded], ["Application overview", application_overview_encoded]], [], "1d"],
+    [1, "sanction_approval**", "Sanction Approval", "Approve / Reject / Send Back the application; ensure all sanction-blocking BREs are Pass or approved as Deviations.", "verification", ["maker:role:mhfcl_sanction_approver"], [["Sanction decision (CAD)", cad_sanction_details_encoded], ["Sanction details (editable)", sanction_details_editable_encoded], ["Application overview", application_overview_encoded]], [], "1d"],
     [2, "sanction_communication**", "Sanction Communication", "Generate/store sanction letter and communicate conditions and validity; attach sanction artifacts.", "documentation", ["maker:role:hf_maker"], [["Sanction checklist & letter", sanction_checklist_form_docgen_encoded], ["Sanction letter & fees", sanction_letter_fees_encoded], ["Application overview", application_overview_encoded]], [], "1d"],
     [3, "esign**", "E-Sign", "Trigger the e-signature request to applicants through the query workflow for digital execution of loan documents.", "documentation", ["maker:role:hf_maker"], [["KFS Esign", kfs_esign_actions_encoded]], [], "2d"],
   ]],
 
   ["Pre-Disbursal Compliance", [
-    [0, "pre_disbursal_readiness_cp_review**", "Pre-Disbursal Readiness and CP Review", "Verify sanction CPs, ensure all sanction-blocking items are cleared, confirm deviation approvals, and check readiness to initiate disbursal.", "validation", ["maker:role:hf_maker"], [["Sanction details (CP / UDF)", sanction_details_editable_encoded], ["Document checklist", document_checklist_summary_encoded], ["Application overview", application_overview_encoded]], [], "1d"],
+    [0, "pre_disbursal_readiness_cp_review**", "Pre-Disbursal Readiness and CP Review", "Verify sanction CPs, ensure all sanction-blocking items are cleared, confirm deviation approvals, and save the own-contribution/CERSAI release gate before initiating disbursal.", "validation", ["maker:role:hf_maker"], [["Own contribution and CERSAI release gate", pre_disbursal_release_gate_encoded], ["Sanction details (CP / UDF)", sanction_details_editable_encoded], ["Document checklist", document_checklist_summary_encoded], ["Application overview", application_overview_encoded]], [], "1d"],
     [1, "mortgage_document_readiness**", "Mortgage and Original Document Readiness", "Confirm mortgage type, mortgage registration readiness/date, original title documents readiness, and legal/technical prerequisites for charge creation.", "validation", ["maker:role:hf_maker"], [["Property details", property_info_encoded]], [], "1d"],
     [2, "payee_disbursal_setup**", "Payee and Disbursal Setup", "Capture beneficiary details, disbursal bank account, deductions, fees/insurance setup, and tranche setup readiness.", "documentation", ["maker:role:hf_maker"], [["Disbursal details", disbursal_details_encoded], ["Loan application fee", loan_application_fee_encoded], ["Insurance", insurance_encoded], ["Sanction details (CP / UDF)", sanction_details_editable_encoded]], [], "1d"]
   ]],
 
   ["Disbursal", [
-    [0, "disbursal_recommendation_tranche**", "Disbursal recommendation and tranche decision", "Decide single vs stage-wise disbursal, release amount, and tranche basis using sanction and technical readiness (disbursal_details, property construction / udfd).", "assessment", ["maker:role:hf_maker"], [["Disbursal details", disbursal_details_encoded], ["Property / construction", property_info_encoded]], [], "1d"],
-    [1, "execute_disbursal**", "Execute disbursal", "Release funds and capture amount, tranche, deductions, effective date, beneficiary and bank account details.", "assessment", ["maker:role:hf_maker"], [["Disbursal details", disbursal_details_encoded], ["Deductions", disbursal_esign_encoded]], [], "1d"]
+    [0, "disbursal_recommendation_tranche**", "Disbursal recommendation and tranche decision", "Decide single vs stage-wise disbursal, release amount, and tranche basis using sanction and technical readiness (disbursal_details, property construction / udfd).", "assessment", ["maker:role:hf_maker"], [["Disbursal details", disbursal_details_encoded], ["Property / construction", property_info_encoded]], ["pre_disbursal_readiness_cp_review", "mortgage_document_readiness", "payee_disbursal_setup"], "1d"],
+    [1, "execute_disbursal**", "Execute disbursal", "Record the lender disbursal: amount, tranche, deductions, effective date, UTR and beneficiary details.", "assessment", ["maker:role:hf_maker"], [["Disbursal details", disbursal_details_encoded], ["Deductions", disbursal_esign_encoded]], ["pre_disbursal_readiness_cp_review", "mortgage_document_readiness", "payee_disbursal_setup"], "1d"]
   ]],
 
   ["Post-Disbursal / PDD", [
@@ -15381,10 +15529,10 @@ sole_proprietorship = %{
   "sole_proprietorships" => [
     %{"name" => "Personal & Family Info*", "type" => "text"},
     %{"name" => "Occupation*", "type" => "options", "prompt" => "Select the Occupation", "options" => ["Self Employed", "Salaried", "Daily wager", "Retired", "House wife", "Agriculturist", "Student"]},
-    %{"name" => "Locality Type*", "type" => "options", "prompt" => "Select the Locality Type*", "options" => ["Urban - residential - Posh/Upper class", "Urban - residential - Middle class", "Urban - residential - Chawl/Lower class", "Semi-Urban - residential - Posh/Upper class", "Semi-Urban - residential - Middle class", "Semi-Urban - residential - Chawl/Lower class", "Rural- residential - Posh/Upper class", "Rural- residential - Middle class", "Rural- residential - Chawl/Lower class"]},
-    %{"name" => "Type of Structure*", "type" => "options", "prompt" => "Select the Structure Type", "options" => ["Bungalow / Willa",	"Flat / Apratment", "Row house", "Indipendent house - RCC walls and ceilings", "Indipendent house - RCC walls, Tin shed ceilings",	"Indipendent house - RCC walls, Roof tile ceilings",	"Indipendent house - tin shed walls & ceilings",	"Indipendent house - Wodden structure",	"Indipendent house - Kachha structure"]},
+    %{"name" => "Financial Party*", "type" => "options", "prompt" => "Is this party's income considered for the loan?", "options" => ["Yes", "No"]},
+    %{"name" => "Locality Type*", "type" => "options", "prompt" => "Select the Locality Type*", "options" => ["Urban - residential", "Semi-urban - residential", "Rural - residential"]},
+    %{"name" => "Type of Structure*", "type" => "options", "prompt" => "Select the Structure Type", "options" => ["Bungalow / Villa", "Flat / Apartment", "Row house", "Independent house - RCC walls and ceilings", "Independent house - RCC walls, Tin shed ceilings", "Independent house - RCC walls, Roof tile ceilings", "Independent house - tin shed walls & ceilings", "Independent house - Wodden structure", "Independent house - Kachha structure"]},
     %{"name" => "Lifestyle Category*", "type" => "options", "prompt" => "Select the Lifestyle Category", "options" => ["Essential", "Comfort", "Luxury"]},
-    %{"name" => "Habits of earning members impacting health & finances*", "type" => "options", "prompt" => "Select the Tye of Habits", "options" => ["Smoking", "Alcohol", "Tobacco", "Gambling"], "many" => "true"},
     %{"name" => "Applicant Info Verified", "type" => "boolean"},
     %{"name" => "Nominee**", "type" => "boolean"},
     %{"name" => "Property Owner*", "type" => "options", "prompt" => "Select", "options" => ["Yes", "No"]},
@@ -15512,22 +15660,18 @@ property_info_udf = %{
     %{"name" => "Property Address", "type" => "text"},
     %{"name" => "Lat-Long", "type" => "text"},
     %{"name" => "Property Size (sqft)*", "type" => "number"},
-    %{"name" => "Address same as doc", "type" => "boolean"},
     %{"name" => "East Boundary*", "type" => "text"},
     %{"name" => "West Boundary*", "type" => "text"},
     %{"name" => "North Boundary*", "type" => "text"},
     %{"name" => "South Boundary*", "type" => "text"},
-    %{"name" => "Valuation Report Captured", "type" => "boolean"},
     %{"name" => "Market Value 1", "type" => "text"},
     %{"name" => "Realizable Value 1", "type" => "text"},
     %{"name" => "Transaction Value", "type" => "text"},
-    %{"name" => "Second Valuation Threshold", "type" => "text"},
     %{"name" => "Second Valuation Required", "type" => "boolean"},
     %{"name" => "Market Value 2", "type" => "text"},
     %{"name" => "Realizable Value 2", "type" => "text"},
     %{"name" => "Final Valuation Considered", "type" => "text"},
     %{"name" => "Land Use Type", "type" => "options", "prompt" => "Select Land Use", "options" => ["Residential", "Commercial", "Mixed", "Agricultural", "Converted Residential"]},
-    %{"name" => "NA Order Available", "type" => "boolean"},
     %{"name" => "Municipal Approval Available", "type" => "boolean"},
     %{"name" => "Sanctioned Plan Available", "type" => "boolean"},
     %{"name" => "Approved Plan Compliance Status", "type" => "options", "prompt" => "Select Plan Compliance", "options" => ["Compliant", "Minor Deviation", "Major Deviation", "Not Available"]},
@@ -15537,14 +15681,11 @@ property_info_udf = %{
     %{"name" => "Is Legally Restricted Zone", "type" => "boolean"},
     %{"name" => "Has Motorable Road Access", "type" => "boolean"},
     %{"name" => "Marketability Rating", "type" => "options", "prompt" => "Select Marketability", "options" => ["High", "Medium", "Low"]},
-    %{"name" => "Resale Demand Rating", "type" => "options", "prompt" => "Select Resale Demand", "options" => ["High", "Medium", "Low"]},
     %{"name" => "Site Address Matches Legal Docs", "type" => "boolean"},
     %{"name" => "Boundary Match Status", "type" => "options", "prompt" => "Select Boundary Match", "options" => ["Match", "Partial", "Mismatch"]},
-    %{"name" => "Location Match Status", "type" => "boolean"},
     %{"name" => "Structural Soundness Status", "type" => "options", "prompt" => "Select Structural Status", "options" => ["Sound", "Minor Defect", "Unsafe"]},
     %{"name" => "Verified Construction Progress", "type" => "text"},
     %{"name" => "Technical Deviation Severity", "type" => "options", "prompt" => "Select Deviation Severity", "options" => ["None", "Minor", "Major"]},
-    %{"name" => "Technical Deviation Approved", "type" => "boolean"},
     %{"name" => "Disbursement Type", "type" => "options", "prompt" => "Select Disbursement Type", "options" => ["Ready Property", "Builder Under-Construction", "Self Construction", "Plot + Construction"]},
     %{"name" => "Builder Demand Stage", "type" => "text"},
     %{"name" => "Construction Milestone Verified", "type" => "boolean"},
@@ -15557,9 +15698,156 @@ property_info_udf = %{
     %{"name" => "Borrower Margin Verified", "type" => "boolean"},
     %{"name" => "End Use Verified", "type" => "boolean"},
     %{"name" => "Property Documents Complete", "type" => "boolean"},
+    %{"name" => "document_1", "label" => "Document 1", "type" => "text"},
+    %{"name" => "original_required_1", "label" => "Original Required 1", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_1", "label" => "Document Available 1", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_1", "label" => "Original Available 1", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_1", "label" => "Time of Submission Approved 1", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_2", "label" => "Document 2", "type" => "text"},
+    %{"name" => "original_required_2", "label" => "Original Required 2", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_2", "label" => "Document Available 2", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_2", "label" => "Original Available 2", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_2", "label" => "Time of Submission Approved 2", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_3", "label" => "Document 3", "type" => "text"},
+    %{"name" => "original_required_3", "label" => "Original Required 3", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_3", "label" => "Document Available 3", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_3", "label" => "Original Available 3", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_3", "label" => "Time of Submission Approved 3", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_4", "label" => "Document 4", "type" => "text"},
+    %{"name" => "original_required_4", "label" => "Original Required 4", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_4", "label" => "Document Available 4", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_4", "label" => "Original Available 4", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_4", "label" => "Time of Submission Approved 4", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_5", "label" => "Document 5", "type" => "text"},
+    %{"name" => "original_required_5", "label" => "Original Required 5", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_5", "label" => "Document Available 5", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_5", "label" => "Original Available 5", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_5", "label" => "Time of Submission Approved 5", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_6", "label" => "Document 6", "type" => "text"},
+    %{"name" => "original_required_6", "label" => "Original Required 6", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_6", "label" => "Document Available 6", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_6", "label" => "Original Available 6", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_6", "label" => "Time of Submission Approved 6", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_7", "label" => "Document 7", "type" => "text"},
+    %{"name" => "original_required_7", "label" => "Original Required 7", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_7", "label" => "Document Available 7", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_7", "label" => "Original Available 7", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_7", "label" => "Time of Submission Approved 7", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_8", "label" => "Document 8", "type" => "text"},
+    %{"name" => "original_required_8", "label" => "Original Required 8", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_8", "label" => "Document Available 8", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_8", "label" => "Original Available 8", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_8", "label" => "Time of Submission Approved 8", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_9", "label" => "Document 9", "type" => "text"},
+    %{"name" => "original_required_9", "label" => "Original Required 9", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_9", "label" => "Document Available 9", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_9", "label" => "Original Available 9", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_9", "label" => "Time of Submission Approved 9", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_10", "label" => "Document 10", "type" => "text"},
+    %{"name" => "original_required_10", "label" => "Original Required 10", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_10", "label" => "Document Available 10", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_10", "label" => "Original Available 10", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_10", "label" => "Time of Submission Approved 10", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_11", "label" => "Document 11", "type" => "text"},
+    %{"name" => "original_required_11", "label" => "Original Required 11", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_11", "label" => "Document Available 11", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_11", "label" => "Original Available 11", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_11", "label" => "Time of Submission Approved 11", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_12", "label" => "Document 12", "type" => "text"},
+    %{"name" => "original_required_12", "label" => "Original Required 12", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_12", "label" => "Document Available 12", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_12", "label" => "Original Available 12", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_12", "label" => "Time of Submission Approved 12", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_13", "label" => "Document 13", "type" => "text"},
+    %{"name" => "original_required_13", "label" => "Original Required 13", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_13", "label" => "Document Available 13", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_13", "label" => "Original Available 13", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_13", "label" => "Time of Submission Approved 13", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_14", "label" => "Document 14", "type" => "text"},
+    %{"name" => "original_required_14", "label" => "Original Required 14", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_14", "label" => "Document Available 14", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_14", "label" => "Original Available 14", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_14", "label" => "Time of Submission Approved 14", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_15", "label" => "Document 15", "type" => "text"},
+    %{"name" => "original_required_15", "label" => "Original Required 15", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_15", "label" => "Document Available 15", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_15", "label" => "Original Available 15", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_15", "label" => "Time of Submission Approved 15", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
+    %{"name" => "document_16", "label" => "Document 16", "type" => "text"},
+    %{"name" => "original_required_16", "label" => "Original Required 16", "type" => "options", "prompt" => "Select Requirement", "options" => ["Yes", "No", "Conditional", "N/A"]},
+    %{"name" => "document_available_16", "label" => "Document Available 16", "type" => "options", "prompt" => "Select Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "original_available_16", "label" => "Original Available 16", "type" => "options", "prompt" => "Select Original Availability", "options" => ["Available", "Not Available", "Partial", "Pending", "N/A"]},
+    %{"name" => "time_of_submission_approved_16", "label" => "Time of Submission Approved 16", "type" => "options", "prompt" => "Select Submission Treatment", "options" => ["Sanction", "OTC", "PDD", "Waiver"]},
     %{"name" => "Legal Docs Verified", "type" => "boolean"},
     %{"name" => "Technical Docs Verified", "type" => "boolean"},
-    %{"name" => "Pre-Disbursement Docs Verified", "type" => "boolean"}
+    %{"name" => "Pre-Disbursement Docs Verified", "type" => "boolean"},
+    # Title, legal and ownership evidence (Rule set: 13-year title chain,
+    # CERSAI resolution, complete ownership structure and litigation clearance).
+    %{"name" => "Title Search Period (Years)", "type" => "number"},
+    %{"name" => "Title Chain Status", "type" => "options", "prompt" => "Select Title Chain Status", "options" => ["Complete", "Gap Identified", "Pending Legal Review", "Not Available"]},
+    %{"name" => "Title Search Report Available", "type" => "boolean"},
+    %{"name" => "CERSAI Search Status", "type" => "options", "prompt" => "Select CERSAI Status", "options" => ["Clear", "Charge Found", "Not Searched"]},
+    %{"name" => "Existing Charge Type", "type" => "options", "prompt" => "Select Charge Type", "options" => ["None", "Non-BT", "BT"]},
+    %{"name" => "Existing Lender NOC Status", "type" => "options", "prompt" => "Select NOC Status", "options" => ["Not Required", "Pending", "Received", "Invalid"]},
+    %{"name" => "BT Charge Satisfaction Status", "type" => "options", "prompt" => "Select BT Charge Status", "options" => ["Not Applicable", "Pending Post-Disbursement", "Satisfied", "Evidence Received"]},
+    %{"name" => "Litigation / Lis Pendens Status", "type" => "options", "prompt" => "Select Litigation Status", "options" => ["None", "Pending", "Cleared", "Not Verified"]},
+    %{"name" => "Legal Owner Count", "type" => "number"},
+    %{"name" => "All Legal Owners in Loan Structure", "type" => "boolean"},
+    %{"name" => "Residential Use Permitted", "type" => "boolean"},
+    %{"name" => "Conversion / NA Certificate Status", "type" => "options", "prompt" => "Select Conversion Status", "options" => ["Not Required", "Available", "Pending", "Not Available"]},
+    %{"name" => "Original Title Deed Status", "type" => "options", "prompt" => "Select Title Deed Status", "options" => ["Available", "Not Available", "Not Applicable", "Pending"]},
+    %{"name" => "Immediate Previous Owner Title Deed Status", "type" => "options", "prompt" => "Select Previous Deed Status", "options" => ["Available", "Not Available", "Not Applicable", "Pending"]},
+    %{"name" => "Title / Legal Remarks", "type" => "textarea"},
+   # Statutory plan, deviation and structural-certification evidence.
+    %{"name" => "Plan Requirement Outcome", "type" => "options", "prompt" => "Select Plan Requirement", "options" => ["Required", "Old Property Relaxation", "Not Required", "Pending Review"]},
+    %{"name" => "Old Property Alternative Evidence Status", "type" => "options", "prompt" => "Select Alternative Evidence", "options" => ["Complete", "Incomplete", "Not Applicable"]},
+    %{"name" => "Technical Deviation Type", "type" => "options", "many" => true, "prompt" => "Select Deviation Type", "options" => ["None", "Horizontal", "Vertical", "Front Setback", "FSI", "Additional Floor", "Other"]},
+    %{"name" => "Front Setback Compliance Status", "type" => "options", "prompt" => "Select Setback Status", "options" => ["Compliant", "Breach", "Portico Exception", "Not Verified"]},
+    %{"name" => "FSI Compliance Status", "type" => "options", "prompt" => "Select FSI Status", "options" => ["Compliant", "Breach", "Not Verified"]},
+    %{"name" => "Additional Floor Present", "type" => "boolean"},
+    %{"name" => "Structural Stability Certificate Status", "type" => "options", "prompt" => "Select Structural Certificate Status", "options" => ["Not Required", "Pending", "Received", "Unacceptable"]},
+    %{"name" => "Deviation Pre-Ratification Status", "type" => "options", "prompt" => "Select Deviation Status", "options" => ["Not Required", "Pending", "Approved", "Rejected"]},
+    # Cross-document identity, boundary, access and area evidence.
+    %{"name" => "Boundary Evidence Verified", "type" => "boolean"},
+    %{"name" => "Boundary Indemnity Status", "type" => "options", "prompt" => "Select Indemnity Status", "options" => ["Not Required", "Pending", "Received", "Accepted"]},
+    %{"name" => "Name / Identity Match Status", "type" => "options", "prompt" => "Select Identity Match", "options" => ["Match", "Minor Difference", "Mismatch", "Not Verified"]},
+    %{"name" => "Access Width (ft)", "type" => "number"},
+    %{"name" => "Documented Area (sqft)", "type" => "number"},
+    %{"name" => "Measured Area (sqft)", "type" => "number"},
+    %{"name" => "Area Match Status", "type" => "options", "prompt" => "Select Area Match", "options" => ["Match", "Variance", "Unresolved", "Not Verified"]},
+    %{"name" => "Plot / Land Area (sqft)", "type" => "number"},
+    # Valuation, revaluation and distress-value governance.
+    %{"name" => "Valuation 1 Type", "type" => "options", "prompt" => "Select Valuation Type", "options" => ["Internal", "Independent"]},
+    %{"name" => "Valuation 2 Type", "type" => "options", "prompt" => "Select Valuation Type", "options" => ["Internal", "Independent"]},
+    %{"name" => "Valuation Date 1", "type" => "date"},
+    %{"name" => "Valuation Date 2", "type" => "date"},
+    %{"name" => "Second Technical Visit Completed", "type" => "boolean"},
+    %{"name" => "NPA Status", "type" => "options", "prompt" => "Select NPA Status", "options" => ["Yes", "No"]},
+    %{"name" => "Revaluation Required", "type" => "boolean"},
+    %{"name" => "Volatility Sampling Flag", "type" => "boolean"},
+    %{"name" => "Reserve Price Basis", "type" => "options", "prompt" => "Select Reserve Price Basis", "options" => ["Realizable Value", "Distress Value"]},
+    %{"name" => "Competent Authority Approval Status", "type" => "options", "prompt" => "Select Authority Approval", "options" => ["Not Required", "Pending", "Approved", "Rejected"]},
+    # Location, hazard, CRZ, negative-location and habitation evidence.
+    %{"name" => "Hazard Proximity Type", "type" => "options", "many" => true, "prompt" => "Select Hazard Proximity", "options" => ["Waterbody", "River", "Canal", "Railway", "HT Line", "None"]},
+    %{"name" => "Hazard Setback Distance (ft)", "type" => "number"},
+    %{"name" => "Hazard Setback Compliance Status", "type" => "options", "prompt" => "Select Hazard Setback Status", "options" => ["Compliant", "Breach", "Not Verified", "Not Applicable"]},
+    %{"name" => "CRZ Applicable", "type" => "boolean"},
+    %{"name" => "Distance from HTL (m)", "type" => "number"},
+    %{"name" => "CRZ Classification", "type" => "text"},
+    %{"name" => "CRZ Compliance Status", "type" => "options", "prompt" => "Select CRZ Status", "options" => ["Compliant", "Breach", "Pending Review", "Not Applicable"]},
+    %{"name" => "Negative Location Type", "type" => "options", "many" => true, "prompt" => "Select Negative Location", "options" => ["Demolition List", "Road Widening", "Religious Place Adjacency", "Community Dominant Area", "Negative Area", "None"]},
+    %{"name" => "Negative Location Approval Status", "type" => "options", "prompt" => "Select Location Approval", "options" => ["Not Required", "Pending", "Approved", "Rejected"]},
+    %{"name" => "Development / Habitation Percentage", "type" => "number"},
+    %{"name" => "Development / Habitation Assessment Basis", "type" => "textarea"},
+    %{"name" => "Basic Utilities Available", "type" => "boolean"},
+    %{"name" => "Occupancy Certificate Available", "type" => "boolean"},
+    %{"name" => "Resale Restrictions Present", "type" => "boolean"},
+    %{"name" => "Landslide or Earthquake Sensitive", "type" => "boolean"},
+    %{"name" => "Hazardous Industry or Waste Proximity", "type" => "boolean"},
+    %{"name" => "High Crime or Social Unrest Area", "type" => "boolean"},
+    %{"name" => "Property Taxes and Utilities Current", "type" => "boolean"},
+    %{"name" => "Stamp Duty and Registration Charges Clear", "type" => "boolean"},
+    %{"name" => "Valuation Risk Cleared", "type" => "boolean"}
   ]
 }
 
@@ -15567,7 +15855,11 @@ borrower_property_share_udf = %{
   "borrower_property_shares" => [
     %{"name" => "Borrower Name*", "type" => "text"},
     %{"name" => "Property Share (%)*", "type" => "text"},
-    %{"name" => "Property Description", "type" => "text"}
+    %{"name" => "Property Description", "type" => "text"},
+    %{"name" => "Legal Owner Name*", "type" => "text"},
+    %{"name" => "Applicant / Co-Applicant Role", "type" => "options", "prompt" => "Select Role", "options" => ["Applicant", "Co-Applicant", "Other"]},
+    %{"name" => "Included in Loan Structure", "type" => "boolean"},
+    %{"name" => "Ownership Evidence Status", "type" => "options", "prompt" => "Select Ownership Evidence", "options" => ["Verified", "Pending", "Not Available"]}
   ]
 }
 
@@ -15605,9 +15897,6 @@ udf = Map.merge(udf, sole_proprietorship)
 udf = Map.merge(udf, sole_proprietorship_credit_info)
 udf = Map.merge(udf, applications_udf)
 udf = Map.merge(udf, loan_requirement)
-# Vehicle info: program UDF list empty here (vehicle capture elsewhere). Pre-sanction deviations use AST-local `udf` on disbursal_details rows.
-vehicle_info_program_udf = %{"vehicle_info" => []}
-udf = Map.merge(udf, vehicle_info_program_udf)
 udf = Map.merge(udf, sole_proprietorship_business_info)
 udf = Map.merge(udf, sole_proprietorship_bank_accounts)
 udf = Map.merge(udf, sole_proprietorship_banking_analysis)
@@ -15744,7 +16033,7 @@ sole_proprietorship_business_info_udl =  DashWeb.SoleProprietorship.BusinessInfo
     ["nature_of_business" = a, _, t] -> [a, "Nature of Business", ["options", ["Agri cultivation", "Dairy / Milk production", "Allied agri activities", "Retail Trade", "Wholesale Trade", "Manufacturing", "Services / Job works", "Salary / Rental / Pension / Interest"]]]
     ["years_in_business" = a, _, t] -> [a, "Years In Business", t]
     ["number_of_employees" = a, _, t] -> [a, "Number of Employees", t]
-    ["date_of_incorporation" = a, _, t] -> [a, "Incorporation Date[as per Udhyam]", t]
+    ["date_of_incorporation" = a, _, t] -> [a, "Incorporation Date[as per Udyam]", t]
     x -> x
   end)
   |> Enum.filter(fn [x | _] ->
@@ -15753,7 +16042,7 @@ x not in ["subprofile"]
 
 sole_proprietorship_kyc_info_udl =  DashWeb.SoleProprietorship.KycInfoLive.Utils.default_layout()
   |> Enum.map( fn
-    ["document_type" = a, _, _t] -> [a, "Document Type", ["options", ["PAN", "Udhyam", "Partnership Deed", "Registration Certificate", "Shop & Establishment", "GST", "Professional Tax", "FSSAI", "License from Govt. authority", "Aadhar", "Passport", "Driving License", "Voter ID", "Ration Card", "Electricity Bill", "Telephone Bill", "Water Bill", "Broadband Bill", "Gas Bill", "Bank Passbook", "Photo", "Form60", "Dual Name Affidavit", "Dual DOB Affidavit", "Dual Address Affidavit", "Dual Signature Affidavit", "CPV", "Form 60", "Certificate from governing body", "Rental agreement / Lease deed", "Other bills and affidavits"]]]
+    ["document_type" = a, _, _t] -> [a, "Document Type", ["options", ["PAN", "Udhyam", "Partnership Deed", "Registration Certificate", "Shop & Establishment", "GST", "Professional Tax", "FSSAI", "License from Govt. authority", "Aadhar", "Passport", "Driving License", "Voter ID", "Ration Card", "Electricity Bill", "Telephone Bill", "Water Bill", "Broadband Bill", "Gas Bill", "Bank Passbook", "Photo", "Form60", "Dual Name Affidavit", "Dual DOB Affidavit", "Dual Address Affidavit", "Dual Signature Affidavit", "Notarized Affidavit", "Birth Certificate", "School Leaving Certificate", "Government Photo ID", "Banker Photo and Signature Verification", "Post Office Passbook", "Registered Sale Agreement / Sale Deed", "Pension Payment Card", "CPV", "Form 60", "Certificate from governing body", "Rental agreement / Lease deed", "Other bills and affidavits"]]]
     ["document_uid" = a, _, t] -> [a, "Document UID", t]
     ["verification_status" = a, _, t] -> [a, "Verification Status", t]
     x -> x
@@ -15963,19 +16252,27 @@ sole_proprietorship_banking_analysis_udl = DashWeb.SoleProprietorship.SolePropri
      [ "assoc", t |> Enum.map(fn
       ["loan_repayments_or_emis" = f, _, t] -> [f, "EMI Debits", t]
       ["total_debits" = f, _, t] -> [f, "Total Debits", t]
+      ["no_of_debit_transactions" = f, _, t] -> [f, "Monthly Debit Transactions", t]
       x -> x
       end)
       |> Enum.filter(fn [x | _] ->
         x not in [
-          "no_of_debit_transactions", "cash_withdrawals", "contra_debits", "debit_for_investments", "interest_paid", "net_outflow", "no_of_unique_emis"
+          "cash_withdrawals", "contra_debits", "debit_for_investments", "interest_paid", "net_outflow", "no_of_unique_emis"
         ]
       end)
      ]
     ]
+    ["sole_proprietorship_banking_credit" = f, l, ["assoc", t]] -> [f, l,
+     ["assoc", t |> Enum.map(fn
+       ["no_of_credit_transactions" = f, _, t] -> [f, "Monthly Credit Transactions", t]
+       ["loan_disbursals" = f, _, t] -> [f, "Loan Disbursal Credits", t]
+       x -> x
+     end)]]
     ["sole_proprietorship_hygiene_check" = f, l, ["assoc", t]] -> [f, l,
      [ "assoc", t |> Enum.map(fn
          ["no_of_emi_bounces" = f, _, t] -> [f, "No of EMI Bounces*", t]
          ["no_of_iw_cheque_returns" = f, _, t] -> [f, "No of IW Cheque Returns*", t]
+         ["no_of_ow_cheque_returns" = f, _, t] -> [f, "No of OW Cheque Returns*", t]
          x -> x
       end)
     |> Enum.filter(fn [x | _] ->
@@ -15988,7 +16285,7 @@ sole_proprietorship_banking_analysis_udl = DashWeb.SoleProprietorship.SolePropri
     end)
     |> Enum.filter(fn [x | _] ->
       x not in [
-        "cc_od_utilization", "sole_proprietorship_banking_credit"
+      "cc_od_utilization"
       ]
     end)
 
@@ -16079,11 +16376,9 @@ ownership_info_udl = DashWeb.Company.OwnershipInfoLive.Utils.default_layout()
       ["applied_loan_tenure" = f, _, t] -> [f, "Applied Loan Tenure[In months]", t]
       ["applied_loan_interest" = f, _, t] -> [f, "Applied Loan Interest", t]
       ["affordable_emi" = f, _, t] -> [f, "Affordable EMI", t]
-      ["end_use" = f, _, _t] -> [f, "Sub Product*", ["options", ["Builder Purchase property[HL]", "Resale Purchase property[HL]", "Self-construction property[HL]", "Home Improvement Loan[HL]", "Home Extension Loan[HL]", "Purchase for Plot and Construction[HL]", "Home Loan Balance Transfer[HL]", "Property Loan[LAP]", "Balance Transfer[LAP]", " Balance Transfer and Top-Up[LAP]", "Existing Top Up for Internal Customer - HL[LAP]", "Existing Top Up for Internal Customer[LAP]", "Top Up for Home Loan Balance Transfer Customer[LAP]"]]]
+      ["end_use" = f, _, _t] -> [f, "Sub Product*", ["options", ["Builder Purchase property[HL]", "Resale Purchase property[HL]", "Self-construction property[HL]", "Home Improvement Loan[HL]", "Home Extension Loan[HL]", "Purchase for Plot and Construction[HL]", "Home Loan Balance Transfer[HL]"]]]
          x -> x
       end)
-
-vehicle_info_udl = DashWeb.VehicleInfoLive.Utils.default_layout()
 
 sanction_details_udl = DashWeb.SanctionDetailsLive.Utils.default_layout()
   |> Enum.filter(fn [x | _] ->
@@ -16103,7 +16398,7 @@ loan_application_fee_udl =  DashWeb.LoanApplicationFeeLive.Utils.default_layout(
 application_udl = DashWeb.ProductApplicationLive.Utils.default_layout()
   |> Enum.map( fn
   ["status", l, _] -> ["status", l, ["options", [
-    "Pending App Review","On Hold", "CAM Review Pending", "Underwriting Decision Pending", "Deviation Review Pending", "Awaiting Sanction", "E-sign Pending - Customer", "E-sign Pending - Lender", "Doc Generation In Progress", "LSA Pending", "Awaiting Disbursement", "Disbursed", "Rejected by Mannjal", "Rejected by Lender Credit CM", "Rejected by Lender Credit Head", "Rejected by Lender CAD", "Rejected by Originator", "Customer Not Interested", "Drop"
+    "Pending App Review","On Hold", "CAM Review Pending", "Underwriting Decision Pending", "Deviation Review Pending", "Awaiting Sanction", "E-sign Pending - Customer", "E-sign Pending - Lender", "Doc Generation In Progress", "LSA Pending", "Awaiting Disbursement", "Disbursed", "Rejected by Lender Credit CM", "Rejected by Lender Credit Head", "Rejected by Lender CAD", "Rejected by Originator", "Customer Not Interested", "Drop"
   ]]]
     x -> x
   end)
@@ -16205,7 +16500,6 @@ udl = %{
   "sole_proprietorship_balance_sheet" => sole_proprietorship_balance_sheet_udl,
   "sole_proprietorship_cash_flow_statement" => sole_proprietorship_cash_flow_statement_udl,
   "loan_requirement" => loan_requirement_udl,
-  "vehicle_info" => vehicle_info_udl,
   "sole_proprietorship_other_income_and_expenses" => sole_proprietorship_other_income_and_expenses_udl,
   "companies" => companies_udl,
   "ownership_info" => ownership_info_udl,

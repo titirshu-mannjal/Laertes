@@ -1436,7 +1436,7 @@ pre_sanction_deviation_bre_capture_rows = [
     "Record pre-sanction deviations",
     "Open the Action",
     ["badge-info", "Action"],
-    ["form", "Raise/Record Deviation", pre_sanction_deviation_raising_encoded],
+    ["form", "Raise Deviation", pre_sanction_deviation_raising_encoded],
     "Pre-Sanction Deviation (deviations)"
   ]
 ]
@@ -1446,7 +1446,7 @@ post_sanction_deviation_bre_capture_rows = [
     "Record post-sanction deviations",
     "Open the Action",
     ["badge-info", "Action"],
-    ["form", "Raise/Record Deviation", post_sanction_deviation_raising_encoded],
+    ["form", "Raise Deviation", post_sanction_deviation_raising_encoded],
     "Post-Sanction Deviation (deviations)"
   ]
 ]

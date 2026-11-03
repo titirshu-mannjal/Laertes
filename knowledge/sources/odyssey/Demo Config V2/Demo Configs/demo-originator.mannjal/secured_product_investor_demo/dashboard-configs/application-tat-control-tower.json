@@ -1,0 +1,303 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Application TAT Control Tower",
+    "description": "Read-only lifecycle TAT monitoring. Overall completed TAT uses updated_at minus inserted_at as the completion proxy; stage TAT uses maker_started_at to maker_completed_at. Wall-clock time is used because no business calendar was discovered.",
+    "auto_refresh_seconds": 300,
+    "settings": {
+      "locale": "en-IN",
+      "currency": "INR",
+      "timezone": "Asia/Kolkata",
+      "palette": {
+        "primary": "#2563EB",
+        "positive": "#16A34A",
+        "warning": "#F59E0B",
+        "negative": "#DC2626",
+        "accent": "#7C3AED"
+      }
+    }
+  },
+  "queries": [
+    {
+      "key": "stage",
+      "name": "Stage TAT",
+      "data_source": "dash",
+      "statement": "SELECT COALESCE(stage_name,'Unstaged') stage,percentile_cont(.5) within group(order by EXTRACT(EPOCH FROM(maker_completed_at-maker_started_at))/86400.0) median_tat FROM tasks WHERE maker_started_at IS NOT NULL AND maker_completed_at IS NOT NULL GROUP BY 1 ORDER BY 2 DESC",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "funnel",
+      "name": "Lifecycle funnel",
+      "data_source": "dash",
+      "statement": "SELECT COALESCE(completed_stage,'Not started') stage,count(*)::numeric applications FROM applications WHERE COALESCE(archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "delays",
+      "name": "Delay contributors",
+      "data_source": "dash",
+      "statement": "SELECT COALESCE(stage_name,'Unstaged') contributor,count(*) filter(where maker_completed_at is null or deadline_at is not null and maker_completed_at>deadline_at)::numeric breaches FROM tasks GROUP BY 1 ORDER BY 2 DESC LIMIT 20",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "actions",
+      "name": "Action queue",
+      "data_source": "dash",
+      "statement": "SELECT a.mannjal_id application_id,COALESCE(a.completed_stage,'Not started') current_stage,a.status,a.inserted_at created_date,a.updated_at last_activity_date,u.name assigned_owner,a.branch_name branch,EXTRACT(EPOCH FROM(CURRENT_TIMESTAMP-a.inserted_at))/86400.0 elapsed_age_days,EXTRACT(EPOCH FROM(MIN(t.deadline_at)-CURRENT_TIMESTAMP))/3600.0 remaining_sla_hours,CASE WHEN MIN(t.deadline_at)<CURRENT_TIMESTAMP THEN 'Breach' WHEN MIN(t.deadline_at)<CURRENT_TIMESTAMP+interval '24 hours' THEN 'At risk' ELSE 'Within SLA' END breach_flag,MIN(t.task_name) next_required_action FROM applications a LEFT JOIN users u ON u.id=a.assigned_to_id LEFT JOIN tasks t ON t.application_id=a.id AND t.is_active=true WHERE COALESCE(a.archived,false)=false AND lower(COALESCE(a.status,'')) NOT IN ('completed','approved','live','cancelled','rejected') GROUP BY a.id,a.mannjal_id,a.completed_stage,a.status,a.inserted_at,a.updated_at,u.name,a.branch_name ORDER BY CASE WHEN MIN(t.deadline_at)<CURRENT_TIMESTAMP THEN 0 ELSE 1 END,elapsed_age_days DESC LIMIT 500",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_median",
+      "name": "Median overall TAT",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Median overall TAT'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_p90",
+      "name": "P90 overall TAT",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='P90 overall TAT'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_within",
+      "name": "Completed within SLA",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Completed within SLA'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_breach",
+      "name": "Currently breaching SLA",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Currently breaching SLA'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_oldest",
+      "name": "Oldest active application",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Oldest active application'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_awaiting",
+      "name": "Applications awaiting action",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Applications awaiting action'",
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "headline_avg_vs_target",
+      "name": "Average TAT versus target",
+      "description": "Terminal-status records only; archived and cancelled records are excluded.",
+      "data_source": "dash",
+      "statement": "SELECT * FROM (WITH c AS (SELECT EXTRACT(EPOCH FROM (updated_at-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) IN ('completed','approved','live')),a AS (SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-inserted_at))/86400.0 d FROM applications WHERE COALESCE(archived,false)=false AND lower(COALESCE(status,'')) NOT IN ('completed','approved','live','cancelled','rejected')) SELECT 'Median overall TAT' metric,percentile_cont(.5) within group(order by d)::numeric value,7::numeric target FROM c UNION ALL SELECT 'P90 overall TAT',percentile_cont(.9) within group(order by d),10 FROM c UNION ALL SELECT 'Completed within SLA',count(*) filter(where d<=7)::numeric,NULL FROM c UNION ALL SELECT 'Currently breaching SLA',count(*) filter(where d>7)::numeric,NULL FROM a UNION ALL SELECT 'Oldest active application',max(d),7 FROM a UNION ALL SELECT 'Applications awaiting action',count(*)::numeric,NULL FROM a UNION ALL SELECT 'Average TAT versus target',avg(d),7 FROM c) AS headline_metrics WHERE metric='Average TAT versus target'",
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "stage_card",
+      "type": "query",
+      "title": "TAT by stage",
+      "query_key": "stage",
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "stage",
+        "y_field": "median_tat",
+        "value_format": "duration",
+        "color_mode": "categorical",
+        "color_range": [
+          "#2563EB",
+          "#14B8A6",
+          "#F59E0B",
+          "#EF4444",
+          "#7C3AED"
+        ]
+      },
+      "content": {},
+      "position": 5,
+      "layout": {
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "key": "funnel_card",
+      "type": "query",
+      "title": "Application lifecycle funnel",
+      "query_key": "funnel",
+      "visualization_config": {
+        "chart_type": "funnel",
+        "x_field": "stage",
+        "y_field": "applications",
+        "value_format": "integer",
+        "color_mode": "categorical",
+        "color_range": [
+          "#2563EB",
+          "#14B8A6",
+          "#F59E0B",
+          "#EF4444",
+          "#7C3AED"
+        ]
+      },
+      "content": {},
+      "position": 8,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "pareto_card",
+      "type": "query",
+      "title": "Top delay contributors",
+      "query_key": "delays",
+      "visualization_config": {
+        "chart_type": "pareto",
+        "x_field": "contributor",
+        "y_field": "breaches",
+        "value_format": "integer",
+        "color_mode": "categorical",
+        "color_range": [
+          "#2563EB",
+          "#14B8A6",
+          "#F59E0B",
+          "#EF4444",
+          "#7C3AED"
+        ]
+      },
+      "content": {},
+      "position": 9,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "action_card",
+      "type": "query",
+      "title": "Action queue",
+      "description": "Breaches first, then oldest active applications. Query result contains the requested operational fields.",
+      "query_key": "actions",
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "application_id",
+        "y_field": "elapsed_age_days",
+        "value_format": "duration",
+        "color_mode": "categorical",
+        "color_range": [
+          "#2563EB",
+          "#14B8A6",
+          "#F59E0B",
+          "#EF4444",
+          "#7C3AED"
+        ]
+      },
+      "content": {},
+      "position": 12,
+      "layout": {
+        "w": 12,
+        "h": 8
+      }
+    }
+  ],
+  "filters": [
+    {
+      "key": "program",
+      "name": "program",
+      "label": "Program / product",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 0
+    },
+    {
+      "key": "date_range",
+      "name": "date_range",
+      "label": "Date range",
+      "type": "date_range",
+      "widget": "input",
+      "config": {},
+      "position": 1
+    },
+    {
+      "key": "branch",
+      "name": "branch",
+      "label": "Branch",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 2
+    },
+    {
+      "key": "status",
+      "name": "status",
+      "label": "Application status",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 3
+    },
+    {
+      "key": "current_stage",
+      "name": "current_stage",
+      "label": "Current stage",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 4
+    },
+    {
+      "key": "owner",
+      "name": "owner",
+      "label": "Assigned owner",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 5
+    },
+    {
+      "key": "priority",
+      "name": "priority",
+      "label": "Priority",
+      "type": "select",
+      "widget": "select",
+      "config": {},
+      "position": 6
+    },
+    {
+      "key": "sla_target",
+      "name": "sla_target",
+      "label": "SLA target",
+      "type": "number",
+      "widget": "input",
+      "config": {
+        "unit": "days",
+        "default": 7
+      },
+      "position": 7
+    }
+  ],
+  "filter_mappings": []
+}

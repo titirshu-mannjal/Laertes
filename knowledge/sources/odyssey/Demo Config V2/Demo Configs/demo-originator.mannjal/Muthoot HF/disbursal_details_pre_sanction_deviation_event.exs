@@ -45,9 +45,6 @@ maker_role_for_level =
     String.starts_with?(level, "L3") ->
       "maker:role:l3_approver"
 
-    String.starts_with?(level, "L4") ->
-      "maker:role:l4_approver"
-
     true ->
       nil
   end
@@ -90,7 +87,6 @@ else
         String.starts_with?(level || "", "L1") -> "L1"
         String.starts_with?(level || "", "L2") -> "L2"
         String.starts_with?(level || "", "L3") -> "L3"
-        String.starts_with?(level || "", "L4") -> "L4"
         true -> "level"
       end
 
@@ -147,9 +143,21 @@ else
   "Transaction Activity",
   "EMI/Chq Bounce Check 1",
   "EMI/Chq Bounce Check 2",
-  "Surrogate — Bank Vintage",
+  "Surrogate — HL Ticket",
+  "Surrogate — ITR",
+  "Surrogate — Income Assessment",
+  "Surrogate — Bank Statement RCU",
+  "Surrogate — Primary Bank Vintage",
+  "Surrogate — Other Bank Vintage",
   "Surrogate — EMI vs ABB",
+  "Surrogate — EMI / ABB",
   "Surrogate — Bank Account Count",
+  "Surrogate — Monthly Activity",
+  "Surrogate — Inward Bounces",
+  "Surrogate — Outward Bounces",
+  "Surrogate — CC/OD Exclusion",
+  "Surrogate — Loan Credits Removed",
+  "Surrogate — ABB Floor",
   # ── BUSINESS AND REFERENCES ─────────────────────────────────────────────
   "Income Documentation",
   "BKYC",
@@ -196,6 +204,7 @@ else
   # ── VALUATION & LTV ─────────────────────────────────────────────────────
   "Valuation Basis",
   "Conservative Valuation Principle",
+  "Surrogate — HL LTV",
   "Second Valuation Trigger",
   "Second Valuation Completion",
   "Final Valuation Considered",

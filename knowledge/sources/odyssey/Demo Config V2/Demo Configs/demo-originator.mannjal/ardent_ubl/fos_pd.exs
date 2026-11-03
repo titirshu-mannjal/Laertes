@@ -4,7 +4,7 @@
 # Application intake, KYC/KYB, banking, financials, exports, and e-sign are
 # handled through the API/JSON integrations and are not rendered here.
 
-product_id = "04df355a-df18-42f4-8f0e-7a48d90e0000"
+product_id = "cfe01fd2-dcc1-4d86-a449-5e2c0500b9ea"
 document_tags = []
 udf = %{}
 udl = %{}

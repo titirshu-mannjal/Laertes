@@ -350,7 +350,7 @@ full_application_export_ast = quote do
             [
               [
                 "text",
-                "Complete application export with all documents (Application Exports, attachments, Loan Requirement, Loan Application Fees, Vehicle Info, Workflow Details, Messages, Queries, Property Info, Sanction Details, Disbursal Details, Companies, Partnership Firms, Sole Proprietorships).",
+                "Complete application export with all documents (Application Exports, attachments, Loan Requirement, Loan Application Fees, Workflow Details, Messages, Queries, Property Info, Sanction Details, Disbursal Details, Companies, Partnership Firms, Sole Proprietorships).",
                 [class: "text-sm text-amber-600 bg-amber-50 p-4 rounded-lg border border-amber-200"]
               ],
               [

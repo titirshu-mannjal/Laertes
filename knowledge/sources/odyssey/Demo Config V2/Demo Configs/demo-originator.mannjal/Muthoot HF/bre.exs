@@ -6,656 +6,11 @@
 #
 # Policy regression tests: `cd muthoot_hf_policy_tests && mix test` (same folder as this file).
 
-# Recursively normalise attachment structs so JSON encoding and nested reads stay stable.
-comprehensive_cleanup = fn cleanup_fn, value ->
-  cond do
-    is_struct(value) and value.__struct__ == Dash.Applications.ApplicationAttachment ->
-      %{
-        id: Map.get(value, :id, ""),
-        key: Map.get(value, :key, ""),
-        attachment: Map.get(value, :attachment, %{}),
-        marked_for_deletion: Map.get(value, :marked_for_deletion, false),
-        local_deleted: Map.get(value, :local_deleted, false),
-        source: Map.get(value, :source, ""),
-        local_sync_status: Map.get(value, :local_sync_status, nil),
-        application_id: Map.get(value, :application_id, ""),
-        inserted_at: Map.get(value, :inserted_at, nil),
-        updated_at: Map.get(value, :updated_at, nil)
-      }
 
-    is_struct(value) ->
-      cleaned_struct =
-        value
-        |> Map.from_struct()
-        |> Enum.reduce(%{}, fn {k, v}, acc ->
-          Map.put(acc, k, cleanup_fn.(cleanup_fn, v))
-        end)
-
-      Map.merge(value, cleaned_struct)
-
-    is_list(value) ->
-      Enum.map(value, fn item -> cleanup_fn.(cleanup_fn, item) end)
-
-    is_map(value) ->
-      Enum.reduce(value, %{}, fn {k, v}, acc ->
-        Map.put(acc, k, cleanup_fn.(cleanup_fn, v))
-      end)
-
-    true ->
-      value
-  end
-end
-
-info = comprehensive_cleanup.(comprehensive_cleanup, info)
-info = Map.delete(info, :application_attachments)
-
-
-# ── Data-capture (UDC) alignment helpers ──────────────────────────────────────
-# The capture config writes a field as an atom key, a string key, a Money struct,
-# a plain number or free text depending on the entry path (form, CAM import, GPT
-# extraction). Nested collections likewise arrive as a list or as a single map.
-# Every read below is funnelled through these normalisers so a field the user has
-# filled is never reported as missing.
-read_field = fn record, keys ->
-  Enum.reduce_while(keys, nil, fn key, _acc ->
-    value =
-      cond do
-        is_struct(record) or is_map(record) ->
-          Map.get(record, key) ||
-            (if is_atom(key), do: Map.get(record, Atom.to_string(key)), else: nil)
-
-        true ->
-          nil
-      end
-
-    # An unloaded association has to read as absent so the next key in the list is tried.
-    value =
-      case value do
-        v when is_struct(v) ->
-          if Map.has_key?(v, :__cardinality__), do: nil, else: v
-
-        v ->
-          v
-      end
-
-    if value in [nil, ""], do: {:cont, nil}, else: {:halt, value}
-  end)
-end
-
-to_records = fn value ->
-  case value do
-    v when is_struct(v) ->
-      if Map.has_key?(v, :__cardinality__), do: [], else: [v |> Map.from_struct()]
-
-    list when is_list(list) ->
-      Enum.filter(list, fn item ->
-        is_map(item) or (is_struct(item) and Map.has_key?(item, :__meta__))
-      end)
-
-    %{} = record ->
-      [record]
-
-    _ ->
-      []
-  end
-end
-
-to_record = fn value ->
-  case value do
-    list when is_list(list) -> Enum.find(list, %{}, &is_map/1)
-    %{} = record -> record
-    _ -> %{}
-  end
-end
-
-udfd_of = fn record ->
-  case record do
-    r when is_struct(r) or is_map(r) ->
-      Map.get(r, :udfd) || Map.get(r, "udfd") || %{}
-
-    _ ->
-      %{}
-  end
-end
-
-# The capture config suffixes mandatory labels with "*" and CAM templates use "**",
-# so a UDF lookup has to try the bare label and both suffixed variants.
-read_udf = fn udfd, labels ->
-  read_field.(udfd, Enum.flat_map(labels, fn label -> [label, label <> "*", label <> "**"] end))
-end
-
-# Nested collections carry the owning entity type as a prefix
-# (sole_proprietorship_kyc_info, borrower_kyc_info, …). Resolving children by suffix
-# keeps every check working regardless of which applicant collection the application
-# was captured under.
-entity_prefixes = ["sole_proprietorship", "borrower", "company", "partnership_firm"]
-
-read_child = fn record, suffix ->
-  bare_suffix =
-    try do
-      [String.to_existing_atom(suffix)]
-    rescue
-      ArgumentError -> []
-    end
-
-  read_field.(record, Enum.map(entity_prefixes, fn prefix -> :"#{prefix}_#{suffix}" end) ++ bare_suffix ++ [suffix])
-end
-
-text_norm = fn value -> (value || "") |> to_string() |> String.trim() |> String.downcase() end
-
-text_matches? = fn value, candidates ->
-  needle = text_norm.(value)
-  needle != "" and Enum.any?(candidates, fn candidate -> text_norm.(candidate) == needle end)
-end
-
-# Applicant role is not always written back as the exact "Co-Applicant" option — imports and
-# older captures leave it blank on additional borrowers even though they are on the file.
-is_primary_applicant? = fn sp ->
-  text_matches?.(read_field.(sp, [:applicant_type]), ["Applicant", "Primary Applicant", "Borrower"])
-end
-
-is_co_applicant? = fn sp ->
-  type = text_norm.(read_field.(sp, [:applicant_type]))
-
-  cond do
-    type == "" -> false
-    is_primary_applicant?.(sp) -> false
-    text_matches?.(read_field.(sp, [:applicant_type]), ["Co-Applicant", "Co Applicant", "Coapplicant", "Guarantor", "Secondary Applicant"]) -> true
-    String.contains?(type, "co-applicant") -> true
-    String.contains?(type, "co applicant") -> true
-    String.contains?(type, "coapplicant") -> true
-    String.contains?(type, "guarantor") -> true
-    true -> false
-  end
-end
-
-resolve_co_applicants = fn applicants ->
-  applicant_list = applicants || []
-  explicit = Enum.filter(applicant_list, is_co_applicant?)
-
-  case explicit do
-    [] ->
-      if length(applicant_list) > 1 do
-        primary =
-          Enum.find(applicant_list, is_primary_applicant?) ||
-            List.first(applicant_list)
-
-        Enum.reject(applicant_list, fn sp -> sp == primary end)
-      else
-        []
-      end
-
-    records ->
-      records
-  end
-end
-
-resolve_applicants = fn applicants ->
-  case Enum.filter(applicants || [], is_primary_applicant?) do
-    [] -> case applicants || [] do
-      [only] -> [only]
-      [first | _rest] -> [first]
-      _ -> []
-    end
-    records -> records
-  end
-end
-
-# Capture forms record confirmations as booleans, "Yes"/"No" options or free text.
-flag_true? = fn value ->
-  case value do
-    true -> true
-    value when is_number(value) -> value > 0
-    value when is_binary(value) ->
-      text_norm.(value) in ["yes", "y", "true", "1", "verified", "done", "completed", "complete", "received", "available", "ok", "positive"]
-    _ -> false
-  end
-end
-
-# Plain numeric fields (interest rate, tenure, counts) can arrive as text. Reading them raw
-# left nil or a string in an arithmetic expression: nil > 0 is true in Elixir term ordering,
-# so an unfilled rate passed the guard and then raised on the division.
-to_number = fn value ->
-  case value do
-    value when is_number(value) -> value
-    value when is_binary(value) ->
-      cleaned = String.replace(value, ~r/[^0-9.\-]/u, "")
-
-      case Float.parse(cleaned) do
-        {parsed, _} -> parsed
-        :error -> 0
-      end
-    _ -> 0
-  end
-end
-
-# Helper to extract amount from various formats (converts to rupees)
-# This is more comprehensive than return_amount - handles Money structs, nil, etc.
-extract_amount_rupees = fn value ->
-  case value do
-    nil -> 0
-    %Money{} = money -> div(money.amount, 100)
-    %{amount: val} when is_number(val) -> val/100
-    %{amount: val} when is_nil(val) -> 0
-    amount when is_integer(amount) -> amount
-    amount when is_float(amount) -> trunc(amount)
-    amount when is_binary(amount) ->
-      # Free-text and UDF amounts arrive formatted ("₹5,00,000", "12,500 /-"), so strip
-      # everything that is not part of the number before parsing.
-      cleaned = amount |> String.replace(~r/[^0-9.\-]/u, "")
-
-      case Integer.parse(cleaned) do
-        {int_value, ""} -> int_value
-        _ ->
-          case Float.parse(cleaned) do
-            {float_value, _} -> trunc(float_value)
-            :error -> 0
-          end
-      end
-    _ -> 0
-  end
-end
-
-attachments_present? = fn record ->
-  attachments = read_field.(record, [:attachments])
-  is_map(attachments) and map_size(attachments) > 0
-end
-
-# A KYC row counts as verified when the status says so, when the uploaded/attested
-# UDF flag is set, or when the document itself has been attached.
-kyc_verified? = fn kyc_record ->
-  flag_true?.(read_field.(kyc_record, [:verification_status])) or
-    flag_true?.(read_udf.(udfd_of.(kyc_record), ["Document Uploaded", "Self Attested"])) or
-    attachments_present?.(kyc_record)
-end
-
-kyc_verified_any? = fn kyc_list, document_types ->
-  Enum.any?(to_records.(kyc_list), fn record ->
-    text_matches?.(read_field.(record, [:document_type]), document_types) and kyc_verified?.(record)
-  end)
-end
-
-# Document type aliases, matched case-insensitively against the capture config's option list.
-pan_documents = ["PAN"]
-aadhaar_documents = ["Aadhar", "Aadhaar"]
-form_60_documents = ["Form60", "Form 60"]
-voter_id_documents = ["Voter ID", "Voter Id", "VoterID"]
-bkyc_documents = ["Udhyam", "Udyam"]
-ownership_proof_documents = [
-  "Electricity Bill",
-  "Telephone Bill",
-  "Water Bill",
-  "Broadband Bill",
-  "Gas Bill",
-  "Property Tax Receipt",
-  "Certificate from governing body",
-  "Rental agreement / Lease deed"
-]
-
-fin_info_of = fn sp ->
-  raw =
-    read_child.(sp, "financial_info") ||
-      if is_struct(sp) or is_map(sp) do
-        Map.get(sp, :sole_proprietorship_financial_info) ||
-          Map.get(sp, "sole_proprietorship_financial_info")
-      end
-
-  to_record.(raw)
-end
-
-financial_infos_of = fn sp ->
-  case read_child.(sp, "financial_info") ||
-         (if is_struct(sp) or is_map(sp) do
-            Map.get(sp, :sole_proprietorship_financial_info) ||
-              Map.get(sp, "sole_proprietorship_financial_info")
-          end) do
-    nil -> []
-    list when is_list(list) -> to_records.(list)
-    rec -> to_records.(rec)
-  end
-end
-business_infos_of = fn sp ->
-  to_records.(
-    read_child.(sp, "business_info") ||
-      if is_struct(sp) or is_map(sp) do
-        Map.get(sp, :sole_proprietorship_business_info) ||
-          Map.get(sp, "sole_proprietorship_business_info")
-      end
-  )
-end
-credit_infos_of = fn sp ->
-  to_records.(
-    read_child.(sp, "credit_info") ||
-      if is_struct(sp) or is_map(sp) do
-        Map.get(sp, :sole_proprietorship_credit_info) ||
-          Map.get(sp, "sole_proprietorship_credit_info")
-      end
-  )
-end
-other_income_of = fn sp -> to_records.(read_child.(fin_info_of.(sp), "other_income_and_expenses")) end
-itr_records_of = fn sp -> to_records.(read_child.(fin_info_of.(sp), "itr_and_financials")) end
-salary_records_of = fn sp -> to_records.(read_child.(fin_info_of.(sp), "salary")) end
-bank_accounts_of = fn sp -> to_records.(read_child.(fin_info_of.(sp), "bank_accounts")) end
-
-# Average of the monthly revenues actually captured on an other-income row.
-# Averaging over three months regardless of how many were filled understates income.
-monthly_revenue_of = fn record ->
-  udfd = udfd_of.(record)
-
-  amounts =
-    [{"Month 1 Revenue", :month_1_revenue}, {"Month 2 Revenue", :month_2_revenue}, {"Month 3 Revenue", :month_3_revenue}]
-    |> Enum.map(fn {label, struct_key} ->
-      extract_amount_rupees.(read_udf.(udfd, [label]) || read_field.(record, [struct_key]))
-    end)
-    |> Enum.filter(fn amount -> amount > 0 end)
-
-  case amounts do
-    [] -> 0
-    values -> Enum.sum(values) / length(values)
-  end
-end
-
-# Monthly business expenses for an other-income row. The capture config nests these
-# under sole_proprietorship_business_expenses; older payloads keep them flat or in UDF.
-business_expenses_of = fn record ->
-  nested = to_records.(read_child.(record, "business_expenses"))
-  expense_records = if nested == [], do: [record], else: nested
-  parent_udfd = udfd_of.(record)
-
-  Enum.reduce(expense_records, 0, fn expense_record, total ->
-    expense_udfd = udfd_of.(expense_record)
-
-    total +
-      Enum.reduce(1..4, 0, fn index, sum ->
-        value =
-          read_field.(expense_record, [:"monthly_expense_amount_#{index}"]) ||
-            read_udf.(expense_udfd, ["Monthly expense amount #{index}"]) ||
-            read_udf.(parent_udfd, ["Monthly expense amount #{index}"])
-
-        sum + extract_amount_rupees.(value)
-      end)
-  end)
-end
-
-# PD / field-assessed income rows: units per month × price per unit, less operating expense.
-pd_revenue_of = fn record ->
-  udfd = udfd_of.(record)
-
-  units =
-    extract_amount_rupees.(
-      read_field.(record, [:value_1]) || read_udf.(udfd, ["Per month Sale[Units/Quantity]", "Per month Sale"])
-    )
-
-  sale_price =
-    extract_amount_rupees.(
-      read_field.(record, [:field_2]) || read_udf.(udfd, ["Sale Price[Price per unit]", "Sale Price"])
-    )
-
-  units * sale_price
-end
-
-pd_expense_of = fn record ->
-  extract_amount_rupees.(
-    read_udf.(udfd_of.(record), ["Operating Expense"]) || read_field.(record, [:operating_expenses, :value_3])
-  )
-end
-
-# Average monthly business credits captured in banking analysis breakdowns.
-banking_credits_of = fn sp ->
-  {total, count} =
-    bank_accounts_of.(sp)
-    |> Enum.reduce({0, 0}, fn account, acc ->
-      to_records.(read_child.(account, "banking_analysis"))
-      |> Enum.reduce(acc, fn analysis, acc2 ->
-        (read_child.(analysis, "banking_analysis_breakdowns") || read_child.(analysis, "banking_analysis_breakdown"))
-        |> to_records.()
-        |> Enum.reduce(acc2, fn breakdown, {sum, rows} ->
-          credit = to_record.(read_child.(breakdown, "banking_analysis_breakdown_credit"))
-          amount = extract_amount_rupees.(read_field.(credit, [:business_credits, :total_credits]))
-          if amount > 0, do: {sum + amount, rows + 1}, else: {sum, rows}
-        end)
-      end)
-    end)
-
-  if count > 0, do: total / count, else: 0
-end
-
-# Monthly income per applicant, built only from fields the capture config can populate:
-# P&L EBITDA, ITR gross total income, PD income sources, kaccha-bill revenue and banking
-# credits. Business income takes the lowest non-zero stream, mirroring the FOIR engine's
-# min-FOIR selection, so the household figure is never more generous than FOIR.
-monthly_income_of = fn sp ->
-  itr_records = itr_records_of.(sp)
-  other_income_records = other_income_of.(sp)
-
-  total_business_expenses =
-    Enum.reduce(other_income_records, 0, fn record, acc -> acc + business_expenses_of.(record) end)
-
-  # ITR / P&L figures are annual and captured once per financial year, so only the
-  # latest year is annualised — summing the years would multiply the income.
-  latest_itr =
-    itr_records
-    |> Enum.sort_by(fn itr -> to_string(read_field.(itr, [:financial_year]) || "") end, :desc)
-    |> List.first()
-    |> then(fn record -> record || %{} end)
-
-  pnl_monthly =
-    latest_itr
-    |> then(fn itr -> to_record.(read_child.(itr, "profit_and_loss_account")) end)
-    |> then(fn pnl -> to_record.(read_child.(pnl, "debits")) end)
-    |> then(fn debits -> extract_amount_rupees.(read_field.(debits, [:ebidta])) / 12 end)
-
-  itr_monthly =
-    latest_itr
-    |> then(fn itr -> to_record.(read_child.(itr, "itr")) end)
-    |> then(fn itr_detail -> extract_amount_rupees.(read_field.(itr_detail, [:gross_total_income])) / 12 end)
-
-  pd_monthly =
-    itr_records
-    |> Enum.flat_map(fn itr -> to_records.(read_child.(itr, "income_sources")) end)
-    |> Enum.reduce(0, fn record, acc -> acc + max(pd_revenue_of.(record) - pd_expense_of.(record), 0) end)
-
-  kachha_monthly =
-    Enum.reduce(other_income_records, 0, fn record, acc ->
-      acc + max(monthly_revenue_of.(record) - business_expenses_of.(record), 0)
-    end)
-
-  banking_monthly = max(banking_credits_of.(sp) - total_business_expenses, 0)
-
-  business_monthly =
-    [pnl_monthly, itr_monthly, pd_monthly, kachha_monthly, banking_monthly]
-    |> Enum.filter(fn amount -> is_number(amount) and amount > 0 end)
-    |> case do
-      [] -> 0
-      streams -> Enum.min(streams)
-    end
-
-  other_monthly =
-    Enum.reduce(other_income_records, 0, fn record, acc ->
-      acc + extract_amount_rupees.(read_field.(record, [:net_monthly_income]))
-    end)
-
-  salary_monthly =
-    Enum.reduce(salary_records_of.(sp), 0, fn record, acc ->
-      acc + extract_amount_rupees.(read_field.(record, [:net_salary]))
-    end)
-
-  %{
-    business: business_monthly,
-    other: other_monthly,
-    salary: salary_monthly,
-    total: business_monthly + other_monthly + salary_monthly
-  }
-end
-
-# ── Applicant record normalisation ────────────────────────────────────────────
-# Applicant payloads reach this script in several shapes: schema structs, atom-keyed maps
-# or string-keyed maps (CAM / extraction imports), with the nested collections prefixed by
-# whichever entity type they were captured under (borrower_kyc_info, company_credit_info …).
-# Every applicant is rewritten once here into an atom-keyed map using the
-# sole_proprietorship_* names, so the checks further down read the captured data instead of
-# silently missing it. Amount/date structs and the free-text UDF and attachment maps are
-# passed through untouched, since their keys are data rather than field names.
-canonical_key = fn key ->
-  name = to_string(key)
-
-  canonical =
-    Enum.reduce(["borrower", "company", "partnership_firm"], name, fn prefix, acc ->
-      if String.starts_with?(acc, prefix <> "_"),
-        do: "sole_proprietorship_" <> String.replace_prefix(acc, prefix <> "_", ""),
-        else: acc
-    end)
-
-  try do
-    String.to_existing_atom(canonical)
-  rescue
-    ArgumentError -> key
-  end
-end
-
-opaque_keys = [:udfd, :attachments, :meta, :metadata, :__meta__]
-
-normalize_value = fn normalize_value, value ->
-  if is_struct(value) do
-    if Map.has_key?(value, :__cardinality__) do
-      nil
-    else
-      if Map.has_key?(value, :__meta__) do
-        normalize_value.(normalize_value, value |> Map.from_struct() |> Map.drop([:__meta__]))
-      else
-        value
-      end
-    end
-  else
-    case value do
-      v when is_map(v) ->
-        Enum.reduce(v, %{}, fn {key, child}, acc ->
-          new_key = canonical_key.(key)
-          new_child = if new_key in opaque_keys, do: child, else: normalize_value.(normalize_value, child)
-          Map.put(acc, new_key, new_child)
-        end)
-
-      v when is_list(v) ->
-        Enum.map(v, fn item -> normalize_value.(normalize_value, item) end)
-
-      v ->
-        v
-    end
-  end
-end
-
-normalize_records = fn value ->
-  value
-  |> to_records.()
-  |> Enum.map(fn record ->
-    case record do
-      v when is_struct(v) ->
-        if Map.has_key?(v, :__meta__) do
-          normalize_value.(normalize_value, v |> Map.from_struct() |> Map.drop([:__meta__]))
-        else
-          normalize_value.(normalize_value, v |> Map.from_struct())
-        end
-
-      %{} = map ->
-        normalize_value.(normalize_value, map)
-
-      _ ->
-        nil
-    end
-  end)
-  |> Enum.filter(&is_map/1)
-end
-
-# Read a top-level application association directly off the struct/map. read_field turns
-# NotLoaded into nil, which made a preloaded applicant list look empty.
-app_assoc = fn app, key ->
-  cond do
-    is_struct(app) -> Map.get(app, key)
-    is_map(app) -> Map.get(app, key) || Map.get(app, Atom.to_string(key))
-    true -> nil
-  end
-end
-
-# Same loading pattern as the working Housing Finance / UBL BRE configs: direct
-# Map.get on the application struct, with NotLoaded treated as absent.
-assoc_loaded_list = fn app, key ->
-  case app_assoc.(app, key) do
-    nil ->
-      []
-
-    list when is_list(list) ->
-      list
-
-    %_{} = assoc ->
-      if Map.has_key?(assoc, :__cardinality__), do: [], else: [assoc]
-
-    single when is_map(single) ->
-      [single]
-
-    single when is_struct(single) ->
-      [single]
-
-    _ ->
-      []
-  end
-end
-
-read_app_record = fn app, key ->
-  case app_assoc.(app, key) do
-    v when is_struct(v) ->
-      if Map.has_key?(v, :__cardinality__), do: %{}, else: v
-
-    list when is_list(list) ->
-      List.first(list) || %{}
-
-    %{} = m ->
-      m
-
-    _ ->
-      %{}
-  end
-end
-# The application itself can arrive atom-keyed or string-keyed, so resolve it through
-# the same tolerant read used elsewhere instead of assuming atom keys only.
-application =
-  case info do
-    %{application: app} when not is_nil(app) -> app
-    %{"application" => app} when not is_nil(app) -> app
-    _ -> %{}
-  end
-
-sole_proprietorships =
-  [:sole_proprietorships, :borrowers, :companies, :partnership_firms]
-  |> Enum.flat_map(fn key -> assoc_loaded_list.(application, key) end)
-  |> Enum.uniq_by(fn sp ->
-    read_field.(sp, [:id]) || text_norm.(read_field.(sp, [:name])) || :erlang.phash2(sp)
-  end)
-
-normalize_record = fn value -> to_record.(normalize_value.(normalize_value, to_record.(value))) end
-
-read_loan_requirement = fn app ->
-  read_app_record.(app, :loan_requirement)
-end
-
-loan_requirement_filled? = fn lr ->
-  lr not in [%{}, nil] and
-    Enum.any?(
-      [
-        read_field.(lr, [:applied_loan_amount]),
-        read_field.(lr, [:applied_loan_tenure]),
-        read_field.(lr, [:applied_loan_interest]),
-        read_field.(lr, [:end_use]),
-        read_field.(lr, [:loan_type]),
-        read_field.(lr, [:sub_product]),
-        read_udf.(udfd_of.(lr), ["Product"]),
-        read_udf.(udfd_of.(lr), ["Sub Product"])
-      ],
-      fn value -> value not in [nil, ""] end
-    )
-end
-
-loan_requirement = read_loan_requirement.(application)
-sanction_details = read_app_record.(application, :sanction_details)
+borrowers = Map.get(info.application, :borrowers, [])
+companies = Map.get(info.application, :companies, [])
+partnership_firms = Map.get(info.application, :partnership_firms, [])
+sole_proprietorships = Map.get(info.application, :sole_proprietorships, [])
 
 cm_average_bank_balance = 100_000
 pf_average_bank_balance = 100_000
@@ -679,76 +34,31 @@ bkyc_list = ["Udhyam"]
 return_amount = fn x ->
   case x do
     nil -> 0
-    %{amount: val} when is_number(val) -> val / 100
+    %{amount: val} when is_number(val) -> val/100
     %{amount: val} when is_nil(val) -> 0
-    # CAM / extraction paths deliver the same field as a plain number or formatted text,
-    # which used to be read as zero.
-    val when is_number(val) -> val
-    val when is_binary(val) ->
-      case Float.parse(String.replace(val, ~r/[^0-9.\-]/u, "")) do
-        {parsed, _} -> parsed
-        :error -> 0
-      end
     _ -> 0
   end
 end
 
-# Loan amount converted from money struct. The loan requirement may be absent, string-keyed
-# or hold the amount as a plain number, so read it through the normaliser.
-loan_amount =
-  loan_requirement
-  |> read_field.([:applied_loan_amount])
-  |> return_amount.()
-
-# Dates reach this script as Date structs from the forms but as ISO strings or timestamps
-# from CAM / extraction imports, so every date read is funnelled through this converter
-# instead of being handed straight to Date.diff.
-to_date = fn value ->
-  case value do
-    %Date{} = date -> date
-    %DateTime{} = datetime -> DateTime.to_date(datetime)
-    %NaiveDateTime{} = naive -> NaiveDateTime.to_date(naive)
-    value when is_binary(value) ->
-      trimmed = String.trim(value)
-
-      case Date.from_iso8601(trimmed) do
-        {:ok, date} -> date
-        _ ->
-          case NaiveDateTime.from_iso8601(trimmed) do
-            {:ok, naive} -> NaiveDateTime.to_date(naive)
-            _ -> nil
-          end
-      end
-    _ -> nil
-  end
-end
+# Loan amount converted from money struct
+loan_amount = Map.get((info.application || %{}).loan_requirement || %{}, :applied_loan_amount, %{amount: 0}) |> return_amount.()
 
 # Date difference from today
 date_diff_today = fn
   x ->
-    case to_date.(x) do
-      nil -> 0
-      date -> Date.diff(Date.utc_today(), date)
-    end
+    if x == nil, do: 0, else: Date.diff(Date.utc_today(), x)
 end
 
 # Date difference between 2 dates
 date_diff = fn
   x, y ->
-    case {to_date.(x), to_date.(y)} do
-      {nil, _} -> 0
-      {_, nil} -> 0
-      {from, to} -> Date.diff(to, from)
-    end
+    if x == nil or y == nil, do: 0, else: Date.diff(y, x)
 end
 
 # Calculate Age from birthday
 calculate_age = fn
   x ->
-    case to_date.(x) do
-      nil -> 0
-      date -> ((Date.diff(Date.utc_today(), date)) / 365) |> floor
-    end
+    if x == nil, do: 0, else: ((Date.diff(Date.utc_today(), x)) / 365) |> floor
 end
 
 to_bool = fn
@@ -767,7 +77,35 @@ end
 
 udf = fn
   data ->
-    Map.get(data || %{}, :udfd, %{}) || %{}
+    case data do
+      map when is_map(map) ->
+        case Map.get(map, :udfd) || Map.get(map, "udfd") do
+          udfd when is_map(udfd) -> udfd
+          _ -> %{}
+        end
+
+      _ ->
+        %{}
+    end
+end
+
+self_attested? = fn udfd ->
+  value =
+    Map.get(udfd, "Self Attested*") ||
+      Map.get(udfd, "Self Attested") ||
+      Map.get(udfd, "Self Attested**") ||
+      ""
+
+  (value || "") |> to_string() |> String.trim() |> String.downcase() == "yes"
+end
+
+self_attested_filled? = fn record ->
+  udfd = udf.(record)
+
+  (Map.get(udfd, "Self Attested*") ||
+     Map.get(udfd, "Self Attested") ||
+     Map.get(udfd, "Self Attested**") ||
+     "") not in [nil, ""]
 end
 
 # Validator function to check if a param in the udf map is nil or empty
@@ -783,45 +121,53 @@ summary_title_with_deviation = summary_title ++ ["Deviation Status", "Comments"]
 application_attachment_export = :file_download
 
 application_export_files =
-  Enum.reduce(read_field.(application, [:attachments]) || %{}, %{}, fn {key, attachment_item}, acc ->
+  Enum.reduce(Map.get(info.application || %{}, :attachments, %{}) || %{}, %{}, fn {key, attachment_item}, acc ->
     file_key = Map.get(attachment_item, "s3_path", key)
     if is_nil(file_key), do: acc, else: Map.put(acc, file_key, attachment_item)
   end)
 
-merge_attachments = fn records, acc ->
-  Enum.reduce(to_records.(records), acc, fn record, merged ->
-    attachments = read_field.(record, [:attachments])
-    if is_map(attachments), do: Map.merge(merged, attachments), else: merged
-  end)
-end
-
 demographics_files = Enum.reduce(sole_proprietorships || [], %{}, fn sp, acc ->
-  merge_attachments.(read_child.(sp, "kyc_info"), acc)
+  Enum.reduce(sp.sole_proprietorship_kyc_info || [], acc, fn kyc_info, acc2 ->
+    if kyc_info.attachments && is_map(kyc_info.attachments), do: Map.merge(acc2, kyc_info.attachments), else: acc2
+  end)
 end)
 
 banking_income_files = Enum.reduce(sole_proprietorships || [], %{}, fn sp, acc ->
-  financial_info = to_record.(read_child.(sp, "financial_info"))
-  bank_accounts = to_records.(read_child.(financial_info, "bank_accounts"))
-
-  banking_files = merge_attachments.(bank_accounts, acc)
-
-  banking_files = Enum.reduce(bank_accounts, banking_files, fn ba, a ->
-    merge_attachments.(read_child.(ba, "banking_analysis"), a)
+  financial_info = sp.sole_proprietorship_financial_info || %{}
+  banking_files = acc
+  banking_files = Enum.reduce(Map.get(financial_info, :sole_proprietorship_bank_accounts, []) || [], banking_files, fn ba, a ->
+    if ba.attachments && is_map(ba.attachments), do: Map.merge(a, ba.attachments), else: a
   end)
-
-  ["itr_and_financials", "salary", "other_income_and_expenses"]
-  |> Enum.reduce(banking_files, fn suffix, a ->
-    merge_attachments.(read_child.(financial_info, suffix), a)
+  banking_files = Enum.reduce(Map.get(financial_info, :sole_proprietorship_bank_accounts, []) || [], banking_files, fn ba, a ->
+    Enum.reduce(ba.sole_proprietorship_banking_analysis || [], a, fn analysis, a2 ->
+      if analysis.attachments && is_map(analysis.attachments), do: Map.merge(a2, analysis.attachments), else: a2
+    end)
   end)
+  banking_files = Enum.reduce(Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || [], banking_files, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
+  banking_files = Enum.reduce(Map.get(financial_info, :sole_proprietorship_salary, []) || [], banking_files, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
+  banking_files = Enum.reduce(Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || [], banking_files, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
+  banking_files
 end)
 
 business_files = Enum.reduce(sole_proprietorships || [], %{}, fn sp, acc ->
-  acc = merge_attachments.(read_child.(sp, "business_info"), acc)
-  merge_attachments.(read_child.(sp, "verification_details"), acc)
+  acc = Enum.reduce(sp.sole_proprietorship_business_info || [], acc, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
+  Enum.reduce(sp.sole_proprietorship_verification_details || [], acc, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
 end)
 
 credit_bureau_files = Enum.reduce(sole_proprietorships || [], %{}, fn sp, acc ->
-  merge_attachments.(read_child.(sp, "credit_info"), acc)
+  Enum.reduce(sp.sole_proprietorship_credit_info || [], acc, fn x, a ->
+    if x.attachments && is_map(x.attachments), do: Map.merge(a, x.attachments), else: a
+  end)
 end)
 
 
@@ -835,7 +181,43 @@ bre_status_deviation = ["badge-warning", "Deviation"]
 
 summary_row_status = fn row -> Enum.at(row, 2) end
 
-deviations_raw = read_field.(application, [:deviations])
+# Enrich the existing check with the first failing summary rule; do not create another check.
+reference_check = fn current_info, title, status, rows ->
+  failed_row = Enum.find(rows || [], fn row ->
+    case Enum.at(row, 2) do
+      [_, row_status] when row_status in ["Deviation", "Fail", "Failed", "Incomplete", "Incomplete Data"] -> true
+      _ -> false
+    end
+  end)
+
+  details =
+    case {status, failed_row} do
+      {:failed, [rule, result, _row_status, next_step | rest]} ->
+        policy_reference = List.first(rest) || ""
+        %{
+          "failure_reason" => "#{rule}: #{result}",
+          "impact" => "#{rule} did not meet the configured reference#{if policy_reference != "", do: " (#{policy_reference})", else: ""}.",
+          "next_step" => if(is_binary(next_step), do: next_step, else: "Review the related rule and supporting data."),
+          "expected" => policy_reference,
+          "actual" => result
+        }
+      {:failed, _} ->
+        %{"failure_reason" => "One or more rules in this section did not pass.", "impact" => "This section requires attention before related work can proceed.", "next_step" => "Review the section summary and correct the failing data.", "expected" => "All configured rules pass", "actual" => "One or more rules did not pass"}
+      _ ->
+        %{"impact" => "All configured rules for this section passed.", "expected" => "All configured rules pass", "actual" => "All configured rules passed"}
+    end
+
+  check_result = fn _application, _current_user ->
+    Map.merge(%{"title" => title, "status" => if(status == :failed, do: "failed", else: "passed"), "required" => true}, details)
+  end
+
+  func_check(current_info, title, check_result, required: true, failure_reason: Map.get(details, "failure_reason"), impact: Map.get(details, "impact"), next_step: Map.get(details, "next_step"))
+end
+
+
+deviations_raw =
+  Map.get(info.application || %{}, :deviations) ||
+    Map.get(info.application || %{}, "deviations")
 
 pre_sanction_deviation_rows =
   case deviations_raw do
@@ -949,9 +331,21 @@ deviation_related_to_options_by_type_pre_sanction = %{
     "Transaction Activity",
     "EMI/Chq Bounce Check 1",
     "EMI/Chq Bounce Check 2",
-    "Surrogate — Bank Vintage",
+    "Surrogate — HL Ticket",
+    "Surrogate — ITR",
+    "Surrogate — Income Assessment",
+    "Surrogate — Bank Statement RCU",
+    "Surrogate — Primary Bank Vintage",
+    "Surrogate — Other Bank Vintage",
     "Surrogate — EMI vs ABB",
-    "Surrogate — Bank Account Count"
+    "Surrogate — EMI / ABB",
+    "Surrogate — Bank Account Count",
+    "Surrogate — Monthly Activity",
+    "Surrogate — Inward Bounces",
+    "Surrogate — Outward Bounces",
+    "Surrogate — CC/OD Exclusion",
+    "Surrogate — Loan Credits Removed",
+    "Surrogate — ABB Floor"
   ],
   "BUSINESS AND REFERENCES" => [
     "Income Documentation",
@@ -1004,6 +398,7 @@ deviation_related_to_options_by_type_pre_sanction = %{
   "VALUATION & LTV" => [
     "Valuation Basis",
     "Conservative Valuation Principle",
+    "Surrogate — HL LTV",
     "Second Valuation Trigger",
     "Second Valuation Completion",
     "Final Valuation Considered",
@@ -1797,57 +1192,32 @@ sp_income = []
 net_income = 0
 obligations = 0
 
-# Applicant-scoped checks (KYC, BKYC, ownership proof, income documents) run on records
-# marked as the applicant. When no record carries that selection yet, every captured record
-# is assessed instead — otherwise those checks silently disappear from the summary rather
-# than reporting on the data that has been filled.
-sp_applicant_list = resolve_applicants.(sole_proprietorships)
+sp_applicant_list = Enum.filter(sole_proprietorships || [], fn sp ->
+  Map.get(sp || %{}, :applicant_type, "") == "Applicant"
+end) || []
 
-# Income, obligations and expenses are assessed on the household, so every captured
-# applicant counts. Restricting these to applicant_type == "Applicant" dropped every
-# co-applicant's salary, EMIs and expenses while still counting their business income.
-income_assessment_sps = sole_proprietorships || []
-
-# Immediate family relationships, mirroring the relationship options offered by the
-# data-capture config (in-laws and grandparents included) so a valid selection there
-# is never reported as an invalid co-applicant relationship.
-immediate_family = [
-  "Parent", "Child", "Spouse", "Sibling", "Wife", "Husband",
-  "Mother", "Father", "Son", "Daughter", "Brother", "Sister",
-  "Father-in-law", "Mother-in-law", "Daughter-in-law", "Son-in-law",
-  "Brother-in-law", "Sister-in-law", "Grand Mother", "Grand Father"
-]
-
-relationship_valid? = fn relationship ->
-  rel = text_norm.(relationship)
-
-  rel not in ["", "self"] and
-    Enum.any?(immediate_family, fn family -> text_norm.(family) == rel end)
-end
+# Define immediate family relationships
+immediate_family = ["Parent", "Child", "Spouse", "Sibling", "Mother", "Father", "Son", "Daughter", "Wife", "Husband", "Brother", "Sister"]
 
 # Gender and Co-Applicant Relationship Check (executed once, not per sole_proprietorship)
-household_borrowers = sole_proprietorships || []
-co_applicants = resolve_co_applicants.(household_borrowers)
-
-# Multiple borrowers on the file means a co-applicant is present even when applicant_type
-# was never written back on the additional records.
-has_co_applicant? = length(co_applicants) > 0 or length(household_borrowers) > 1
+# Get all co-applicants
+co_applicants = Enum.filter(sole_proprietorships || [], fn x ->
+  Map.get(x || %{}, :applicant_type, "") == "Co-Applicant"
+end)
 
 # Check for female applicant/co-applicant
-has_female =
-  Enum.any?(household_borrowers, fn x ->
-    String.contains?(text_norm.(read_field.(x, [:gender])), "female")
-  end)
+has_female = Enum.any?(sole_proprietorships || [], fn x ->
+  Map.get(x || %{}, :gender, "") == "Female"
+end)
 
-# Check co-applicant relationships (explicit or inferred additional borrowers)
-valid_relationship =
-  Enum.any?(co_applicants, fn co_app ->
-    relationship_valid?.(read_field.(co_app, [:relationship_with_applicant, :relationship_with_borrower]))
-  end)
+# Check co-applicant relationships
+valid_relationship = Enum.any?(co_applicants, fn co_app ->
+  Map.get(co_app || %{}, :relationship_with_applicant, "") in immediate_family
+end)
 
 gender_coapplicant_result = cond do
   # All conditions met
-  has_co_applicant? and has_female and valid_relationship ->
+  length(co_applicants) > 0 and has_female and valid_relationship ->
     [["Gender & Co-Applicant",
       "All Requirements Met",
       bre_status_pass,
@@ -1855,7 +1225,7 @@ gender_coapplicant_result = cond do
       "Co-Applicant Required Section"]]
 
   # No co-applicant
-  not has_co_applicant? ->
+  length(co_applicants) == 0 ->
     [["Gender & Co-Applicant",
       "Missing Co-Applicant",
       bre_status_missing,
@@ -1891,9 +1261,19 @@ sp_demographics = sp_demographics ++ gender_coapplicant_result
 
 # Residential Ownership Check
 sp_demographics = Enum.reduce(sp_applicant_list || [], sp_demographics, fn sp, acc ->
-  kyc_info = to_records.(read_child.(sp, "kyc_info"))
+  # Get family info and KYC detailsFbre
+  family_info = Map.get(sp || %{}, :sole_proprietorship_family_info, %{})
+  kyc_info = Map.get(sp || %{}, :sole_proprietorship_kyc_info, []) || []
 
-  has_ownership_proof = kyc_verified_any?.(kyc_info, ownership_proof_documents)
+  # Check for ownership proof documents
+  has_ownership_proof = Enum.any?(kyc_info, fn ki ->
+    doc_type = Map.get(ki || %{}, :document_type, "")
+    verification_status = Map.get(ki || %{}, :verification_status, "")
+
+    # Check if document is ownership proof and verified
+    doc_type in ["Electricity Bill", "Water Bill", "Gas Bill", "Property Tax Receipt", "telephone bill", "certificate from governing body"] &&
+    verification_status == "Yes"
+  end)
 
   sp_name = Map.get(sp || %{}, :name, "Unknown")
   if has_ownership_proof do
@@ -1911,6 +1291,15 @@ sp_demographics = Enum.reduce(sp_applicant_list || [], sp_demographics, fn sp, a
   end
 end)
 
+# Banking rules
+loan_requirement = Map.get(info.application || %{}, :loan_requirement, %{}) || %{}
+sanction_details =
+  case Map.get(info.application || %{}, :sanction_details, %{}) || %{} do
+    list when is_list(list) -> List.first(list) || %{}
+    %{} = rec -> rec
+    _ -> %{}
+  end
+
 # ========== FOIR CALCULATION - COMPREHENSIVE LOGIC ==========
 # Helper function to round numbers (handles both integers and floats)
 round_value = fn value, decimals ->
@@ -1921,6 +1310,28 @@ round_value = fn value, decimals ->
   end
 end
 
+# Helper to extract amount from various formats (converts to rupees)
+# This is more comprehensive than return_amount - handles Money structs, nil, etc.
+extract_amount_rupees = fn value ->
+  case value do
+    nil -> 0
+    %Money{} = money -> div(money.amount, 100)
+    %{amount: val} when is_number(val) -> val/100
+    %{amount: val} when is_nil(val) -> 0
+    amount when is_integer(amount) -> amount
+    amount when is_float(amount) -> trunc(amount)
+    amount when is_binary(amount) ->
+      case Integer.parse(String.trim(amount)) do
+        {int_value, _} -> int_value
+        :error ->
+          case Float.parse(String.trim(amount)) do
+            {float_value, _} -> trunc(float_value)
+            :error -> 0
+          end
+      end
+    _ -> 0
+  end
+end
 
 # Industry Margin Mapping
 industry_margins = %{
@@ -1954,15 +1365,12 @@ get_industry_margin = fn business_name, locality ->
   locality_str = (locality || "") |> String.trim()
   locality_lower = String.downcase(locality_str)
 
-  # "semi-urban" contains "urban", so it has to be tested first; the capture config groups
-  # semi-urban with rural.
-  is_semi_urban = String.contains?(locality_lower, "semi-urban") or String.contains?(locality_lower, "semi urban")
   is_rural = String.contains?(locality_lower, "rural")
   is_urban = String.contains?(locality_lower, "urban")
 
   # Match udc.exs logic: check rural first, then urban, default to urban
   cond do
-    is_rural or is_semi_urban -> Map.get(margins, :rural, 25)
+    is_rural -> Map.get(margins, :rural, 25)
     is_urban -> Map.get(margins, :urban, 20)
     true -> Map.get(margins, :urban, 20)  # Default to urban if neither found
   end
@@ -1979,24 +1387,33 @@ calculate_banking_credit_summaries = fn sp ->
     _ -> %{}
   end
 
-  bank_accounts = to_records.(read_child.(financial_info, "bank_accounts"))
-  other_income_entries = to_records.(read_child.(financial_info, "other_income_and_expenses"))
+  bank_accounts = Map.get(financial_info, :sole_proprietorship_bank_accounts, []) || []
+  other_income_entries = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []
 
   # Get all banking analyses from all bank accounts
   Enum.flat_map(bank_accounts, fn bank_account ->
-    analyses = to_records.(read_child.(bank_account, "banking_analysis"))
+    analyses = Map.get(bank_account || %{}, :sole_proprietorship_banking_analysis, []) || []
 
     Enum.map(analyses, fn analysis ->
-      label = read_field.(analysis, [:label]) || "Banking Analysis"
+      analysis_id = Map.get(analysis, :id) || Map.get(analysis, "id") || ""
+      label = Map.get(analysis, :label) || Map.get(analysis, "label") || "Banking Analysis"
 
       # Get breakdown records for this analysis - IT'S PLURAL: breakdowns (with 's')
-      breakdown_records =
-        to_records.(read_child.(analysis, "banking_analysis_breakdowns") || read_child.(analysis, "banking_analysis_breakdown"))
+      breakdown_records = case Map.get(analysis, :sole_proprietorship_banking_analysis_breakdowns) ||
+                              Map.get(analysis, "sole_proprietorship_banking_analysis_breakdowns") do
+        nil -> []
+        list when is_list(list) -> list
+        %{} = record -> [record]
+        _ -> []
+      end
 
       # Calculate average business credits from breakdown records (convert to rupees)
       {total_business_credits_rupees, record_count} = Enum.reduce(breakdown_records, {0, 0}, fn record, {acc_total, acc_count} ->
-        credit = to_record.(read_child.(record, "banking_analysis_breakdown_credit"))
-        business_credits_rupees = extract_amount_rupees.(read_field.(credit, [:business_credits, :total_credits]))
+        credit = Map.get(record, :sole_proprietorship_banking_analysis_breakdown_credit) ||
+                 Map.get(record, "sole_proprietorship_banking_analysis_breakdown_credit") || %{}
+
+        business_credits_value = Map.get(credit, :business_credits) || Map.get(credit, "business_credits")
+        business_credits_rupees = extract_amount_rupees.(business_credits_value)
 
         case business_credits_rupees do
           0 -> {acc_total, acc_count}
@@ -2006,11 +1423,28 @@ calculate_banking_credit_summaries = fn sp ->
 
       average_business_credits_rupees = case record_count do
         0 -> 0
-        count -> total_business_credits_rupees / count
+        count -> div(total_business_credits_rupees, count)
       end
 
-      total_operating_expenses_rupees =
-        Enum.reduce(other_income_entries, 0, fn record, acc -> acc + business_expenses_of.(record) end)
+      # Calculate operating expenses from other income records (sum of all monthly expense amounts)
+      # Monthly expense amounts are in the sole_proprietorship_business_expenses association
+      total_operating_expenses_rupees = Enum.reduce(other_income_entries, 0, fn record, acc ->
+        business_expenses = Map.get(record, :sole_proprietorship_business_expenses) ||
+                           Map.get(record, "sole_proprietorship_business_expenses") || %{}
+
+        expense1_value = Map.get(business_expenses, :monthly_expense_amount_1) ||
+                         Map.get(business_expenses, "monthly_expense_amount_1")
+        expense2_value = Map.get(business_expenses, :monthly_expense_amount_2) ||
+                         Map.get(business_expenses, "monthly_expense_amount_2")
+        expense3_value = Map.get(business_expenses, :monthly_expense_amount_3) ||
+                         Map.get(business_expenses, "monthly_expense_amount_3")
+
+        expense1 = extract_amount_rupees.(expense1_value)
+        expense2 = extract_amount_rupees.(expense2_value)
+        expense3 = extract_amount_rupees.(expense3_value)
+
+        acc + expense1 + expense2 + expense3
+      end)
 
       # Calculate Net Monthly Income (before factoring) = Average Business Credits - Operating Expenses
       net_income_before_factoring_rupees = average_business_credits_rupees - total_operating_expenses_rupees
@@ -2041,20 +1475,34 @@ calculate_pd_income_summaries = fn sp ->
     _ -> %{}
   end
 
-  itr_financials = to_records.(read_child.(financial_info, "itr_and_financials"))
+  itr_financials = Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || []
 
   Enum.map(itr_financials, fn itr_entry ->
     # Get income sources from this ITR entry
-    income_sources = to_records.(read_child.(itr_entry, "income_sources"))
+    income_sources = Map.get(itr_entry, :sole_proprietorship_income_sources, []) || []
 
     # Calculate Total Net Revenue = sum of (Per month Sale * Sale Price) for all income sources (in rupees)
     total_net_revenue_rupees = Enum.reduce(income_sources, 0, fn record, acc ->
-      acc + pd_revenue_of.(record)
+      per_month_sale = Map.get(record, :value_1)
+      sale_price = Map.get(record, :field_2)
+
+      per_month_rupees = extract_amount_rupees.(per_month_sale)
+      sale_price_rupees = extract_amount_rupees.(sale_price)
+
+      case {per_month_rupees, sale_price_rupees} do
+        {0, _} -> acc
+        {_, 0} -> acc
+        {per_month, sale} when per_month > 0 and sale > 0 ->
+          acc + (per_month * sale)
+        _ -> acc
+      end
     end)
 
     # Calculate total Operating Expenses from all income source records (in rupees)
     total_operating_expenses_rupees = Enum.reduce(income_sources, 0, fn record, acc ->
-      acc + pd_expense_of.(record)
+      operating_expenses_value = Map.get(record, :operating_expenses) || Map.get(record, "operating_expenses")
+      expense_amount_rupees = extract_amount_rupees.(operating_expenses_value)
+      acc + expense_amount_rupees
     end)
 
     # Calculate Net Monthly Income (before factoring) = Total Net Revenue - Operating Expenses
@@ -2080,16 +1528,48 @@ calculate_other_income_summaries = fn sp ->
     _ -> %{}
   end
 
-  other_income_entries = to_records.(read_child.(financial_info, "other_income_and_expenses"))
+  other_income_entries = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []
 
   Enum.map(other_income_entries, fn record ->
-    business_name =
-      read_udf.(udfd_of.(record), ["Business Name"]) ||
-        read_field.(record, [:business_name]) ||
-        "Business"
+    udfd = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+    business_name = Map.get(udfd, "Business Name*") ||
+                    Map.get(udfd, "Business Name") ||
+                    Map.get(record, :business_name) ||
+                    Map.get(record, "business_name") ||
+                    "Business"
 
-    avg_revenue = monthly_revenue_of.(record)
-    operating_expenses = business_expenses_of.(record)
+    # Get Month 1, 2, 3 Revenue
+    month1_revenue = Map.get(udfd, "Month 1 Revenue*")
+    month2_revenue = Map.get(udfd, "Month 2 Revenue*")
+    month3_revenue = Map.get(udfd, "Month 3 Revenue*")
+
+    amount1 = extract_amount_rupees.(month1_revenue)
+    amount2 = extract_amount_rupees.(month2_revenue)
+    amount3 = extract_amount_rupees.(month3_revenue)
+
+    # Calculate Average Net Monthly Revenue
+    revenue_count = [amount1, amount2, amount3] |> Enum.filter(fn x -> x > 0 end) |> length()
+    avg_revenue = case revenue_count do
+      0 -> 0
+      count -> div(amount1 + amount2 + amount3, count)
+    end
+
+    # Calculate Operating Expenses
+    # Monthly expense amounts are in the sole_proprietorship_business_expenses association
+    business_expenses = Map.get(record, :sole_proprietorship_business_expenses) ||
+                       Map.get(record, "sole_proprietorship_business_expenses") || %{}
+
+    expense1_value = Map.get(business_expenses, :monthly_expense_amount_1) ||
+                     Map.get(business_expenses, "monthly_expense_amount_1")
+    expense2_value = Map.get(business_expenses, :monthly_expense_amount_2) ||
+                     Map.get(business_expenses, "monthly_expense_amount_2")
+    expense3_value = Map.get(business_expenses, :monthly_expense_amount_3) ||
+                     Map.get(business_expenses, "monthly_expense_amount_3")
+
+    expense1 = extract_amount_rupees.(expense1_value)
+    expense2 = extract_amount_rupees.(expense2_value)
+    expense3 = extract_amount_rupees.(expense3_value)
+    operating_expenses = expense1 + expense2 + expense3
 
     # Net Monthly Income (before factoring) = Average Net Monthly Revenue - Operating Expenses
     net_income_before_factoring = avg_revenue - operating_expenses
@@ -2111,16 +1591,22 @@ IO.inspect(sp_banking)
 # Business rules
 # Checks if the loan purpose is one of the allowed list
 
-loan_requirement_udfd_for_purpose = udfd_of.(loan_requirement)
+loan_requirement_udfd_for_purpose =
+  Map.get(loan_requirement || %{}, :udfd, %{}) ||
+    Map.get(loan_requirement || %{}, "udfd", %{}) ||
+    %{}
 
 end_use =
-  read_field.(loan_requirement, [:end_use]) ||
-    read_udf.(loan_requirement_udfd_for_purpose, ["end_use"]) ||
-    read_udf.(loan_requirement_udfd_for_purpose, ["Sub Product"]) ||
-    read_field.(loan_requirement, [:sub_product])
+  Map.get(loan_requirement || %{}, :end_use, nil) ||
+    Map.get(loan_requirement || %{}, "end_use", nil) ||
+    Map.get(loan_requirement_udfd_for_purpose, "end_use", nil) ||
+    Map.get(loan_requirement_udfd_for_purpose, "Sub Product*") ||
+    Map.get(loan_requirement_udfd_for_purpose, "Sub Product") ||
+    Map.get(loan_requirement || %{}, :sub_product, nil) ||
+    Map.get(loan_requirement || %{}, "sub_product", nil)
 
 sp_business =
-  if loan_requirement_filled?.(loan_requirement) and end_use != nil and illegal_loan_purpose?.(end_use) do
+  if loan_requirement not in [%{}, nil] and end_use != nil and illegal_loan_purpose?.(end_use) do
     sp_business ++
       [["Loan Purpose Verification", "Non-Permissible Loan Purpose", bre_status_fail,
         "Declared purpose contains non-permissible terms (Credit Policy Section 4 — no speculative/illegal end-use).",
@@ -2132,29 +1618,42 @@ sp_business =
 # Loan Requirement Assessment Summary Section (Policy-driven, 4-state BRE)
 sp_loan_requirement = []
 sp_loan_requirement =
-  if loan_requirement_filled?.(loan_requirement) do
-    loan_requirement_udfd = udfd_of.(loan_requirement)
+  if loan_requirement not in [%{}, nil] do
+    loan_requirement_udfd =
+      Map.get(loan_requirement || %{}, :udfd, %{}) ||
+        Map.get(loan_requirement || %{}, "udfd", %{}) ||
+        %{}
 
     product_raw =
-      read_field.(sanction_details, [:loan_type]) ||
-        read_field.(loan_requirement, [:loan_type]) ||
-        read_udf.(loan_requirement_udfd, ["Product"])
+      Map.get(sanction_details || %{}, :loan_type, nil) ||
+        Map.get(sanction_details || %{}, "loan_type", nil) ||
+        Map.get(loan_requirement || %{}, :loan_type, nil) ||
+        Map.get(loan_requirement || %{}, "loan_type", nil) ||
+        Map.get(loan_requirement_udfd, "Product*", nil) ||
+        Map.get(loan_requirement_udfd, "Product", nil)
 
     # HL/LAP variant stored on loan_requirement as `end_use` (UI label remains "Sub Product*" / "Sub Product").
     sub_product_raw =
-      read_field.(loan_requirement, [:end_use]) ||
-        read_udf.(loan_requirement_udfd, ["end_use"]) ||
-        read_field.(loan_requirement, [:sub_product]) ||
-        read_udf.(loan_requirement_udfd, ["Sub Product"])
+      Map.get(loan_requirement || %{}, :end_use, nil) ||
+        Map.get(loan_requirement || %{}, "end_use", nil) ||
+        Map.get(loan_requirement_udfd, "end_use", nil) ||
+        Map.get(loan_requirement || %{}, :sub_product, nil) ||
+        Map.get(loan_requirement || %{}, "sub_product", nil) ||
+        Map.get(loan_requirement_udfd, "Sub Product*") ||
+        Map.get(loan_requirement_udfd, "Sub Product")
 
-    loan_amount_value = extract_amount_rupees.(read_field.(loan_requirement, [:applied_loan_amount]))
+    loan_amount_value =
+      (Map.get(loan_requirement || %{}, "applied_loan_amount", nil) ||
+         Map.get(loan_requirement || %{}, :applied_loan_amount, nil))
+      |> extract_amount_rupees.()
 
-    # Kept nil when nothing is captured so the row reads "Not Specified", but coerced to a
-    # number for the range comparisons — comparing a captured "180" as text against 36 passes
-    # on Elixir term ordering regardless of the value.
-    tenure_months = if is_nil(read_field.(loan_requirement, [:applied_loan_tenure])), do: nil, else: to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))
+    tenure_months =
+      Map.get(loan_requirement || %{}, "applied_loan_tenure", nil) ||
+        Map.get(loan_requirement || %{}, :applied_loan_tenure, nil)
 
-    interest_value = if is_nil(read_field.(loan_requirement, [:applied_loan_interest])), do: nil, else: to_number.(read_field.(loan_requirement, [:applied_loan_interest]))
+    interest_value =
+      Map.get(loan_requirement || %{}, "applied_loan_interest", nil) ||
+        Map.get(loan_requirement || %{}, :applied_loan_interest, nil)
 
     normalize_text = fn value ->
       value
@@ -2225,18 +1724,10 @@ sp_loan_requirement =
       "Top Up for Home Loan Balance Transfer Customer[LAP]" => :lap_topup_hl_bt_customer
     }
 
-    # The stored option can differ from the table key by case or stray spacing (one key in the
-    # LAP list is only there because of a leading space), so match on the normalised text.
-    lookup_sub_product = fn table ->
-      Enum.find_value(table, fn {option, symbol} ->
-        if text_norm.(option) == text_norm.(sub_product_value), do: symbol
-      end)
-    end
-
     sub_product_symbol =
       case product_key do
-        "HL" -> lookup_sub_product.(hl_sub_products)
-        "LAP" -> lookup_sub_product.(lap_sub_products)
+        "HL" -> Map.get(hl_sub_products, sub_product_value)
+        "LAP" -> Map.get(lap_sub_products, sub_product_value)
         _ -> nil
       end
 
@@ -2384,15 +1875,17 @@ sp_loan_requirement =
     ]
   end
 
-# Income documentation is required for the primary applicant only.
+# Checks if there are atleast 2 verification details for the sole propreitorship
 sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sole_proprietorship, b ->
-  # Check for income documents
-  has_itr = itr_records_of.(sole_proprietorship) != []
-  has_salary = salary_records_of.(sole_proprietorship) != []
-  has_other_income = other_income_of.(sole_proprietorship) != []
-  has_banking = bank_accounts_of.(sole_proprietorship) != []
+  # Get financial info
+  financial_info = Map.get(sole_proprietorship || %{}, :sole_proprietorship_financial_info, %{}) || %{}
 
-  has_income_docs = has_itr or has_salary or has_other_income or has_banking
+  # Check for income documents
+  has_itr = length(Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || []) > 0
+  has_salary = length(Map.get(financial_info, :sole_proprietorship_salary, []) || []) > 0
+  has_other_income = length(Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []) > 0
+
+  has_income_docs = has_itr or has_salary or has_other_income
   sp_name = Map.get(sole_proprietorship || %{}, :name, "Unknown")
 
   cond do
@@ -2422,164 +1915,146 @@ sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sole_propriet
   end
 end)
 
-# Exactly two demographics rows — Identity & Address Proof and Age Validation — covering
-# all borrowers. Deviations name the specific person in the Result column.
-primary_borrower = resolve_applicants.(sole_proprietorships) |> List.first()
+# Checks if kyc info entries exists for sole proprietorships and if there are no failed KYC checks
+sp_demographics = Enum.reduce(sole_proprietorships || [], sp_demographics, fn sp, acc ->
+  kyc_info = Map.get(sp || %{}, :sole_proprietorship_kyc_info, []) || []
+  sp_name = Map.get(sp || %{}, :name, "Unknown")
+  applicant_type = Map.get(sp || %{}, :applicant_type) || Map.get(sp || %{}, "applicant_type") || ""
+  financial_party = Map.get(udf.(sp), "Financial Party*") || Map.get(udf.(sp), "Financial Party")
 
-borrower_role_label = fn sp ->
-  cond do
-    is_primary_applicant?.(sp) -> "Applicant"
-    is_co_applicant?.(sp) -> "Co-Applicant"
-    primary_borrower != nil and sp == primary_borrower -> "Applicant"
-    true -> "Co-Applicant"
-  end
-end
+  verified_document_types =
+    kyc_info
+    |> Enum.filter(fn x ->
+      (Map.get(x || %{}, :verification_status) || Map.get(x || %{}, "verification_status")) == "Yes"
+    end)
+    |> Enum.map(fn x -> Map.get(x || %{}, :document_type) || Map.get(x || %{}, "document_type") || "" end)
+    |> MapSet.new()
 
-demographics_borrowers =
-  (sole_proprietorships || [])
-  |> Enum.sort_by(fn sp ->
-    {if(borrower_role_label.(sp) == "Applicant", do: 0, else: 1), text_norm.(read_field.(sp, [:name]))}
-  end)
+  has_doc = fn aliases -> Enum.any?(aliases, &MapSet.member?(verified_document_types, &1)) end
 
-worst_bre_status = fn statuses ->
-  cond do
-    Enum.any?(statuses, &(&1 == bre_status_fail)) -> bre_status_fail
-    Enum.any?(statuses, &(&1 == bre_status_missing)) -> bre_status_missing
-    Enum.any?(statuses, &(&1 == bre_status_deviation)) -> bre_status_deviation
-    true -> bre_status_pass
-  end
-end
+  has_pan = has_doc.(["PAN"])
+  has_aadhaar = has_doc.(["Aadhaar", "Aadhar"])
+  has_form60 = has_doc.(["Form60", "Form 60"])
 
-identity_results =
-  Enum.map(demographics_borrowers, fn sp ->
-    kyc_info = to_records.(read_child.(sp, "kyc_info"))
-    sp_name = read_field.(sp, [:name]) || "Unknown"
-
-    has_pan = kyc_verified_any?.(kyc_info, pan_documents)
-    has_aadhaar = kyc_verified_any?.(kyc_info, aadhaar_documents)
-    has_form60 = kyc_verified_any?.(kyc_info, form_60_documents)
-    has_voter_id = kyc_verified_any?.(kyc_info, voter_id_documents)
-
-    has_address =
-      [:current_address, :permanent_address]
-      |> Enum.any?(fn address_key ->
-        address_record = to_record.(read_field.(sp, [address_key]))
-        read_field.(address_record, [:address, :address_line_1, :city, :district, :state, :pincode]) != nil
-      end) or read_field.(sp, [:address_line_1, :address]) != nil
-
-    valid_kyc = ((has_pan and has_aadhaar) or (has_form60 and has_voter_id and has_aadhaar)) and has_address
-
-    cond do
-      valid_kyc ->
-        {bre_status_pass, sp_name, nil, "None"}
-
-      not has_address ->
-        {bre_status_missing, sp_name,
-         "#{sp_name} — Address Missing",
-         "Address information required in borrower info"}
-
-      true ->
-        {bre_status_deviation, sp_name,
-         "#{sp_name} — Missing or Incorrect Proof",
-         "Required: (PAN + Aadhaar) OR (Form 60 + Voter ID + Aadhaar) + Address"}
-    end
-  end)
-
-{identity_status, identity_result, identity_next} =
-  case Enum.filter(identity_results, fn {status, _, _, _} -> status != bre_status_pass end) do
-    [] ->
-      verified =
-        identity_results
-        |> Enum.map(fn {_, name, _, _} -> name end)
-        |> Enum.join(", ")
-
-      {bre_status_pass, "Verified for all borrowers — #{verified}", "None"}
-
-    failures ->
-      combined =
-        failures
-        |> Enum.map(fn {_, _, result, _} -> result end)
-        |> Enum.uniq()
-        |> Enum.join("; ")
-
-      {worst_bre_status.(Enum.map(failures, fn {status, _, _, _} -> status end)), combined,
-       failures |> List.first() |> then(fn {_, _, _, next} -> next end)}
-  end
-
-age_results =
-  Enum.map(demographics_borrowers, fn sp ->
-    sp_name = read_field.(sp, [:name]) || "Unknown"
-    role_label = borrower_role_label.(sp)
-    is_applicant_role = role_label == "Applicant"
-    dob = to_date.(read_field.(sp, [:dob, :date_of_birth]))
-
-    if dob == nil do
-      {bre_status_missing, sp_name, "#{sp_name} — Age data not present", "Please provide date of birth"}
-    else
-      age = calculate_age.(dob)
-
-      cond do
-        is_applicant_role and age in 21..60 ->
-          {bre_status_pass, sp_name, "#{sp_name} (#{role_label}) — #{age} yrs", "None"}
-
-        not is_applicant_role and age in 18..70 ->
-          {bre_status_pass, sp_name, "#{sp_name} (#{role_label}) — #{age} yrs", "None"}
-
-        is_applicant_role ->
-          {bre_status_deviation, sp_name,
-           "#{sp_name} — Age #{age} years not within 21–60 range",
-           "Applicant age must be between 21-60 years"}
-
-        true ->
-          {bre_status_deviation, sp_name,
-           "#{sp_name} — Age #{age} years not within 18–70 range",
-           "Co-applicant age must be between 18-70 years"}
-      end
-    end
-  end)
-
-{age_status, age_result, age_next} =
-  case Enum.filter(age_results, fn {status, _, _, _} -> status != bre_status_pass end) do
-    [] ->
-      summary =
-        age_results
-        |> Enum.map(fn {_, _, result, _} -> result end)
-        |> Enum.join("; ")
-
-      {bre_status_pass, "All ages within policy limits — #{summary}", "None"}
-
-    failures ->
-      combined =
-        failures
-        |> Enum.map(fn {_, _, result, _} -> result end)
-        |> Enum.uniq()
-        |> Enum.join("; ")
-
-      {worst_bre_status.(Enum.map(failures, fn {status, _, _, _} -> status end)), combined,
-       failures |> List.first() |> then(fn {_, _, _, next} -> next end)}
-  end
-
-sp_demographics =
-  sp_demographics ++
+  identity_proof_count =
     [
-      ["Identity & Address Proof", identity_result, identity_status, identity_next, "KYC Policy Section"],
-      ["Age Validation", age_result, age_status, age_next, "Age Validation Section"]
+      has_doc.(["Passport"]),
+      has_pan,
+      has_doc.(["Driving License"]),
+      has_doc.(["Voter ID", "Voter Id", "VoterID"]),
+      has_doc.(["Government Photo ID"]),
+      has_aadhaar
     ]
+    |> Enum.count(& &1)
+
+  affidavit_allowed = applicant_type in ["Co-Applicant", "Co Applicant", "Coapplicant"] and has_doc.(["Notarized Affidavit"])
+  residence_proof = has_doc.(["Passport", "Driving License", "Voter ID", "Electricity Bill", "Telephone Bill", "Registered Sale Agreement / Sale Deed", "Rental agreement / Lease deed", "Pension Payment Card", "Banker Photo and Signature Verification", "Bank Passbook", "Certificate from governing body", "Post Office Passbook", "Aadhar", "Aadhaar"]) or affidavit_allowed
+  age_proof = has_doc.(["Passport", "PAN", "Driving License", "Voter ID", "Birth Certificate", "School Leaving Certificate", "Aadhar", "Aadhaar"]) or affidavit_allowed
+  signature_proof = has_doc.(["Passport", "PAN", "Driving License", "Banker Photo and Signature Verification"]) or affidavit_allowed
+  pan_rule_satisfied = (financial_party == "Yes" and has_pan) or (financial_party == "No" and (has_pan or has_form60))
+
+  # Check if address is present in borrower info
+  current_address = Map.get(sp || %{}, :current_address, "")
+  permanent_address = Map.get(sp || %{}, :permanent_address, "")
+  address_line_1 = Map.get(sp || %{}, :address_line_1, "")
+  address = Map.get(sp || %{}, :address, "")
+
+  has_address = current_address not in [nil, ""] or
+                permanent_address not in [nil, ""] or
+                address_line_1 not in [nil, ""] or
+                address not in [nil, ""]
+
+  valid_kyc = has_aadhaar and identity_proof_count >= 2 and pan_rule_satisfied and residence_proof and age_proof and signature_proof and has_address
+
+  missing_kyc_groups =
+    [
+      if(financial_party not in ["Yes", "No"], do: "financial/non-financial party classification", else: nil),
+      if(not has_aadhaar, do: "mandatory Aadhaar", else: nil),
+      if(identity_proof_count < 2, do: "two identity proofs", else: nil),
+      if(not pan_rule_satisfied, do: "PAN for financial party or PAN/Form 60 for non-financial party", else: nil),
+      if(not residence_proof, do: "residence proof", else: nil),
+      if(not age_proof, do: "age proof", else: nil),
+      if(not signature_proof, do: "signature proof", else: nil),
+      if(not has_address, do: "captured address", else: nil)
+    ]
+    |> Enum.reject(&is_nil/1)
+
+  # Determine appropriate message
+  {status, message, action} = cond do
+    valid_kyc ->
+      {bre_status_pass, sp_name <> " - KYC proof groups verified", "None"}
+
+    true ->
+      {bre_status_missing, sp_name <> " - KYC evidence incomplete", "Capture/verify: #{Enum.join(missing_kyc_groups, ", ")}."}
+  end
+
+  acc = acc ++ [["Identity & Address Proof", message, status, action, "CP-037 / CP-038 — Credit Policy Section 9"]]
+  # Checks if any of the sole proprietorship is obligated for foir
+  credit_info = Map.get(sp || %{}, :sole_proprietorship_credit_info, []) || []
+  ach = Enum.any?(credit_info, fn ci ->
+    existing_loans = Map.get(ci || %{}, :sole_proprietorship_existing_loans, []) || []
+    Enum.any?(existing_loans, fn vl ->
+      Map.get(vl || %{}, :obligated_for_foir, false)
+    end)
+  end)
+  # Checks if dpb for all sole proprietorships are present
+  dob = Map.get(sp || %{}, :dob, nil)
+  applicant_type = Map.get(sp || %{}, :applicant_type, "")
+  acc = if dob != nil do
+    age = calculate_age.(dob)
+    cond do
+      # Applicant: 21-60 years
+      applicant_type == "Applicant" and age in 21..60 ->
+        acc ++ [["Age Validation", "Age Verified - #{age} years", bre_status_pass, "None", "Age Validation Section"]]
+      # Co-Applicant/Guarantor: 18-70 years
+      applicant_type in ["Co-Applicant", "Guarantor"] and age in 18..70 ->
+        acc ++ [["Age Validation", "Age Verified - #{age} years", bre_status_pass, "None", "Age Validation Section"]]
+      # Deviation cases
+      applicant_type == "Applicant" ->
+        expected_range = "21-60 years"
+        acc ++ [["Age Validation", "Age Not Within Required Range - #{age} years", bre_status_deviation, "Age must be between #{expected_range}", "Age Validation Section"]]
+      applicant_type in ["Co-Applicant", "Guarantor"] ->
+        expected_range = "18-70 years"
+        acc ++ [["Age Validation", "Age Not Within Required Range - #{age} years", bre_status_deviation, "Age must be between #{expected_range}", "Age Validation Section"]]
+      true ->
+        acc ++ [["Age Validation", "Age Not Within Required Range - #{age} years", bre_status_deviation, "Please verify applicant type and age requirements", "Age Validation Section"]]
+    end
+  else
+    acc ++ [["Age Validation", "Age Data Not Present", bre_status_missing, "Please provide age data", "Age Validation Section"]]
+  end
+
+end)
 
 IO.inspect("WORKS - 2")
 
-sp_applicant = resolve_applicants.(sole_proprietorships) |> List.first() || %{}
+captured_product_key =
+  (Map.get(loan_requirement_udfd_for_purpose, "Product*") ||
+     Map.get(loan_requirement_udfd_for_purpose, "Product") ||
+     Map.get(loan_requirement || %{}, :loan_type) ||
+     Map.get(loan_requirement || %{}, "loan_type") ||
+     "")
+  |> to_string()
+  |> String.trim()
+  |> String.upcase()
 
-# Udhyam can be captured on the primary applicant or a co-applicant, so the BKYC row passes
-# when any borrower on the file has a verified Udhyam/Udyam document.
-sp_business =
-  if Enum.any?(sole_proprietorships || [], fn sp ->
-       kyc_verified_any?.(to_records.(read_child.(sp, "kyc_info")), bkyc_documents ++ bkyc_list)
-     end) do
-    sp_business ++ [["BKYC", "Business KYC Verified", bre_status_pass, "None", "KYC Policy Section"]]
+sp_applicant = Enum.find(sole_proprietorships || [], fn sp ->
+  Map.get(sp || %{}, :applicant_type, "") == "Applicant"
+end) || %{}
+# Checks if an applicant is present and if they have the kyc docs in the bkyc list and they are verified
+sp_business = if captured_product_key == "LAP" do
+  if sp_applicant not in [nil, %{}] do
+    kyc_info = Map.get(sp_applicant, :sole_proprietorship_kyc_info, []) || []
+    if Enum.any?(kyc_info, fn ki ->
+      Map.get(ki || %{}, :document_type, "") in bkyc_list and Map.get(ki || %{}, :verification_status, "") == "Yes"
+    end),
+      do: sp_business ++ [["BKYC", "Business KYC Verified", bre_status_pass, "None", "KYC Policy Section"]],
+      else: sp_business ++ [["BKYC", "Missing Business KYC Documents", bre_status_deviation, "Udyam Required for Business KYC", "KYC Policy Section"]]
   else
-    sp_business ++ [["BKYC", "Missing Business KYC Documents", bre_status_deviation, "Udhyam Required for Business KYC", "KYC Policy Section"]]
+    sp_business ++ [["BKYC", "Missing Business KYC Documents", bre_status_deviation, "Udyam Required for Business KYC", "KYC Policy Section"]]
   end
+else
+  sp_business ++ [["BKYC", "Not applicable to the individual HL path", bre_status_pass, "None", "Phase-one HL scope (pending D01)"]]
+end
 
 # Checks if any business checks fail and adds it to checks section
 info =
@@ -2587,20 +2062,46 @@ info =
        status = summary_row_status.(row)
        status in [bre_status_deviation, bre_status_fail, bre_status_missing]
      end),
-     do: check(info, "BUSINESS AND REFERENCES", :failed),
-     else: check(info, "BUSINESS AND REFERENCES", :passed)
+     do: reference_check.(info, "BUSINESS AND REFERENCES", :failed, sp_business),
+     else: reference_check.(info, "BUSINESS AND REFERENCES", :passed, sp_business)
 
 IO.inspect("WORKS - 3")
 
 
 # NET INCOME CALCULATIONS
-# Household monthly income across every captured applicant, assembled from whichever
-# income streams the data-capture config has populated (P&L, ITR, PD income sources,
-# kaccha bills, banking credits, salary and other income).
-net_income =
-  Enum.reduce(sole_proprietorships || [], 0, fn sole_proprietorship, income ->
-    income + monthly_income_of.(sole_proprietorship).total
+net_income = 0
+net_income = Enum.reduce(sole_proprietorships || [], net_income, fn sole_proprietorship, income ->
+  financial_info = Map.get(sole_proprietorship || %{}, :sole_proprietorship_financial_info, %{}) || %{}
+  itr_financials = Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || []
+
+  # Get business income from P&L
+  income_pnl = List.first(itr_financials)
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:sole_proprietorship_profit_and_loss_account, %{})
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:sole_proprietorship_debits, %{})
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:ebidta, %{amount: 0}) || %{amount: 0}
+
+  income_pnl = return_amount.(income_pnl)
+
+  # Get other income
+  other_income_entries = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []
+  other_income = Enum.reduce(other_income_entries, 0, fn ie, oi ->
+    net_monthly_income = Map.get(ie || %{}, :net_monthly_income, %{amount: 0}) || %{amount: 0}
+    oi + return_amount.(net_monthly_income)
   end)
+
+  # Get salary income
+  salary_entries = Map.get(financial_info, :sole_proprietorship_salary, []) || []
+  salary = Enum.reduce(salary_entries, 0, fn salary, s ->
+    net_salary = Map.get(salary || %{}, :net_salary, %{amount: 0}) || %{amount: 0}
+    s + return_amount.(net_salary)
+  end)
+
+  # Add all income sources
+  income + ((income_pnl/12) + salary + other_income)
+end)
 
 # Minimum Household Income Check — ≥ ₹15,000 pm (Credit Policy Section 6, Eligibility)
 # Deviation band: ₹7,500 – ₹15,000 (L2A approval); Below ₹7,500 = Fail
@@ -2635,23 +2136,44 @@ sp_demographics =
         "Credit Policy Section 6 (minimum income eligibility)"]]
   end
 
-net_monthly_business_income =
-  Enum.reduce(sole_proprietorships || [], 0, fn sole_proprietorship, income ->
-    breakdown = monthly_income_of.(sole_proprietorship)
-    income + breakdown.business + breakdown.other
+net_monthly_business_income = 0
+net_monthly_business_income = Enum.reduce(sole_proprietorships || [], net_monthly_business_income, fn sole_proprietorship, income ->
+  financial_info = Map.get(sole_proprietorship || %{}, :sole_proprietorship_financial_info, %{}) || %{}
+  itr_financials = Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || []
+
+  # Get business income from P&L
+  income_pnl = List.first(itr_financials)
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:sole_proprietorship_profit_and_loss_account, %{})
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:sole_proprietorship_debits, %{})
+               |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+               |> Map.get(:ebidta, %{amount: 0}) || %{amount: 0}
+
+  income_pnl = return_amount.(income_pnl)
+
+  # Get other income
+  other_income_entries = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []
+  other_income = Enum.reduce(other_income_entries, 0, fn ie, oi ->
+    net_monthly_income = Map.get(ie || %{}, :net_monthly_income, %{amount: 0}) || %{amount: 0}
+    oi + return_amount.(net_monthly_income)
   end)
+
+  # Add all income sources
+  income + ((income_pnl/12) + other_income)
+end)
 
 
 total_outstanding = Enum.reduce(sole_proprietorships || [], 0, fn sole_proprietorship, obligation ->
-  credit_info = credit_infos_of.(sole_proprietorship)
+  credit_info = Map.get(sole_proprietorship || %{}, :sole_proprietorship_credit_info, []) || []
   ob = Enum.reduce(credit_info, 0, fn ci, sum ->
-    existing_loans = to_records.(read_child.(ci, "existing_loans"))
+    existing_loans = Map.get(ci || %{}, :sole_proprietorship_existing_loans, []) || []
     valid_loans = Enum.filter(existing_loans, fn vl ->
-      flag_true?.(read_field.(vl, [:obligated_for_foir])) and
-        text_matches?.(read_field.(vl, [:loan_type]), ["Unsecured"])
+      Map.get(vl || %{}, :obligated_for_foir, false) and Map.get(vl || %{}, :loan_type, "") == "Unsecured"
     end)
     sum_obliged = Enum.reduce(valid_loans, 0, fn vl, s ->
-      s + return_amount.(read_field.(vl, [:outstanding_amount]))
+      outstanding_amount = Map.get(vl || %{}, :outstanding_amount, %{amount: 0}) || %{amount: 0}
+      s = s + return_amount.(outstanding_amount)
     end)
     sum = sum + sum_obliged
   end)
@@ -2703,14 +2225,15 @@ IO.inspect("WORKS - 4")
 # OBLIGATIONS
 
 obligations = Enum.reduce(sole_proprietorships || [], 0, fn sole_proprietorship, obligation ->
-  credit_info = to_records.(read_child.(sole_proprietorship, "credit_info"))
+  credit_info = Map.get(sole_proprietorship || %{}, :sole_proprietorship_credit_info, []) || []
   ob = Enum.reduce(credit_info, 0, fn ci, sum ->
-    existing_loans = to_records.(read_child.(ci, "existing_loans"))
+    existing_loans = Map.get(ci || %{}, :sole_proprietorship_existing_loans, []) || []
     valid_loans = Enum.filter(existing_loans, fn vl ->
-      flag_true?.(read_field.(vl, [:obligated_for_foir]))
+      Map.get(vl || %{}, :obligated_for_foir, false)
     end)
     sum_obliged = Enum.reduce(valid_loans, 0, fn vl, s ->
-      s = s + return_amount.(read_field.(vl, [:monthly_obligations]))
+      monthly_obligations = Map.get(vl || %{}, :monthly_obligations, %{amount: 0}) || %{amount: 0}
+      s = s + return_amount.(monthly_obligations)
     end)
     sum = sum + sum_obliged
   end)
@@ -2718,15 +2241,15 @@ obligations = Enum.reduce(sole_proprietorships || [], 0, fn sole_proprietorship,
 end)
 
 IO.inspect("WORKS - 5")
-monthly_emi =
-  case {to_number.(loan_amount), to_number.(read_field.(loan_requirement, [:applied_loan_interest])),
-        to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))} do
-    {amount, interest, tenure} when amount > 0 and interest > 0 and tenure > 0 ->
-      calculate_emi.(amount, interest, tenure)
-
-    _ ->
-      0
-  end
+monthly_emi = if loan_requirement not in [%{}, nil] do
+  applied_loan_interest = Map.get(loan_requirement, :applied_loan_interest, nil)
+  applied_loan_tenure = Map.get(loan_requirement, :applied_loan_tenure, nil)
+  if loan_amount != nil and loan_amount != 0 and applied_loan_interest != nil and applied_loan_interest != 0 and applied_loan_tenure != nil and applied_loan_tenure != 0,
+    do: calculate_emi.(loan_amount, applied_loan_interest, applied_loan_tenure),
+    else: 0
+else
+  0
+end
 
 IO.inspect("WORKS - 6")
 
@@ -2734,128 +2257,133 @@ IO.inspect("WORKS - 6")
 # Money parsing helpers (paise/rupees)
 parse_money_paise = fn value ->
   cond do
-    match?(%Money{}, value) ->
-      value.amount
-
-    is_map(value) ->
-      case Map.get(value, :amount) || Map.get(value, "amount") do
-        amount when is_number(amount) ->
-          amount
-
-        _ ->
-          if Map.has_key?(value, :amount) or Map.has_key?(value, "amount"), do: 0, else: 0
-      end
-
-    is_integer(value) ->
-      value
-
-    is_float(value) ->
-      trunc(value)
-
+    match?(%Money{}, value) -> value.amount
+    is_map(value) and Map.has_key?(value, :amount) -> Map.get(value, :amount)
+    is_map(value) and Map.has_key?(value, "amount") -> Map.get(value, "amount")
+    is_integer(value) -> value
+    is_float(value) -> trunc(value)
     is_binary(value) ->
-      # Formatted amounts ("₹5,00,000") have to be stripped before parsing.
-      case Float.parse(String.replace(value, ~r/[^0-9.\-]/u, "")) do
+      case Float.parse(String.trim(value)) do
         {val, _} -> trunc(val)
         :error -> 0
       end
-
-    true ->
-      0
+    true -> 0
   end
 end
 
 parse_money_rupees = fn value ->
   cond do
-    match?(%Money{}, value) ->
-      value.amount / 100
-
-    is_map(value) ->
-      case Map.get(value, :amount) || Map.get(value, "amount") do
-        amount when is_number(amount) ->
-          amount / 100
-
-        _ ->
-          if Map.has_key?(value, :amount) or Map.has_key?(value, "amount"), do: 0, else: 0
-      end
-
-    is_integer(value) ->
-      value
-
-    is_float(value) ->
-      value
-
+    match?(%Money{}, value) -> value.amount / 100
+    is_map(value) and Map.has_key?(value, :amount) -> Map.get(value, :amount) / 100
+    is_map(value) and Map.has_key?(value, "amount") -> Map.get(value, "amount") / 100
+    is_integer(value) -> value
+    is_float(value) -> value
     is_binary(value) ->
-      # Formatted amounts ("₹5,00,000") have to be stripped before parsing.
-      case Float.parse(String.replace(value, ~r/[^0-9.\-]/u, "")) do
+      case Float.parse(String.trim(value)) do
         {val, _} -> val
         :error -> 0
       end
-
-    true ->
-      0
+    true -> 0
   end
 end
 
-# Operating expenses helper — reads the nested business-expenses record written by the
-# capture config, falling back to flat struct fields and UDF entries.
+parse_udf_number = fn value ->
+  cond do
+    is_integer(value) -> value
+    is_float(value) -> trunc(value)
+    is_binary(value) ->
+      case Float.parse(String.trim(value)) do
+        {val, _} -> trunc(val)
+        :error -> 0
+      end
+    match?(%Money{}, value) -> div(value.amount, 100)
+    is_map(value) and Map.has_key?(value, :amount) -> div(Map.get(value, :amount), 100)
+    true -> 0
+  end
+end
+
+# Operating expenses helper (matches UDC)
 extract_operating_expenses_rupees = fn other_income_records ->
-  Enum.reduce(to_records.(other_income_records), 0, fn record, acc ->
-    acc + business_expenses_of.(record)
+  Enum.reduce(other_income_records, 0, fn record, acc ->
+    record_udf = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+
+    expense1 =
+      Map.get(record, :monthly_expense_amount_1) ||
+        Map.get(record, "monthly_expense_amount_1") ||
+        Map.get(record_udf, "Monthly expense amount 1")
+
+    expense2 =
+      Map.get(record, :monthly_expense_amount_2) ||
+        Map.get(record, "monthly_expense_amount_2") ||
+        Map.get(record_udf, "Monthly expense amount 2")
+
+    expense3 =
+      Map.get(record, :monthly_expense_amount_3) ||
+        Map.get(record, "monthly_expense_amount_3") ||
+        Map.get(record_udf, "Monthly expense amount 3")
+
+    acc + parse_udf_number.(expense1) + parse_udf_number.(expense2) + parse_udf_number.(expense3)
   end)
-end
-
-# Shared banking / margin helpers for the FOIR engine — every income stream below reads
-# nested financial data through read_child so a string-keyed or alternate-prefix payload
-# is not treated as empty.
-breakdown_credit_paise = fn breakdown ->
-  credit = to_record.(read_child.(breakdown, "banking_analysis_breakdown_credit"))
-  amount = parse_money_paise.(read_field.(credit, [:business_credits, :total_credits]))
-  if amount > 0, do: amount, else: nil
-end
-
-breakdown_records_of = fn analysis ->
-  to_records.(
-    read_child.(analysis, "banking_analysis_breakdowns") ||
-      read_child.(analysis, "banking_analysis_breakdown")
-  )
-end
-
-banking_analyses_with_expenses_of = fn sp ->
-  financial_infos_of.(sp)
-  |> Enum.flat_map(fn info ->
-    other_income_records = to_records.(read_child.(info, "other_income_and_expenses"))
-    total_operating_expenses_rupees = extract_operating_expenses_rupees.(other_income_records)
-
-    to_records.(read_child.(info, "bank_accounts"))
-    |> Enum.flat_map(fn account ->
-      to_records.(read_child.(account, "banking_analysis"))
-      |> Enum.map(fn analysis -> {analysis, total_operating_expenses_rupees} end)
-    end)
-  end)
-end
-
-industry_margin_for_sp = fn sp, idx ->
-  business_info =
-    business_infos_of.(sp)
-    |> then(fn list -> Enum.at(list, idx) || List.first(list) || %{} end)
-
-  nob = read_field.(business_info, [:nature_of_business])
-  locality = read_udf.(udfd_of.(business_info), ["Locality Type"]) || read_udf.(udfd_of.(sp), ["Locality Type"])
-  get_industry_margin.(nob, locality)
 end
 
 # Global average business credits in rupees (used for factoring)
 compute_avg_business_credits_rupees = fn ->
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce({0, 0}, fn sp, {total_credits, total_count} ->
-    banking_analyses_with_expenses_of.(sp)
-    |> Enum.reduce({total_credits, total_count}, fn {analysis, _expenses}, {credits_acc, count_acc} ->
-      breakdown_records_of.(analysis)
-      |> Enum.reduce({credits_acc, count_acc}, fn record, {br_credits, br_count} ->
-        case breakdown_credit_paise.(record) do
-          nil -> {br_credits, br_count}
-          amount -> {br_credits + amount, br_count + 1}
+    financial_infos =
+      case Map.get(sp, :sole_proprietorship_financial_info) do
+        list when is_list(list) -> list
+        %{} = info -> [info]
+        _ -> []
+      end
+
+    financial_infos
+    |> Enum.reduce({total_credits, total_count}, fn info, {credits_acc, count_acc} ->
+      bank_accounts =
+        case Map.get(info, :sole_proprietorship_bank_accounts) do
+          list when is_list(list) -> list
+          %{} = account -> [account]
+          _ -> []
         end
+
+      bank_accounts
+      |> Enum.reduce({credits_acc, count_acc}, fn account, {ba_credits, ba_count} ->
+        analyses = Map.get(account, :sole_proprietorship_banking_analysis, []) || []
+
+        analyses
+        |> Enum.reduce({ba_credits, ba_count}, fn analysis, {an_credits, an_count} ->
+          breakdowns =
+            Map.get(analysis, :sole_proprietorship_banking_analysis_breakdowns) ||
+              Map.get(analysis, "sole_proprietorship_banking_analysis_breakdowns") ||
+              []
+            |> case do
+              nil -> []
+              list when is_list(list) -> list
+              %{} = record -> [record]
+              _ -> []
+            end
+
+          breakdowns
+          |> Enum.reduce({an_credits, an_count}, fn record, {br_credits, br_count} ->
+            credit =
+              Map.get(record, :sole_proprietorship_banking_analysis_breakdown_credit) ||
+                Map.get(record, "sole_proprietorship_banking_analysis_breakdown_credit") ||
+                %{}
+
+            business_credits_amount =
+              case Map.get(credit, :business_credits) || Map.get(credit, "business_credits") do
+                %Money{} = money -> money.amount
+                %{amount: amount} -> amount
+                amount when is_integer(amount) -> amount
+                _ -> nil
+              end
+
+            case business_credits_amount do
+              nil -> {br_credits, br_count}
+              amount -> {br_credits + amount, br_count + 1}
+            end
+          end)
+        end)
       end)
     end)
   end)
@@ -2871,13 +2399,87 @@ avg_business_credits_rupees = compute_avg_business_credits_rupees.()
 compute_business_income_for_foir_paise = fn ->
   sole_proprietorships
   |> Enum.reduce(0, fn sp, acc ->
-    banking_analyses_with_expenses_of.(sp)
+    business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+    get_business_info_by_idx = fn idx ->
+      Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+    end
+    get_industry_margin_for_idx = fn idx ->
+      business_info = get_business_info_by_idx.(idx)
+      business_info_udf = udf.(business_info)
+      nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+      locality = Map.get(business_info_udf, "Locality Type*")
+      get_industry_margin.(nob, locality)
+    end
+
+    financial_infos =
+      case Map.get(sp, :sole_proprietorship_financial_info) do
+        list when is_list(list) -> list
+        %{} = info -> [info]
+        _ -> []
+      end
+
+    analyses_with_expenses =
+      financial_infos
+      |> Enum.flat_map(fn info ->
+        other_income_records =
+          Map.get(info, :sole_proprietorship_other_income_and_expenses) ||
+            Map.get(info, "sole_proprietorship_other_income_and_expenses") ||
+            []
+          |> case do
+            list when is_list(list) -> list
+            %{} = record -> [record]
+            _ -> []
+          end
+
+        total_operating_expenses_rupees = extract_operating_expenses_rupees.(other_income_records)
+
+        bank_accounts =
+          case Map.get(info, :sole_proprietorship_bank_accounts) do
+            list when is_list(list) -> list
+            %{} = account -> [account]
+            _ -> []
+          end
+
+        bank_accounts
+        |> Enum.flat_map(fn account ->
+          analyses = Map.get(account, :sole_proprietorship_banking_analysis, []) || []
+          Enum.map(analyses, fn analysis -> {analysis, total_operating_expenses_rupees} end)
+        end)
+      end)
+
+    analyses_with_expenses
     |> Enum.with_index()
     |> Enum.reduce(acc, fn {{analysis, total_operating_expenses_rupees}, analysis_idx}, acc2 ->
+      breakdowns =
+        Map.get(analysis, :sole_proprietorship_banking_analysis_breakdowns) ||
+          Map.get(analysis, "sole_proprietorship_banking_analysis_breakdowns") ||
+          []
+
+      breakdown_records =
+        case breakdowns do
+          nil -> []
+          list when is_list(list) -> list
+          %{} = record -> [record]
+          _ -> []
+        end
+
       {total_business_credits_paise, record_count} =
-        breakdown_records_of.(analysis)
+        breakdown_records
         |> Enum.reduce({0, 0}, fn record, {sum, count} ->
-          case breakdown_credit_paise.(record) do
+          credit =
+            Map.get(record, :sole_proprietorship_banking_analysis_breakdown_credit) ||
+              Map.get(record, "sole_proprietorship_banking_analysis_breakdown_credit") ||
+              %{}
+
+          business_credits_amount =
+            case Map.get(credit, :business_credits) || Map.get(credit, "business_credits") do
+              %Money{} = money -> money.amount
+              %{amount: amount} -> amount
+              amount when is_integer(amount) -> amount
+              _ -> nil
+            end
+
+          case business_credits_amount do
             nil -> {sum, count}
             amount -> {sum + amount, count + 1}
           end
@@ -2899,7 +2501,7 @@ compute_business_income_for_foir_paise = fn ->
           nil
         end
 
-      industry_margin = industry_margin_for_sp.(sp, analysis_idx)
+      industry_margin = get_industry_margin_for_idx.(analysis_idx)
 
       effective_margin =
         case {net_margin, industry_margin} do
@@ -2922,10 +2524,58 @@ end
 compute_kachha_income_for_foir_paise = fn ->
   sole_proprietorships
   |> Enum.reduce(0, fn sp, acc ->
-    other_income_of.(sp)
+    business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+    get_business_info_by_idx = fn idx ->
+      Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+    end
+    get_industry_margin_for_idx = fn idx ->
+      business_info = get_business_info_by_idx.(idx)
+      business_info_udf = udf.(business_info)
+      nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+      locality = Map.get(business_info_udf, "Locality Type*")
+      get_industry_margin.(nob, locality)
+    end
+
+    financial_info =
+      Map.get(sp, :sole_proprietorship_financial_info) ||
+        Map.get(sp, "sole_proprietorship_financial_info") ||
+        %{}
+
+    other_income_records =
+      Map.get(financial_info, :sole_proprietorship_other_income_and_expenses) ||
+        Map.get(financial_info, "sole_proprietorship_other_income_and_expenses") ||
+        []
+      |> case do
+        list when is_list(list) -> list
+        %{} = record -> [record]
+        _ -> []
+      end
+
+    other_income_records
     |> Enum.with_index()
     |> Enum.reduce(acc, fn {record, record_idx}, acc2 ->
-      average_net_monthly_revenue_rupees = monthly_revenue_of.(record)
+      udfd_record = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+
+      # UDF labels may be persisted with or without the required-field `*` suffix.
+      # Accept both forms so FOIR uses the same income data shown by consolidation.
+      month1 = Map.get(udfd_record, "Month 1 Revenue*") ||
+        Map.get(udfd_record, "Month 1 Revenue") ||
+        Map.get(record, :month_1_revenue) ||
+        Map.get(record, "month_1_revenue")
+      month2 = Map.get(udfd_record, "Month 2 Revenue*") ||
+        Map.get(udfd_record, "Month 2 Revenue") ||
+        Map.get(record, :month_2_revenue) ||
+        Map.get(record, "month_2_revenue")
+      month3 = Map.get(udfd_record, "Month 3 Revenue*") ||
+        Map.get(udfd_record, "Month 3 Revenue") ||
+        Map.get(record, :month_3_revenue) ||
+        Map.get(record, "month_3_revenue")
+
+      amount1 = parse_udf_number.(month1)
+      amount2 = parse_udf_number.(month2)
+      amount3 = parse_udf_number.(month3)
+
+      average_net_monthly_revenue_rupees = div(amount1 + amount2 + amount3, 3)
       total_operating_expenses_rupees = extract_operating_expenses_rupees.([record])
       base_revenue_rupees = average_net_monthly_revenue_rupees
 
@@ -2939,11 +2589,11 @@ compute_kachha_income_for_foir_paise = fn ->
       net_margin =
         if base_revenue_rupees > 0 do
           ((base_revenue_rupees - total_operating_expenses_rupees) * factor / base_revenue_rupees) * 100
-        else
-          nil
-        end
+      else
+        nil
+      end
 
-      industry_margin = industry_margin_for_sp.(sp, record_idx)
+      industry_margin = get_industry_margin_for_idx.(record_idx)
 
       effective_margin =
         case {net_margin, industry_margin} do
@@ -2964,15 +2614,60 @@ compute_kachha_income_for_foir_paise = fn ->
 end
 
 compute_pd_income_for_foir_paise = fn ->
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce(0, fn sp, acc ->
-    itr_records_of.(sp)
+    business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+    get_business_info_by_idx = fn idx ->
+      Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+    end
+    get_industry_margin_for_idx = fn idx ->
+      business_info = get_business_info_by_idx.(idx)
+      business_info_udf = udf.(business_info)
+      nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+      locality = Map.get(business_info_udf, "Locality Type*")
+      get_industry_margin.(nob, locality)
+    end
+
+    financial_info =
+      Map.get(sp, :sole_proprietorship_financial_info) ||
+        Map.get(sp, "sole_proprietorship_financial_info") ||
+        %{}
+
+    itr_entries =
+      case Map.get(financial_info, :sole_proprietorship_itr_and_financials) || Map.get(financial_info, "sole_proprietorship_itr_and_financials") do
+        list when is_list(list) -> list
+        %{} = record -> [record]
+        _ -> []
+      end
+
+    itr_entries
     |> Enum.with_index()
     |> Enum.reduce(acc, fn {itr, itr_idx}, acc2 ->
-      to_records.(read_child.(itr, "income_sources"))
+      income_sources =
+        case Map.get(itr, :sole_proprietorship_income_sources) || Map.get(itr, "sole_proprietorship_income_sources") do
+          nil -> []
+          list when is_list(list) -> list
+          %{} = record -> [record]
+          _ -> []
+        end
+
+      income_sources
       |> Enum.reduce(acc2, fn record, acc3 ->
-        revenue_rupees = pd_revenue_of.(record)
-        expense_rupees = pd_expense_of.(record)
+        udfd_record = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+
+        per_month_sale_value = Map.get(record, :value_1) || Map.get(record, "value_1") || 0
+        sale_price_value = Map.get(record, :field_2) || Map.get(record, "field_2") || 0
+        operating_expense_value =
+          Map.get(udfd_record, "Operating Expense") ||
+            Map.get(record, :operating_expenses) ||
+            Map.get(record, "operating_expenses") ||
+            Map.get(record, :value_3) ||
+            0
+
+        per_month_sale_units = parse_udf_number.(per_month_sale_value)
+        sale_price_rupees = parse_udf_number.(sale_price_value)
+        revenue_rupees = per_month_sale_units * sale_price_rupees
+        expense_rupees = parse_udf_number.(operating_expense_value)
 
         factor =
           if revenue_rupees > 0 and avg_business_credits_rupees / revenue_rupees > 0.75 do
@@ -2988,7 +2683,7 @@ compute_pd_income_for_foir_paise = fn ->
             nil
           end
 
-        industry_margin = industry_margin_for_sp.(sp, itr_idx)
+        industry_margin = get_industry_margin_for_idx.(itr_idx)
 
         effective_margin =
           case {net_margin, industry_margin} do
@@ -3010,13 +2705,27 @@ compute_pd_income_for_foir_paise = fn ->
 end
 
 compute_salary_income_paise = fn ->
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce(0, fn sp, acc ->
-    salary_records_of.(sp)
+    financial_info =
+      Map.get(sp, :sole_proprietorship_financial_info) ||
+        Map.get(sp, "sole_proprietorship_financial_info") ||
+        %{}
+
+    salary_records =
+      Map.get(financial_info, :sole_proprietorship_salary) ||
+        Map.get(financial_info, "sole_proprietorship_salary") ||
+        []
+      |> case do
+        list when is_list(list) -> list
+        %{} = record -> [record]
+        _ -> []
+      end
+
+    salary_records
     |> Enum.reduce(acc, fn salary_record, acc2 ->
-      net_salary = read_field.(salary_record, [:net_salary])
-      # A "No"/"false" selection is a truthy string, so the flag has to be interpreted.
-      credited_to_bank = flag_true?.(read_field.(salary_record, [:credited_to_bank]))
+      net_salary = Map.get(salary_record, :net_salary) || Map.get(salary_record, "net_salary")
+      credited_to_bank = Map.get(salary_record, :credited_to_bank) || Map.get(salary_record, "credited_to_bank") || false
       salary_amount_paise = parse_money_paise.(net_salary)
       factoring_ratio = if credited_to_bank, do: 1.0, else: 0.75
       acc2 + trunc(salary_amount_paise * factoring_ratio)
@@ -3025,18 +2734,39 @@ compute_salary_income_paise = fn ->
 end
 
 compute_existing_emi_paise = fn ->
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce(0, fn sp, acc ->
-    credit_infos_of.(sp)
+    credit_infos =
+      Map.get(sp, :sole_proprietorship_credit_info) ||
+        Map.get(sp, "sole_proprietorship_credit_info") ||
+        []
+      |> case do
+        list when is_list(list) -> list
+        %{} = info -> [info]
+        _ -> []
+      end
+
+    credit_infos
     |> Enum.reduce(acc, fn credit_info, acc2 ->
-      to_records.(read_child.(credit_info, "existing_loans"))
+      existing_loans =
+        Map.get(credit_info, :sole_proprietorship_existing_loans) ||
+          Map.get(credit_info, "sole_proprietorship_existing_loans") ||
+          []
+        |> case do
+          list when is_list(list) -> list
+          %{} = record -> [record]
+          _ -> []
+        end
+
+      existing_loans
       |> Enum.reduce(acc2, fn loan, acc3 ->
-        # obligated_for_foir marks a loan as already accounted for, so it is excluded here.
-        # A "No"/"false" selection is a truthy string and used to drop the EMI silently.
-        if flag_true?.(read_field.(loan, [:obligated_for_foir])) do
+        obligated_for_foir = Map.get(loan, :obligated_for_foir) || Map.get(loan, "obligated_for_foir") || false
+
+        if obligated_for_foir do
           acc3
         else
-          acc3 + parse_money_paise.(read_field.(loan, [:monthly_obligations]))
+          monthly_obligations = Map.get(loan, :monthly_obligations) || Map.get(loan, "monthly_obligations")
+          acc3 + parse_money_paise.(monthly_obligations)
         end
       end)
     end)
@@ -3051,67 +2781,126 @@ existing_emi_paise = compute_existing_emi_paise.()
 
 # Calculate Business Credits breakdown (aggregate all analyses)
 # Include both applicants and co-applicants (like PD assessment and kaccha bills)
-business_credits_breakdown =
-  sole_proprietorships
-  |> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: []}, fn sp, acc ->
-    banking_analyses_with_expenses_of.(sp)
-    |> Enum.with_index()
-    |> Enum.reduce(acc, fn {{analysis, total_operating_expenses_rupees}, analysis_idx}, acc2 ->
-      {total_business_credits_paise, record_count} =
-        breakdown_records_of.(analysis)
-        |> Enum.reduce({0, 0}, fn record, {sum, count} ->
-          case breakdown_credit_paise.(record) do
-            nil -> {sum, count}
-            amount -> {sum + amount, count + 1}
-          end
-        end)
+business_credits_breakdown = sole_proprietorships
+|> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: []}, fn sp, acc ->
+  business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+  get_business_info_by_idx = fn idx ->
+    Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+  end
+  get_industry_margin_for_idx = fn idx ->
+    business_info = get_business_info_by_idx.(idx)
+    business_info_udf = udf.(business_info)
+    nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+    locality = Map.get(business_info_udf, "Locality Type*")
+    get_industry_margin.(nob, locality)
+  end
 
-      average_business_credits_paise =
-        case record_count do
-          0 -> 0
-          count -> div(total_business_credits_paise, count)
-        end
+  financial_infos = case Map.get(sp, :sole_proprietorship_financial_info) do
+    list when is_list(list) -> list
+    %{} = info -> [info]
+    _ -> []
+  end
 
-      base_revenue_rupees = average_business_credits_paise / 100
-      net_income_rupees = max(base_revenue_rupees - total_operating_expenses_rupees, 0)
+  analyses_with_expenses = financial_infos
+  |> Enum.flat_map(fn info ->
+    other_income_records = Map.get(info, :sole_proprietorship_other_income_and_expenses) ||
+                           Map.get(info, "sole_proprietorship_other_income_and_expenses") ||
+                           []
+    |> case do
+      list when is_list(list) -> list
+      %{} = record -> [record]
+      _ -> []
+    end
 
-      net_margin =
-        if base_revenue_rupees > 0 do
-          (net_income_rupees / base_revenue_rupees) * 100
-        else
-          nil
-        end
+    total_operating_expenses_rupees = extract_operating_expenses_rupees.(other_income_records)
 
-      industry_margin = industry_margin_for_sp.(sp, analysis_idx)
+    bank_accounts = case Map.get(info, :sole_proprietorship_bank_accounts) do
+      list when is_list(list) -> list
+      %{} = account -> [account]
+      _ -> []
+    end
 
-      effective_margin =
-        case {net_margin, industry_margin} do
-          {nm, im} when is_number(nm) and is_number(im) -> min(nm, im)
-          _ -> nil
-        end
-
-      income_considered_rupees =
-        if effective_margin && base_revenue_rupees > 0 do
-          base_revenue_rupees * (effective_margin / 100)
-        else
-          0
-        end
-
-      updated_industry_margins =
-        if industry_margin != nil do
-          acc2.industry_margins ++ [industry_margin]
-        else
-          acc2.industry_margins
-        end
-
-      %{
-        net_income_before: acc2.net_income_before + net_income_rupees,
-        net_income_after: acc2.net_income_after + net_income_rupees,
-        income_for_foir: acc2.income_for_foir + income_considered_rupees,
-        industry_margins: updated_industry_margins
-      }
+    bank_accounts
+    |> Enum.flat_map(fn account ->
+      analyses = Map.get(account, :sole_proprietorship_banking_analysis, []) || []
+      Enum.map(analyses, fn analysis -> {analysis, total_operating_expenses_rupees} end)
     end)
   end)
+
+  analyses_with_expenses
+  |> Enum.with_index()
+  |> Enum.reduce(acc, fn {{analysis, total_operating_expenses_rupees}, analysis_idx}, acc2 ->
+    breakdowns = Map.get(analysis, :sole_proprietorship_banking_analysis_breakdowns) ||
+                 Map.get(analysis, "sole_proprietorship_banking_analysis_breakdowns") ||
+                 []
+
+    breakdown_records = case breakdowns do
+      nil -> []
+      list when is_list(list) -> list
+      %{} = record -> [record]
+      _ -> []
+    end
+
+    {total_business_credits_paise, record_count} = breakdown_records
+    |> Enum.reduce({0, 0}, fn record, {sum, count} ->
+      credit = Map.get(record, :sole_proprietorship_banking_analysis_breakdown_credit) ||
+               Map.get(record, "sole_proprietorship_banking_analysis_breakdown_credit") ||
+               %{}
+
+      business_credits_amount = case Map.get(credit, :business_credits) || Map.get(credit, "business_credits") do
+        %Money{} = money -> money.amount
+        %{amount: amount} -> amount
+        amount when is_integer(amount) -> amount
+        _ -> nil
+      end
+
+      case business_credits_amount do
+        nil -> {sum, count}
+        amount -> {sum + amount, count + 1}
+      end
+    end)
+
+    average_business_credits_paise = case record_count do
+      0 -> 0
+      count -> div(total_business_credits_paise, count)
+    end
+
+    base_revenue_rupees = average_business_credits_paise / 100
+    net_income_rupees = max(base_revenue_rupees - total_operating_expenses_rupees, 0)
+
+    net_margin = if base_revenue_rupees > 0 do
+      (net_income_rupees / base_revenue_rupees) * 100
+    else
+      nil
+    end
+
+    industry_margin = get_industry_margin_for_idx.(analysis_idx)
+
+    effective_margin = case {net_margin, industry_margin} do
+      {nm, im} when is_number(nm) and is_number(im) -> min(nm, im)
+      _ -> nil
+    end
+
+    income_considered_rupees = if effective_margin && base_revenue_rupees > 0 do
+      base_revenue_rupees * (effective_margin / 100)
+    else
+      0
+    end
+
+    updated_industry_margins = if industry_margin != nil do
+      acc2.industry_margins ++ [industry_margin]
+    else
+      acc2.industry_margins
+    end
+
+    %{
+      net_income_before: acc2.net_income_before + net_income_rupees,
+      net_income_after: acc2.net_income_after + net_income_rupees,  # No factoring for business credits
+      income_for_foir: acc2.income_for_foir + income_considered_rupees,
+      industry_margins: updated_industry_margins
+    }
+  end)
+end)
 
 avg_business_credits_industry_margin = case business_credits_breakdown.industry_margins do
   [] -> nil
@@ -3120,71 +2909,131 @@ end
 
 # Calculate PD Income breakdown (aggregate all ITR entries)
 # Only consider applicants/co-applicants who have PD income entries
-pd_income_breakdown =
-  sole_proprietorships
-  |> Enum.filter(fn sp ->
-    Enum.any?(itr_records_of.(sp), fn itr ->
-      to_records.(read_child.(itr, "income_sources")) != []
+pd_income_breakdown = sole_proprietorships
+|> Enum.filter(fn sp ->
+  financial_info = case Map.get(sp, :sole_proprietorship_financial_info) do
+    list when is_list(list) -> List.first(list) || %{}
+    %{} = info -> info
+    _ -> %{}
+  end
+
+  itr_entries = case Map.get(financial_info, :sole_proprietorship_itr_and_financials) || Map.get(financial_info, "sole_proprietorship_itr_and_financials") do
+    list when is_list(list) -> list
+    %{} = record -> [record]
+    _ -> []
+  end
+
+  # Only include if there are ITR entries with income sources
+  Enum.any?(itr_entries, fn itr ->
+    income_sources = case Map.get(itr, :sole_proprietorship_income_sources) || Map.get(itr, "sole_proprietorship_income_sources") do
+      nil -> []
+      list when is_list(list) -> list
+      %{} = record -> [record]
+      _ -> []
+    end
+    length(income_sources) > 0
+  end)
+end)
+|> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: [], total_revenue: 0}, fn sp, acc ->
+  business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+  get_business_info_by_idx = fn idx ->
+    Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+  end
+  get_industry_margin_for_idx = fn idx ->
+    business_info = get_business_info_by_idx.(idx)
+    business_info_udf = udf.(business_info)
+    nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+    locality = Map.get(business_info_udf, "Locality Type*")
+    get_industry_margin.(nob, locality)
+  end
+
+  financial_info = case Map.get(sp, :sole_proprietorship_financial_info) do
+    list when is_list(list) -> List.first(list) || %{}
+    %{} = info -> info
+    _ -> %{}
+  end
+
+  itr_entries = case Map.get(financial_info, :sole_proprietorship_itr_and_financials) || Map.get(financial_info, "sole_proprietorship_itr_and_financials") do
+    list when is_list(list) -> list
+    %{} = record -> [record]
+    _ -> []
+  end
+
+  itr_entries
+  |> Enum.with_index()
+  |> Enum.reduce(acc, fn {itr, itr_idx}, acc2 ->
+    income_sources = case Map.get(itr, :sole_proprietorship_income_sources) || Map.get(itr, "sole_proprietorship_income_sources") do
+      nil -> []
+      list when is_list(list) -> list
+      %{} = record -> [record]
+      _ -> []
+    end
+
+    income_sources
+    |> Enum.reduce(acc2, fn record, acc3 ->
+      udfd_record = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+
+      per_month_sale_value = Map.get(record, :value_1) || Map.get(record, "value_1") || 0
+      sale_price_value = Map.get(record, :field_2) || Map.get(record, "field_2") || 0
+      operating_expense_value = Map.get(udfd_record, "Operating Expense") ||
+                                Map.get(record, :operating_expenses) ||
+                                Map.get(record, "operating_expenses") ||
+                                Map.get(record, :value_3) ||
+                                0
+
+      per_month_sale_units = parse_udf_number.(per_month_sale_value)
+      sale_price_rupees = parse_udf_number.(sale_price_value)
+      revenue_rupees = per_month_sale_units * sale_price_rupees
+      expense_rupees = parse_udf_number.(operating_expense_value)
+
+      # Net Monthly Income (Before Factoring)
+      net_income_before_rupees = revenue_rupees - expense_rupees
+
+      # Factor is calculated per-record for income calculation, but we'll calculate aggregate factor later
+      factor = if revenue_rupees > 0 and avg_business_credits_rupees / revenue_rupees > 0.75 do
+        1.0
+      else
+        0.75
+      end
+
+      # Net Monthly Income (After Factoring)
+      net_income_after_rupees = net_income_before_rupees * factor
+
+      net_margin = if revenue_rupees > 0 do
+        ((revenue_rupees - expense_rupees) * factor / revenue_rupees) * 100
+      else
+        nil
+      end
+
+      industry_margin = get_industry_margin_for_idx.(itr_idx)
+
+      effective_margin = case {net_margin, industry_margin} do
+        {nm, im} when is_number(nm) and is_number(im) -> min(nm, im)
+        _ -> nil
+      end
+
+      income_considered_rupees = if effective_margin && revenue_rupees > 0 do
+        revenue_rupees * (effective_margin / 100)
+      else
+        0
+      end
+
+      updated_industry_margins = if industry_margin != nil do
+        acc3.industry_margins ++ [industry_margin]
+      else
+        acc3.industry_margins
+      end
+
+      %{
+        net_income_before: acc3.net_income_before + net_income_before_rupees,
+        net_income_after: acc3.net_income_after + net_income_after_rupees,
+        income_for_foir: acc3.income_for_foir + income_considered_rupees,
+        industry_margins: updated_industry_margins,
+        total_revenue: acc3.total_revenue + revenue_rupees
+      }
     end)
   end)
-  |> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: [], total_revenue: 0}, fn sp, acc ->
-    itr_records_of.(sp)
-    |> Enum.with_index()
-    |> Enum.reduce(acc, fn {itr, itr_idx}, acc2 ->
-      to_records.(read_child.(itr, "income_sources"))
-      |> Enum.reduce(acc2, fn record, acc3 ->
-        revenue_rupees = pd_revenue_of.(record)
-        expense_rupees = pd_expense_of.(record)
-        net_income_before_rupees = revenue_rupees - expense_rupees
-
-        factor =
-          if revenue_rupees > 0 and avg_business_credits_rupees / revenue_rupees > 0.75 do
-            1.0
-          else
-            0.75
-          end
-
-        net_income_after_rupees = net_income_before_rupees * factor
-
-        net_margin =
-          if revenue_rupees > 0 do
-            ((revenue_rupees - expense_rupees) * factor / revenue_rupees) * 100
-          else
-            nil
-          end
-
-        industry_margin = industry_margin_for_sp.(sp, itr_idx)
-
-        effective_margin =
-          case {net_margin, industry_margin} do
-            {nm, im} when is_number(nm) and is_number(im) -> min(nm, im)
-            _ -> nil
-          end
-
-        income_considered_rupees =
-          if effective_margin && revenue_rupees > 0 do
-            revenue_rupees * (effective_margin / 100)
-          else
-            0
-          end
-
-        updated_industry_margins =
-          if industry_margin != nil do
-            acc3.industry_margins ++ [industry_margin]
-          else
-            acc3.industry_margins
-          end
-
-        %{
-          net_income_before: acc3.net_income_before + net_income_before_rupees,
-          net_income_after: acc3.net_income_after + net_income_after_rupees,
-          income_for_foir: acc3.income_for_foir + income_considered_rupees,
-          industry_margins: updated_industry_margins,
-          total_revenue: acc3.total_revenue + revenue_rupees
-        }
-      end)
-    end)
-  end)
+end)
 
 # Calculate aggregate factor based on total PD revenue (not average of per-record factors)
 pd_total_factor = if pd_income_breakdown.total_revenue > 0 and avg_business_credits_rupees / pd_income_breakdown.total_revenue > 0.75 do
@@ -3198,19 +3047,27 @@ avg_pd_industry_margin = case pd_income_breakdown.industry_margins do
   margins -> Enum.sum(margins) / length(margins)
 end
 
-applied_loan_amount_val = read_field.(loan_requirement, [:applied_loan_amount])
-# Rate and tenure are captured as plain numbers but can arrive as text from imports, so both
-# are coerced before the EMI maths rather than being guarded on is_number.
-applied_loan_interest = to_number.(read_field.(loan_requirement, [:applied_loan_interest]))
-applied_loan_tenure = to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))
+applied_loan_amount_val = Map.get(loan_requirement, :applied_loan_amount) || Map.get(loan_requirement, "applied_loan_amount")
+applied_loan_interest = Map.get(loan_requirement, :applied_loan_interest) || Map.get(loan_requirement, "applied_loan_interest")
+applied_loan_tenure = Map.get(loan_requirement, :applied_loan_tenure) || Map.get(loan_requirement, "applied_loan_tenure")
 
 prospective_emi_paise =
-  case {parse_money_rupees.(applied_loan_amount_val), applied_loan_interest, applied_loan_tenure} do
-    {amount_rupees, interest_val, tenure_val} when amount_rupees > 0 and interest_val > 0 and tenure_val > 0 ->
-      monthly_rate = interest_val / 12 / 100
-      numerator = amount_rupees * monthly_rate * :math.pow(1 + monthly_rate, tenure_val)
-      denominator = :math.pow(1 + monthly_rate, tenure_val) - 1
-      trunc(numerator / denominator * 100)
+  case {applied_loan_amount_val, applied_loan_interest, applied_loan_tenure} do
+    {nil, _, _} -> 0
+    {_, nil, _} -> 0
+    {_, _, nil} -> 0
+    {amount_val, interest_val, tenure_val} when is_number(interest_val) and is_number(tenure_val) and tenure_val > 0 ->
+      loan_amount_rupees = parse_money_rupees.(amount_val)
+
+      if loan_amount_rupees > 0 and interest_val > 0 do
+        monthly_rate = interest_val / 12 / 100
+        numerator = loan_amount_rupees * monthly_rate * :math.pow(1 + monthly_rate, tenure_val)
+        denominator = :math.pow(1 + monthly_rate, tenure_val) - 1
+        emi_rupees = numerator / denominator
+        trunc(emi_rupees * 100)
+      else
+        0
+      end
 
     _ ->
       0
@@ -3275,6 +3132,14 @@ format_money_from_paise = fn amount_paise ->
   end
 end
 
+format_rupees_display = fn amount_rupees ->
+  cond do
+    is_nil(amount_rupees) -> "-"
+    amount_rupees == 0 -> "₹0.00"
+    true -> "₹" <> :erlang.float_to_binary(amount_rupees * 1.0, decimals: 2)
+  end
+end
+
 comparison_table_rows = [
   [
     ["text", "Business Credits FOIR"],
@@ -3300,47 +3165,73 @@ total_income_considered_paise = salary_income_paise + selected_income_paise
 
 # Personal expenses (paise)
 total_personal_expenses_paise =
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce(0, fn sp, total ->
-    sp_personal_expenses =
-      other_income_of.(sp)
-      |> Enum.reduce(0, fn entry, sum ->
-        to_records.(read_child.(entry, "personal_expenses"))
-        |> Enum.reduce(sum, fn pe_record, acc ->
-          house_rent = read_field.(pe_record, [:house_rent_per_month])
-          children_education = read_field.(pe_record, [:children_education_per_month])
-          medical_cost = read_field.(pe_record, [:medical_cost_per_month])
-          other_personal_expense = read_field.(pe_record, [:other_personal_expense_per_month])
+    financial_info =
+      case Map.get(sp, :sole_proprietorship_financial_info) do
+        list when is_list(list) -> List.first(list) || %{}
+        %{} = info -> info
+        _ -> %{}
+      end
 
-          core_expenses_paise =
-            [house_rent, children_education, medical_cost, other_personal_expense]
-            |> Enum.reduce(0, fn value, field_acc ->
-              if value != nil do
-                amount_rupees = parse_money_rupees.(value)
-                field_acc + trunc(amount_rupees * 100)
-              else
-                field_acc
-              end
-            end)
+    other_income_entries =
+      Map.get(financial_info, :sole_proprietorship_other_income_and_expenses) ||
+        Map.get(financial_info, "sole_proprietorship_other_income_and_expenses") ||
+        []
 
-          udf_field_names = ["Life Insurance", "Health Insurance", "Vehicle Insurance", "Chit fund", "Electricity", "Groceries"]
+    sp_personal_expenses = Enum.reduce(other_income_entries, 0, fn entry, sum ->
+      personal_expenses =
+        Map.get(entry, :sole_proprietorship_personal_expenses) ||
+          Map.get(entry, "sole_proprietorship_personal_expenses") ||
+          %{}
 
-          udf_expenses_paise =
-            udf_field_names
-            |> Enum.reduce(0, fn field_name, udf_acc ->
-              field_value = read_udf.(udfd_of.(pe_record), [field_name])
+      personal_expenses_list =
+        case personal_expenses do
+          list when is_list(list) -> list
+          %{} = record -> [record]
+          _ -> []
+        end
 
-              if field_value != nil and field_value != "" do
-                amount_rupees = parse_money_rupees.(field_value)
-                udf_acc + trunc(amount_rupees * 100)
-              else
-                udf_acc
-              end
-            end)
+      Enum.reduce(personal_expenses_list, sum, fn pe_record, acc ->
+        personal_expenses_udf =
+          Map.get(pe_record, :udfd) ||
+            Map.get(pe_record, "udfd") ||
+            %{}
 
-          acc + core_expenses_paise + udf_expenses_paise
-        end)
+        house_rent = Map.get(pe_record, :house_rent_per_month) || Map.get(pe_record, "house_rent_per_month")
+        children_education = Map.get(pe_record, :children_education_per_month) || Map.get(pe_record, "children_education_per_month")
+        medical_cost = Map.get(pe_record, :medical_cost_per_month) || Map.get(pe_record, "medical_cost_per_month")
+        other_personal_expense = Map.get(pe_record, :other_personal_expense_per_month) || Map.get(pe_record, "other_personal_expense_per_month")
+
+        core_expenses_paise =
+          [house_rent, children_education, medical_cost, other_personal_expense]
+          |> Enum.reduce(0, fn value, field_acc ->
+            if value != nil do
+              amount_rupees = parse_money_rupees.(value)
+              field_acc + trunc(amount_rupees * 100)
+            else
+              field_acc
+            end
+          end)
+
+        udf_field_names = ["Life Insurance", "Health Insurance", "Vehicle Insurance", "Chit fund", "Electricity", "Groceries"]
+
+        udf_expenses_paise =
+          udf_field_names
+          |> Enum.reduce(0, fn field_name, udf_acc ->
+            field_value = Map.get(personal_expenses_udf, field_name)
+
+            if field_value != nil and field_value != "" do
+              amount_rupees = parse_money_rupees.(field_value)
+              udf_acc + trunc(amount_rupees * 100)
+            else
+              udf_acc
+            end
+          end)
+
+        acc + core_expenses_paise + udf_expenses_paise
       end)
+    end)
 
     total + sp_personal_expenses
   end)
@@ -3420,7 +3311,7 @@ turnover_assessment_options =
 monthly_base_revenue_rupees =
   case overall_source_type_for_turnover do
     :other_income ->
-      income_assessment_sps
+      sp_applicant_list
       |> Enum.reduce(0, fn sp, acc ->
         financial_info =
           Map.get(sp, :sole_proprietorship_financial_info) ||
@@ -3439,12 +3330,20 @@ monthly_base_revenue_rupees =
 
         other_income_records
         |> Enum.reduce(acc, fn record, acc2 ->
-          acc2 + monthly_revenue_of.(record)
+          udfd_record = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+          month1 = Map.get(udfd_record, "Month 1 Revenue*")
+          month2 = Map.get(udfd_record, "Month 2 Revenue*")
+          month3 = Map.get(udfd_record, "Month 3 Revenue*")
+          amount1 = parse_udf_number.(month1)
+          amount2 = parse_udf_number.(month2)
+          amount3 = parse_udf_number.(month3)
+          avg_revenue_rupees = div(amount1 + amount2 + amount3, 3)
+          acc2 + avg_revenue_rupees
         end)
       end)
 
     :banking_credit ->
-      income_assessment_sps
+      sp_applicant_list
       |> Enum.reduce(0, fn sp, acc ->
         financial_info =
           Map.get(sp, :sole_proprietorship_financial_info) ||
@@ -3505,7 +3404,7 @@ monthly_base_revenue_rupees =
       end)
 
     :pd_income ->
-      income_assessment_sps
+      sp_applicant_list
       |> Enum.reduce(0, fn sp, acc ->
         financial_info =
           Map.get(sp, :sole_proprietorship_financial_info) ||
@@ -3532,7 +3431,20 @@ monthly_base_revenue_rupees =
           total_revenue_rupees =
             income_sources
             |> Enum.reduce(0, fn record, revenue_acc ->
-              net_revenue_rupees = max(pd_revenue_of.(record) - pd_expense_of.(record), 0)
+              udfd = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
+              per_month_sale = Map.get(record, :value_1) || Map.get(record, "value_1") || 0
+              sale_price = Map.get(record, :field_2) || Map.get(record, "field_2") || 0
+
+              per_month_rupees = parse_udf_number.(per_month_sale)
+              sale_price_rupees = parse_udf_number.(sale_price)
+              operating_expense_value =
+                Map.get(udfd, "Operating Expense") ||
+                  Map.get(record, :operating_expenses) ||
+                  Map.get(record, "operating_expenses") ||
+                  Map.get(record, :value_3) ||
+                  0
+              expense_rupees = parse_udf_number.(operating_expense_value)
+              net_revenue_rupees = max((per_month_rupees * sale_price_rupees) - expense_rupees, 0)
               revenue_acc + net_revenue_rupees
             end)
 
@@ -3543,13 +3455,23 @@ monthly_base_revenue_rupees =
 
 # Annual salary (rupees)
 total_salary_annual_rupees =
-  income_assessment_sps
+  sp_applicant_list
   |> Enum.reduce(0, fn sp, total ->
-    sp_salary =
-      salary_records_of.(sp)
-      |> Enum.reduce(0, fn salary_record, sum ->
-        sum + parse_money_rupees.(read_field.(salary_record, [:net_salary]))
-      end)
+    financial_info =
+      case Map.get(sp, :sole_proprietorship_financial_info) do
+        list when is_list(list) -> List.first(list) || %{}
+        %{} = info -> info
+        _ -> %{}
+      end
+
+    salary_entries = Map.get(financial_info, :sole_proprietorship_salary) || Map.get(financial_info, "sole_proprietorship_salary") || []
+
+    sp_salary = Enum.reduce(salary_entries, 0, fn salary_record, sum ->
+      net_salary_value = Map.get(salary_record, :net_salary) ||
+        Map.get(salary_record, "net_salary")
+      net_salary_rupees = parse_money_rupees.(net_salary_value)
+      sum + net_salary_rupees
+    end)
 
     total + sp_salary
   end)
@@ -3676,36 +3598,74 @@ foir_totals = %{
 # Using same logic as compute_kachha_income_for_foir_paise but per-person
 per_person_kaccha_income = sole_proprietorships
 |> Enum.map(fn sp ->
-  person_name = read_field.(sp, [:name]) || "Unknown"
-  applicant_type = read_field.(sp, [:applicant_type]) || ""
+  person_name = Map.get(sp, :name, "Unknown") || Map.get(sp, "name", "Unknown")
+  applicant_type = Map.get(sp, :applicant_type, "") || Map.get(sp, "applicant_type", "")
   person_label = "#{person_name} (#{applicant_type})"
 
-  person_kaccha_data =
-    other_income_of.(sp)
-    |> Enum.with_index()
-    |> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: [], factors: []}, fn {record, record_idx}, acc ->
-      average_net_monthly_revenue_rupees = monthly_revenue_of.(record)
-      total_operating_expenses_rupees = extract_operating_expenses_rupees.([record])
-      base_revenue_rupees = average_net_monthly_revenue_rupees
-      net_income_before_rupees = average_net_monthly_revenue_rupees - total_operating_expenses_rupees
+  business_info_list = Map.get(sp, :sole_proprietorship_business_info) || Map.get(sp, "sole_proprietorship_business_info") || []
+  get_business_info_by_idx = fn idx ->
+    Enum.at(business_info_list, idx) || List.first(business_info_list) || %{}
+  end
+  get_industry_margin_for_idx = fn idx ->
+    business_info = get_business_info_by_idx.(idx)
+    business_info_udf = udf.(business_info)
+    nob = Map.get(business_info, :nature_of_business) || Map.get(business_info, "nature_of_business")
+    locality = Map.get(business_info_udf, "Locality Type*")
+    get_industry_margin.(nob, locality)
+  end
 
-      factor =
-        if base_revenue_rupees > 0 and avg_business_credits_rupees / base_revenue_rupees > 0.75 do
-          1.0
-        else
-          0.75
-        end
+  financial_info = case Map.get(sp, :sole_proprietorship_financial_info) do
+    list when is_list(list) -> List.first(list) || %{}
+    %{} = info -> info
+    _ -> %{}
+  end
 
-      net_income_after_rupees = net_income_before_rupees * factor
+  other_income_records = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) ||
+                         Map.get(financial_info, "sole_proprietorship_other_income_and_expenses", []) ||
+                         []
+  |> case do
+    list when is_list(list) -> list
+    %{} = record -> [record]
+    _ -> []
+  end
 
-      net_margin =
-        if base_revenue_rupees > 0 do
-          ((base_revenue_rupees - total_operating_expenses_rupees) * factor / base_revenue_rupees) * 100
-        else
-          nil
-        end
+  # Calculate all kaccha bills fields for this person (aggregating across all records)
+  person_kaccha_data = other_income_records
+  |> Enum.with_index()
+  |> Enum.reduce(%{net_income_before: 0, net_income_after: 0, income_for_foir: 0, industry_margins: [], factors: []}, fn {record, record_idx}, acc ->
+    udfd_record = Map.get(record, :udfd) || Map.get(record, "udfd") || %{}
 
-      industry_margin = industry_margin_for_sp.(sp, record_idx)
+    month1 = Map.get(udfd_record, "Month 1 Revenue*")
+    month2 = Map.get(udfd_record, "Month 2 Revenue*")
+    month3 = Map.get(udfd_record, "Month 3 Revenue*")
+
+    amount1 = parse_udf_number.(month1)
+    amount2 = parse_udf_number.(month2)
+    amount3 = parse_udf_number.(month3)
+
+    average_net_monthly_revenue_rupees = div(amount1 + amount2 + amount3, 3)
+    total_operating_expenses_rupees = extract_operating_expenses_rupees.([record])
+    base_revenue_rupees = average_net_monthly_revenue_rupees
+
+    # Net Monthly Income (Before Factoring)
+    net_income_before_rupees = average_net_monthly_revenue_rupees - total_operating_expenses_rupees
+
+    factor = if base_revenue_rupees > 0 and avg_business_credits_rupees / base_revenue_rupees > 0.75 do
+      1.0
+    else
+      0.75
+    end
+
+    # Net Monthly Income (After Factoring)
+    net_income_after_rupees = net_income_before_rupees * factor
+
+    net_margin = if base_revenue_rupees > 0 do
+      ((base_revenue_rupees - total_operating_expenses_rupees) * factor / base_revenue_rupees) * 100
+    else
+      nil
+    end
+
+    industry_margin = get_industry_margin_for_idx.(record_idx)
 
     effective_margin = case {net_margin, industry_margin} do
       {nm, im} when is_number(nm) and is_number(im) -> min(nm, im)
@@ -3865,15 +3825,7 @@ info = summary(info, "Turnover summary — gross assessed annual (Credit Policy 
 
 # Free cash flow summary
 cash_flow = free_cash_flows_paise / 100
-
-# A negative cash flow is only a deviation once income has actually been assessed;
-# with no assessable income the row is incomplete rather than breaching policy.
-cash_flow_status =
-  cond do
-    total_income_considered_paise <= 0 -> bre_status_missing
-    cash_flow > 0 -> bre_status_pass
-    true -> bre_status_deviation
-  end
+cash_flow_status = if cash_flow > 0, do: bre_status_pass, else: bre_status_deviation
 
 info =
   summary(info, "Cash flows after obligations (Credit Policy Section 7.2 / FOIR context)", :list, [
@@ -3886,7 +3838,7 @@ info =
   ])
 
 # Checks alignment
-info = if foir_status == bre_status_pass, do: check(info, "FOIR", :passed), else: check(info, "FOIR", :failed)
+info = if foir_status == bre_status_pass, do: reference_check.(info, "FOIR", :passed, sp_demographics), else: reference_check.(info, "FOIR", :failed, sp_demographics)
 
 # DIR Calculation — Debt Income Ratio (Credit Policy Section 7.2)
 # DIR = (Approved EMI + Fixed Obligations + Household Expenses) / Monthly Income × 100; Max 90%
@@ -3914,72 +3866,160 @@ dir_action =
 
 info =
   summary(info, "DIR — Debt Income Ratio (Credit Policy Section 7.2)", :list, [
-    %{key: "Approved EMI (Proposed Loan)", value: "₹#{round_value.(monthly_emi_rupees, 2)}"},
-    %{key: "Fixed EMI Obligations (Existing)", value: "₹#{round_value.(total_existing_loan_emi_rupees, 2)}"},
-    %{key: "Household / Personal Expenses", value: "₹#{round_value.(total_personal_expenses_rupees, 2)}"},
-    %{key: "Total Income (for DIR)", value: "₹#{round_value.(selected_income_for_foir_rupees, 2)}"},
+    %{key: "Approved EMI (Proposed Loan)", value: format_money_from_paise.(prospective_emi_paise)},
+    %{key: "Fixed EMI Obligations (Existing)", value: format_money_from_paise.(existing_emi_paise)},
+    %{key: "Household / Personal Expenses", value: format_money_from_paise.(total_personal_expenses_paise)},
+    %{key: "Total Income (for DIR)", value: format_money_from_paise.(total_income_considered_paise)},
     %{key: "DIR %", value: if(is_number(dir_value), do: "#{round_value.(dir_value, 2)}%", else: "—")},
     %{key: "Max DIR (Policy)", value: "90%"},
     %{key: "Status", value: dir_status},
     %{key: "Action", value: dir_action}
   ])
 
-info = if dir_status == bre_status_pass, do: check(info, "DIR", :passed), else: check(info, "DIR", :failed)
+dir_reference_rows = [["DIR", if(is_number(dir_value), do: "#{round_value.(dir_value, 2)}%", else: "Not available"), dir_status, dir_action, "Maximum DIR 90% (Credit Policy Section 7.2)"]]
+info = if dir_status == bre_status_pass, do: reference_check.(info, "DIR", :passed, dir_reference_rows), else: reference_check.(info, "DIR", :failed, dir_reference_rows)
 
 # ── Income Assessment — Applicant Consolidation Card ────────────────────────────────────────
-# Compact summary: assessment type selected for FOIR + household totals (bre_summary pattern).
-total_household_income_pm =
-  Enum.reduce(sole_proprietorships || [], 0, fn sp, acc ->
-    acc + monthly_income_of.(sp).total
-  end)
+# Per-applicant breakdown of business P&L, salary, and other income, then the totals used
+# for FOIR and DIR so analysts can audit income selection in one place.
+income_per_applicant =
+  Enum.map(sole_proprietorships || [], fn sp ->
+    sp_name        = Map.get(sp || %{}, :name, "Unknown")
+    applicant_type = Map.get(sp || %{}, :applicant_type, "") || ""
 
-income_assessment_label =
-  case selected_assessment do
-    :business_credits -> "Business Credits"
-    :kachha_bills -> "Average of L3M Kachha Bills"
-    :pd_income -> "PD Based Assessment"
-    :none ->
-      if length(foir_totals.source_types) > 0 do
-        source_type_counts =
-          Enum.reduce(foir_totals.source_types, %{}, fn source_type, acc ->
-            Map.update(acc, source_type, 1, &(&1 + 1))
-          end)
-
-        primary_source_type =
-          source_type_counts
-          |> Enum.max_by(fn {_, count} -> count end, fn -> {:pd_income, 0} end)
-          |> elem(0)
-
-        case primary_source_type do
-          :pd_income -> "PD Based Assessment"
-          :other_income -> "Average of L3M Kachha Bills"
-          :banking_credit -> "Business Credits"
-          _ -> "PD Based Assessment"
-        end
-      else
-        "Not available"
+    financial_info =
+      case Map.get(sp || %{}, :sole_proprietorship_financial_info) do
+        list when is_list(list) -> List.first(list) || %{}
+        %{} = m                 -> m
+        _                       -> %{}
       end
 
-    _ ->
-      "PD Based Assessment"
-  end
+    itr_financials = Map.get(financial_info, :sole_proprietorship_itr_and_financials, []) || []
 
-income_card_rows = [
-  %{key: "Income Assessment", value: income_assessment_label},
-  %{key: "Total Household Income (all applicants, pm)", value: "₹#{round_value.(total_household_income_pm, 2)}"},
-  %{key: "Income Considered for FOIR (selected stream)", value: "₹#{round_value.(selected_income_for_foir_rupees, 2)}"},
-  %{key: "Income Considered for DIR", value: "₹#{round_value.(selected_income_for_foir_rupees, 2)}"}
-]
+    # Business / P&L income (EBITDA ÷ 12 → monthly)
+    income_pnl_raw =
+      List.first(itr_financials)
+      |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+      |> Map.get(:sole_proprietorship_profit_and_loss_account, %{})
+      |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+      |> Map.get(:sole_proprietorship_debits, %{})
+      |> then(fn x -> if(x == nil, do: %{}, else: x) end)
+      |> Map.get(:ebidta, %{amount: 0}) || %{amount: 0}
+
+    business_income_pm = return_amount.(income_pnl_raw) / 12
+
+    # Other income (monthly net)
+    other_income_entries = Map.get(financial_info, :sole_proprietorship_other_income_and_expenses, []) || []
+    other_income_pm = Enum.reduce(other_income_entries, 0, fn ie, acc ->
+      net = Map.get(ie || %{}, :net_monthly_income, %{amount: 0}) || %{amount: 0}
+      acc + return_amount.(net)
+    end)
+
+    # Salary income (net monthly)
+    salary_entries = Map.get(financial_info, :sole_proprietorship_salary, []) || []
+    salary_pm = Enum.reduce(salary_entries, 0, fn s, acc ->
+      net = Map.get(s || %{}, :net_salary, %{amount: 0}) || %{amount: 0}
+      acc + return_amount.(net)
+    end)
+
+    total_pm = business_income_pm + salary_pm + other_income_pm
+    {sp_name, applicant_type, business_income_pm, salary_pm, other_income_pm, total_pm}
+  end)
+
+total_household_income_pm =
+  Enum.reduce(income_per_applicant, 0, fn {_, _, _, _, _, t}, acc -> acc + t end)
+
+primary_applicant_income_pm =
+  income_per_applicant
+  |> Enum.filter(fn {_, type, _, _, _, _} -> type == "Applicant" end)
+  |> Enum.reduce(0, fn {_, _, _, _, _, total}, acc -> acc + total end)
+
+co_applicant_income_pm =
+  income_per_applicant
+  |> Enum.filter(fn {_, type, _, _, _, _} -> type != "Applicant" end)
+  |> Enum.reduce(0, fn {_, _, _, _, _, total}, acc -> acc + total end)
+
+income_card_rows =
+  Enum.flat_map(income_per_applicant, fn {name, type, business, salary, other, total} ->
+    label = "#{name}#{if type != "", do: " (#{type})", else: ""}"
+    [
+      %{key: "#{label} — Business / P&L Income (pm)", value: format_rupees_display.(business)},
+      %{key: "#{label} — Salary Income (pm)",          value: format_rupees_display.(salary)},
+      %{key: "#{label} — Other Income (pm)",            value: format_rupees_display.(other)},
+      %{key: "#{label} — Sub-Total (pm)",               value: format_rupees_display.(total)}
+    ]
+  end)
+
+income_card_rows =
+  income_card_rows ++
+  [
+    %{key: "Primary Applicant — Total Income (pm)",          value: format_rupees_display.(primary_applicant_income_pm)},
+    %{key: "Co-Applicants — Total Income (pm)",              value: format_rupees_display.(co_applicant_income_pm)},
+    %{key: "Total Household Income (all applicants, pm)",    value: format_rupees_display.(total_household_income_pm)},
+    %{key: "Income Considered for FOIR (selected stream)",   value: format_rupees_display.(selected_income_for_foir_rupees)},
+    %{key: "Income Considered for DIR",                      value: format_rupees_display.(selected_income_for_foir_rupees)}
+  ]
 
 info = summary(info, "Income Assessment — Applicant Consolidation (Credit Policy Section 7)", :list, income_card_rows)
+
+# Caution / Restricted Profile Check (Credit Policy Sections 10 & 11)
+# Checks UDF flags for negative list / caution list indicators
+caution_udf = Map.get(loan_requirement || %{}, :udfd, %{}) || %{}
+sp_demographics =
+  Enum.reduce(sole_proprietorships || [], sp_demographics, fn sp, acc ->
+    sp_name = Map.get(sp || %{}, :name, "Unknown")
+    sp_udf = Map.get(sp || %{}, :udfd, %{}) || Map.get(sp || %{}, "udfd", %{}) || %{}
+
+    # Check negative list flag (declined once before, fraud, or CIBIL -1)
+    on_negative_list =
+      Map.get(sp_udf, "Negative List*", nil) ||
+      Map.get(sp_udf, "Negative List", nil) ||
+      Map.get(sp_udf, "negative_list", nil)
+
+    # Check caution list flag (declined once, irregular conduct, area risk)
+    on_caution_list =
+      Map.get(sp_udf, "Caution List*", nil) ||
+      Map.get(sp_udf, "Caution List", nil) ||
+      Map.get(sp_udf, "caution_list", nil)
+
+    cond do
+      on_negative_list in ["Yes", "yes", true, "true"] ->
+        acc ++ [["Negative / Caution Profile - #{sp_name}",
+          "Applicant flagged on Negative List",
+          bre_status_fail,
+          "Case cannot proceed. Applicant is on MHFCL Negative List. (Credit Policy Section 10)",
+          "Credit Policy Sections 10 & 11"]]
+
+      on_caution_list in ["Yes", "yes", true, "true"] ->
+        acc ++ [["Negative / Caution Profile - #{sp_name}",
+          "Applicant flagged on Caution List",
+          bre_status_deviation,
+          "Enhanced due diligence required. Escalate to Branch Credit Manager with full background check. (Credit Policy Section 11)",
+          "Credit Policy Sections 10 & 11"]]
+
+      on_negative_list == nil and on_caution_list == nil ->
+        acc ++ [["Negative / Caution Profile - #{sp_name}",
+          "Caution / negative list flag not captured",
+          bre_status_missing,
+          "Capture Negative List and Caution List screening status in UDF fields.",
+          "Credit Policy Sections 10 & 11"]]
+
+      true ->
+        acc ++ [["Negative / Caution Profile - #{sp_name}",
+          "No adverse flags",
+          bre_status_pass,
+          "None",
+          "Credit Policy Sections 10 & 11"]]
+    end
+  end)
 
 # Checks if any of the demographics check fails and adds it to checks section
 info =
   if Enum.any?(sp_demographics || [], fn row ->
        summary_row_status.(row) in [bre_status_deviation, bre_status_fail, bre_status_missing]
      end) or length(sp_demographics || []) == 0,
-     do: check(info, "DEMOGRAPHICS - OVERALL", :failed),
-     else: check(info, "DEMOGRAPHICS - OVERALL", :passed)
+     do: reference_check.(info, "DEMOGRAPHICS - OVERALL", :failed, sp_demographics),
+     else: reference_check.(info, "DEMOGRAPHICS - OVERALL", :passed, sp_demographics)
 
 # Adds Demographics checks to summary section with upload action and attachment download
 sp_demographics_with_action =
@@ -4004,218 +4044,243 @@ info =
 
 IO.inspect("WORKS - 8")
 
-# Evaluate one bureau record; returns tagged tuples consolidated into four summary rows below.
-check_credit_bureau = fn credit_info, sp_name, role_label ->
-  co_applicant? = role_label == "Co-Applicant"
+# Helper function to perform credit bureau checks
+check_credit_bureau = fn(credit_info, person_type) ->
+  credit_checks = []
 
-  if credit_info in [%{}, nil] do
-    []
-  else
-    credit_bureau = to_string(read_field.(credit_info, [:credit_bureau]) || "") |> String.trim()
-    credit_score_raw = read_field.(credit_info, [:credit_score])
+  if credit_info not in [%{}, nil] do
+    credit_bureau_raw = Map.get(credit_info, :credit_bureau, "") || ""
+    credit_bureau = String.trim(credit_bureau_raw)
+    credit_score_raw = Map.get(credit_info, :credit_score, nil)
 
-    credit_score =
-      case credit_score_raw do
-        val when is_integer(val) -> val
-        val when is_float(val) -> trunc(val)
-        val when is_binary(val) ->
-          case Integer.parse(String.trim(val)) do
-            {int_val, _} -> int_val
-            :error -> nil
-          end
-        _ -> credit_score_raw
-      end
-
-    bureau_needle = String.downcase(credit_bureau)
-
-    bureau_label =
-      cond do
-        String.contains?(bureau_needle, "cibil") or String.contains?(bureau_needle, "transunion") -> "CIBIL"
-        String.contains?(bureau_needle, "equifax") -> "Equifax"
-        String.contains?(bureau_needle, "crif") or String.contains?(bureau_needle, "highmark") -> "CRIF"
-        String.contains?(bureau_needle, "experian") -> "Experian"
-        credit_bureau != "" -> credit_bureau
-        true -> nil
-      end
-
-    score_eval =
-      cond do
-        is_nil(bureau_label) and is_nil(credit_score) ->
-          {:credit_score, bre_status_missing, "#{sp_name} — Bureau report not captured",
-           "Capture bureau report (CIBIL / Equifax / CRIF) — Credit Policy Section 6.7 (score ≥ 600).",
-           "Credit Policy Section 6.7"}
-
-        is_nil(credit_score) ->
-          {:credit_score, bre_status_missing, "#{sp_name} — Credit score not captured",
-           "Capture the bureau score — Credit Policy Section 6.7 (score ≥ 600).",
-           "Credit Policy Section 6.7"}
-
-        credit_score == -1 ->
-          {status, next} =
-            if co_applicant?,
-              do: {bre_status_pass, "None"},
-              else: {bre_status_deviation, "No credit history. Additional assessment required."}
-
-          {:credit_score, status, "#{sp_name} — New to credit (#{bureau_label || "Bureau"})", next,
-           "Credit Policy Section 6.7"}
-
-        credit_score >= 600 and credit_score <= 900 ->
-          {:credit_score, bre_status_pass, "#{sp_name} — Credit score verified (#{bureau_label})", "None",
-           "Credit Policy Section 6.7"}
-
-        credit_score >= 575 and credit_score <= 599 ->
-          {:credit_score, bre_status_deviation, "#{sp_name} — Score #{credit_score} in deviation range (#{bureau_label})",
-           "Below policy minimum 600; treat as deviation pending DOA / Section 13 matrix.",
-           "Credit Policy Section 6.7 / Section 13"}
-
-        true ->
-          {:credit_score, bre_status_fail, "#{sp_name} — Score below minimum (#{bureau_label})",
-           "Below Credit Policy Section 6.7 minimum (600) and outside deviation band.",
-           "Credit Policy Section 6.7"}
-      end
-
-    existing_loans = to_records.(read_child.(credit_info, "existing_loans"))
-
-    overdue_and_dpd =
-      if length(existing_loans) > 0 or (credit_score != nil and credit_score < 299) do
-        och =
-          Enum.filter(existing_loans, fn sp_existing_loan ->
-            overdue_rupees = extract_amount_rupees.(read_field.(sp_existing_loan, [:overdue]))
-            last_report_date = read_field.(sp_existing_loan, [:last_report_date])
-            overdue_rupees > 5000 and date_diff_today.(last_report_date) < 365
-          end)
-
-        overdue_eval =
-          if length(och) > 0 do
-            {:credit_overdue, bre_status_deviation, "#{sp_name} — Significant overdue",
-             "Need clearance proof", "Bureau Section & Bureau Overdue Section"}
-          else
-            {:credit_overdue, bre_status_pass, "#{sp_name} — No significant overdue", "None",
-             "Bureau Section & Bureau Overdue Section"}
-          end
-
-        dpd_30_loans =
-          Enum.filter(existing_loans, fn loan ->
-            flag_true?.(read_field.(loan, [:dpd_over_60_in_12m, :dpd_over_30_in_12m, :dpd_over_30_in_12_months]))
-          end)
-
-        dpd_30_eval =
-          cond do
-            length(dpd_30_loans) > 0 ->
-              {:dpd_30, bre_status_deviation,
-               "#{sp_name} — #{length(dpd_30_loans)} loan(s) with 30+ DPD in last 12 months",
-               "L1A deviation approval required. Collect clearance proof and sanction history. (Credit Policy Section 13, Row 25)",
-               "Credit Policy Section 13 (Row 25)"}
-
-            length(existing_loans) > 0 ->
-              {:dpd_30, bre_status_pass, "#{sp_name} — No 30+ DPD in last 12 months", "None",
-               "Credit Policy Section 13 (Row 25)"}
-
-            true ->
-              nil
-          end
-
-        dpd_90_loans =
-          Enum.filter(existing_loans, fn loan ->
-            flag_true?.(read_field.(loan, [:dpd_over_90_in_12m, :dpd_over_90_in_36m, :dpd_over_90_in_24m]))
-          end)
-
-        dpd_90_eval =
-          cond do
-            length(dpd_90_loans) > 0 ->
-              {:dpd_90, bre_status_deviation,
-               "#{sp_name} — #{length(dpd_90_loans)} loan(s) with 90+ DPD in last 2 years",
-               "L2A deviation approval required. Case must be referred to higher sanctioning authority. (Credit Policy Section 13, Row 24)",
-               "Credit Policy Section 13 (Row 24)"}
-
-            length(existing_loans) > 0 ->
-              {:dpd_90, bre_status_pass, "#{sp_name} — No 90+ DPD in last 2 years", "None",
-               "Credit Policy Section 13 (Row 24)"}
-
-            true ->
-              nil
-          end
-
-        [overdue_eval, dpd_30_eval, dpd_90_eval] |> Enum.filter(& &1)
-      else
-        [
-          {:credit_overdue, bre_status_pass, "#{sp_name} — No existing loan details present", "None",
-           "Bureau Section & Bureau Overdue Section"}
-        ]
-      end
-
-    [score_eval | overdue_and_dpd]
-  end
-end
-
-consolidate_bureau_check = fn kind, action_label, evaluations, pass_summary ->
-  matching = Enum.filter(evaluations, fn {k, _, _, _, _} -> k == kind end)
-
-  case matching do
-    [] ->
-      []
-
-    items ->
-      failures = Enum.filter(items, fn {_, status, _, _, _} -> status != bre_status_pass end)
-
-      case failures do
-        [] ->
-          summary =
-            pass_summary ||
-              (items |> Enum.map(fn {_, _, result, _, _} -> result end) |> Enum.uniq() |> Enum.join("; "))
-
-          [[action_label, summary, bre_status_pass, "None", elem(List.first(items), 4)]]
-
-        issue_items ->
-          combined = issue_items |> Enum.map(fn {_, _, result, _, _} -> result end) |> Enum.uniq() |> Enum.join("; ")
-
-          [[action_label, combined,
-            worst_bre_status.(Enum.map(issue_items, fn {_, status, _, _, _} -> status end)),
-            elem(List.first(issue_items), 3), elem(List.first(issue_items), 4)]]
-      end
-  end
-end
-
-bureau_pass_label =
-  case length(demographics_borrowers || []) do
-    n when n > 1 -> "Verified for applicant and co-applicant"
-    _ -> "Verified for applicant"
-  end
-
-credit_bureau_evaluations =
-  (demographics_borrowers || sole_proprietorships || [])
-  |> Enum.flat_map(fn sp ->
-    sp_name = read_field.(sp, [:name]) || "Unknown"
-    role_label = borrower_role_label.(sp)
-    credit_info_list = to_records.(read_child.(sp, "credit_info"))
-
-    case credit_info_list do
-      [] ->
-        [{:credit_score, bre_status_missing, "#{sp_name} — No credit information captured",
-          "Upload bureau report / credit info for this borrower", "Credit Policy Section 6.7"}]
-
-      records ->
-        Enum.flat_map(records, fn credit_info ->
-          check_credit_bureau.(credit_info, sp_name, role_label)
-        end)
+    # Convert credit_score to integer if it's a string
+    credit_score = case credit_score_raw do
+      val when is_integer(val) -> val
+      val when is_float(val) -> trunc(val)
+      val when is_binary(val) ->
+        case Integer.parse(val) do
+          {int_val, _} -> int_val
+          :error -> nil
+        end
+      _ -> credit_score_raw
     end
-  end)
 
+    credit_checks = case credit_bureau do
+      "CIBIL" ->
+        cond do
+          credit_score != nil and credit_score in 600..900 ->
+            credit_checks ++ [["Credit Score(CIBIL) - #{person_type}",
+                             "Credit Score Verified",
+                             bre_status_pass,
+                             "Meets Credit Policy Section 6.7 — bureau score ≥ 600.",
+                             "Credit Policy Section 6.7"]]
+          credit_score != nil and credit_score in 575..599 ->
+            credit_checks ++ [["Credit Score(CIBIL) - #{person_type}",
+                             "Score In Deviation Range",
+                             bre_status_deviation,
+                             "Below policy minimum 600; treat as deviation pending DOA / Section 13 matrix.",
+                             "Credit Policy Section 6.7 / Section 13"]]
+          credit_score == -1 ->
+            # New to Credit logic (no product): Co-Applicant Pass, Applicant Deviation
+            {status, action} = cond do
+              person_type == "Co-Applicant" ->
+                {bre_status_pass, "None"}
+              true ->
+                {bre_status_deviation, "No credit history. Additional assessment required."}
+            end
+            credit_checks ++ [["Credit Score(CIBIL) - #{person_type}",
+                             "New to Credit",
+                             status,
+                             action,
+                             "Credit Policy Section 6.7"]]
+          true ->
+            credit_checks ++ [["Credit Score(CIBIL) - #{person_type}",
+                             "Score Below Minimum",
+                             bre_status_fail,
+                             "Below Credit Policy Section 6.7 minimum (600) and outside deviation band.",
+                             "Credit Policy Section 6.7"]]
+        end
+
+      "Equifax" ->
+        cond do
+          credit_score != nil and credit_score in 600..900 ->
+            credit_checks ++ [["Credit Score(Equifax) - #{person_type}",
+                             "Credit Score Verified",
+                             bre_status_pass,
+                             "Meets Credit Policy Section 6.7 — bureau score ≥ 600.",
+                             "Credit Policy Section 6.7"]]
+          credit_score != nil and credit_score in 575..599 ->
+            credit_checks ++ [["Credit Score(Equifax) - #{person_type}",
+                             "Score In Deviation Range",
+                             bre_status_deviation,
+                             "Below policy minimum 600; treat as deviation pending DOA / Section 13 matrix.",
+                             "Credit Policy Section 6.7 / Section 13"]]
+          credit_score == -1 ->
+            # New to Credit logic (no product): Co-Applicant Pass, Applicant Deviation
+            {status, action} = cond do
+              person_type == "Co-Applicant" ->
+                {bre_status_pass, "None"}
+              true ->
+                {bre_status_deviation, "No credit history. Additional assessment required."}
+            end
+            credit_checks ++ [["Credit Score(Equifax) - #{person_type}",
+                             "New to Credit",
+                             status,
+                             action,
+                             "Credit Policy Section 6.7"]]
+          true ->
+            credit_checks ++ [["Credit Score(Equifax) - #{person_type}",
+                             "Score Below Minimum",
+                             bre_status_fail,
+                             "Below Credit Policy Section 6.7 minimum (600) and outside deviation band.",
+                             "Credit Policy Section 6.7"]]
+        end
+
+      "CRIF" ->
+        cond do
+          credit_score != nil and credit_score in 600..900 ->
+            credit_checks ++ [["Credit Score(CRIF) - #{person_type}",
+                             "Credit Score Verified",
+                             bre_status_pass,
+                             "Meets Credit Policy Section 6.7 — bureau score ≥ 600.",
+                             "Credit Policy Section 6.7"]]
+          credit_score != nil and credit_score in 575..599 ->
+            credit_checks ++ [["Credit Score(CRIF) - #{person_type}",
+                             "Score In Deviation Range",
+                             bre_status_deviation,
+                             "Below policy minimum 600; treat as deviation pending DOA / Section 13 matrix.",
+                             "Credit Policy Section 6.7 / Section 13"]]
+          credit_score == -1 ->
+            # New to Credit logic (no product): Co-Applicant Pass, Applicant Deviation
+            {status, action} = cond do
+              person_type == "Co-Applicant" ->
+                {bre_status_pass, "None"}
+              true ->
+                {bre_status_deviation, "No credit history. Additional assessment required."}
+            end
+            credit_checks ++ [["Credit Score(CRIF) - #{person_type}",
+                             "New to Credit",
+                             status,
+                             action,
+                             "Credit Policy Section 6.7"]]
+          true ->
+            credit_checks ++ [["Credit Score(CRIF) - #{person_type}",
+                             "Score Below Minimum",
+                             bre_status_fail,
+                             "Below Credit Policy Section 6.7 minimum (600) and outside deviation band.",
+                             "Credit Policy Section 6.7"]]
+        end
+
+      # Unsupported bureau
+      _ ->
+        credit_checks ++ [["Credit Score - #{person_type}",
+                          "Unsupported Credit Bureau",
+                          bre_status_missing,
+                          "Capture bureau report (CIBIL / Equifax / CRIF) — Credit Policy Section 6.7 (score ≥ 600).",
+                          "Credit Policy Section 6.7"]]
+    end
+
+    # Checks if there are existing loans
+    existing_loans = Map.get(credit_info, :sole_proprietorship_existing_loans, []) || []
+    credit_checks = if length(existing_loans) > 0 or (credit_score != nil and credit_score < 299) do
+      # Checks if the overdue amount is not more than 5000
+      och = Enum.filter(existing_loans, fn sp_existing_loan ->
+        overdue = Map.get(sp_existing_loan || %{}, :overdue, %{amount: 0}) || %{amount: 0}
+        last_report_date = Map.get(sp_existing_loan || %{}, :last_report_date, nil)
+        return_amount.(overdue) > 5000 and date_diff_today.(last_report_date) < 365
+      end)
+      credit_checks = if length(och) > 0,
+        do: credit_checks ++ [["Credit Overdue - #{person_type}", "Significant Overdue", bre_status_deviation, "Need Clearance Proof", "Bureau Section & Bureau Overdue Section"]],
+        else: credit_checks ++ [["Credit Overdue - #{person_type}", "No Significant Overdue", bre_status_pass, "None", "Bureau Section & Bureau Overdue Section"]]
+
+      # DPD 30+ in Last 12 Months — L1A Deviation (Credit Policy Section 13, Row 25)
+      dpd_30_loans = Enum.filter(existing_loans, fn loan ->
+        dpd_30 = Map.get(loan || %{}, :dpd_over_30_in_12m, false)
+        dpd_30 == true or dpd_30 == "true" or dpd_30 == 1
+      end)
+      credit_checks =
+        cond do
+          length(dpd_30_loans) > 0 ->
+            credit_checks ++ [["DPD 30+ (Last 12 Months) - #{person_type}",
+              "#{length(dpd_30_loans)} loan(s) with 30+ DPD in last 12 months",
+              bre_status_deviation,
+              "L1A deviation approval required. Collect clearance proof and sanction history. (Credit Policy Section 13, Row 25)",
+              "Credit Policy Section 13 (Row 25)"]]
+          length(existing_loans) > 0 ->
+            credit_checks ++ [["DPD 30+ (Last 12 Months) - #{person_type}",
+              "No 30+ DPD in last 12 months",
+              bre_status_pass,
+              "None",
+              "Credit Policy Section 13 (Row 25)"]]
+          true ->
+            credit_checks
+        end
+
+      # DPD 90+ in Last 2 Years — L2A Deviation (Credit Policy Section 13, Row 24)
+      dpd_90_loans = Enum.filter(existing_loans, fn loan ->
+        dpd_90 = Map.get(loan || %{}, :dpd_over_90_in_36m, false)
+        dpd_90 == true or dpd_90 == "true" or dpd_90 == 1
+      end)
+      credit_checks =
+        cond do
+          length(dpd_90_loans) > 0 ->
+            credit_checks ++ [["DPD 90+ (Last 2 Years) - #{person_type}",
+              "#{length(dpd_90_loans)} loan(s) with 90+ DPD in last 2 years",
+              bre_status_deviation,
+              "L2A deviation approval required. Case must be referred to higher sanctioning authority. (Credit Policy Section 13, Row 24)",
+              "Credit Policy Section 13 (Row 24)"]]
+          length(existing_loans) > 0 ->
+            credit_checks ++ [["DPD 90+ (Last 2 Years) - #{person_type}",
+              "No 90+ DPD in last 2 years",
+              bre_status_pass,
+              "None",
+              "Credit Policy Section 13 (Row 24)"]]
+          true ->
+            credit_checks
+        end
+
+      credit_checks
+    else
+      credit_checks = credit_checks ++ [["Credit Overdue - #{person_type}", "No Existing Loan Details Present", bre_status_pass, "None", "Bureau Section & Bureau Overdue Section"]]
+    end
+
+    credit_checks
+  else
+    []
+  end
+end
+
+# Checks if the credit scores are present and within the range specific for the current program
 all_credit_checks =
-  consolidate_bureau_check.(:credit_score, "Credit Score (Bureau)", credit_bureau_evaluations, bureau_pass_label) ++
-    consolidate_bureau_check.(:credit_overdue, "Credit Overdue", credit_bureau_evaluations, "No significant overdue — all borrowers") ++
-    consolidate_bureau_check.(:dpd_30, "DPD 30+ (Last 12 Months)", credit_bureau_evaluations, "No 30+ DPD — all borrowers") ++
-    consolidate_bureau_check.(:dpd_90, "DPD 90+ (Last 2 Years)", credit_bureau_evaluations, "No 90+ DPD — all borrowers")
+  Enum.reduce(sole_proprietorships || [], [], fn sole_proprietorship, acc ->
+    applicant_type = Map.get(sole_proprietorship || %{}, :applicant_type, "")
+
+    person_label =
+      case applicant_type do
+        "Applicant" -> "Applicant"
+        "Co-Applicant" -> "Co-Applicant"
+        _ -> "Unknown"
+      end
+
+    sp_name = Map.get(sole_proprietorship || %{}, :name, "Unknown")
+    person_label_with_name = "#{person_label} - #{sp_name}"
+
+    credit_info_list = Map.get(sole_proprietorship || %{}, :sole_proprietorship_credit_info, []) || []
+    credit_info = List.first(credit_info_list) || %{}
+    credit_checks = check_credit_bureau.(credit_info, person_label_with_name)
+
+    acc ++ credit_checks
+  end)
 
 info =
   if Enum.any?(all_credit_checks || [], fn row ->
        summary_row_status.(row) in [bre_status_deviation, bre_status_fail, bre_status_missing]
      end) or length(all_credit_checks || []) == 0,
-     do: check(info, "CREDIT BUREAU - OVERALL", :failed),
-     else: check(info, "CREDIT BUREAU - OVERALL", :passed)
+     do: reference_check.(info, "CREDIT BUREAU - OVERALL", :failed, all_credit_checks),
+     else: reference_check.(info, "CREDIT BUREAU - OVERALL", :passed, all_credit_checks)
 
 all_credit_checks_with_action =
-  if sole_proprietorships != [] and all_credit_checks != [] do
+  if all_credit_checks != [] do
     all_credit_checks ++
       [
         [
@@ -4322,7 +4387,7 @@ end
 #     # No income data
 #     total_monthly_income == 0 ->
 #       acc ++ [["Net Cash Flow",
-#               "Missing Income Data - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Missing Income Data - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Income data not available",
 #               "Free Cash Flow Section"]]
@@ -4330,7 +4395,7 @@ end
 #     # High household expenses but manageable
 #     monthly_household_expenses > 0.4 * total_monthly_income and free_cash_flow > 0.8 * monthly_emi ->
 #       acc ++ [["Net Cash Flow",
-#               "High Household Expenses - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "High Household Expenses - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Verify if abnormal household expenses of #{if monthly_household_expenses == 0, do: 0, else: Float.round(monthly_household_expenses, 2)} are hampering free cash flow",
 #               "Free Cash Flow Section"]]
@@ -4338,7 +4403,7 @@ end
 #     # Sufficient free cash flow
 #     free_cash_flow > monthly_emi ->
 #       acc ++ [["Net Cash Flow",
-#               "Sufficient Cash Flow - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Sufficient Cash Flow - " <> (sp.name || "Unknown"),
 #               ["badge-success", "Pass"],
 #               "Free cash flow of #{if free_cash_flow in [nil, 0.0], do: 0, else: Float.round(free_cash_flow, 2)} exceeds proposed obligation of #{if monthly_emi == 0.0, do: 0, else: Float.round(monthly_emi, 2)}",
 #               "Free Cash Flow Section"]]
@@ -4346,7 +4411,7 @@ end
 #     # Insufficient free cash flow
 #     true ->
 #       acc ++ [["Net Cash Flow",
-#               "Insufficient Cash Flow - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Insufficient Cash Flow - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Free cash flow of #{if free_cash_flow in [nil, 0.0], do: 0, else: Float.round(free_cash_flow, 2)} less than proposed obligation of #{if monthly_emi == 0.0, do: 0, else: Float.round(monthly_emi, 2)}",
 #               "Free Cash Flow Section"]]
@@ -4391,7 +4456,7 @@ end
 #     # No revenue or income data
 #     monthly_revenue == 0 or net_monthly_income == 0 ->
 #       acc ++ [["Industry Margin",
-#               "Missing Financial Data - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Missing Financial Data - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Revenue or income data not available",
 #               "Income Assessment Section"]]
@@ -4399,7 +4464,7 @@ end
 #     # Revenue below threshold - no check needed
 #     monthly_revenue <= 150_000 ->
 #       acc ++ [["Industry Margin",
-#               "Low Revenue Business - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Low Revenue Business - " <> (sp.name || "Unknown"),
 #               ["badge-success", "Pass"],
 #               "Monthly revenue below 1.5L threshold",
 #               "Income Assessment Section"]]
@@ -4407,7 +4472,7 @@ end
 #     # Margin within industry standard
 #     margin_difference <= 0 ->
 #       acc ++ [["Industry Margin",
-#               "Standard Margins - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Standard Margins - " <> (sp.name || "Unknown"),
 #               ["badge-success", "Pass"],
 #               "Business margins within industry standards",
 #               "Income Assessment Section"]]
@@ -4415,7 +4480,7 @@ end
 #     # Margin slightly higher than industry
 #     margin_difference > 0 and margin_difference <= 10 ->
 #       acc ++ [["Industry Margin",
-#               "Higher Margins - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Higher Margins - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Business margins are #{Float.round(margin_difference, 2)}% higher than defined industry margins; justification with risk mitigants is required",
 #               "Income Assessment Section"]]
@@ -4423,7 +4488,7 @@ end
 #     # Margin significantly higher than industry
 #     true ->
 #       acc ++ [["Industry Margin",
-#               "Excessive Margins - " <> (read_field.(sp, [:name]) || "Unknown"),
+#               "Excessive Margins - " <> (sp.name || "Unknown"),
 #               ["badge-warning", "Deviation"],
 #               "Business margins exceed industry standards by #{Float.round(margin_difference || 0.0, 2)}%",
 #               "Income Assessment Section"]]
@@ -4435,44 +4500,44 @@ end
 
 info =
   if Enum.any?(sp_income || [], fn row -> summary_row_status.(row) != bre_status_pass end) or length(sp_income || []) == 0,
-     do: check(info, "INCOME & ELIGIBILITY CHECKS", :failed),
-     else: check(info, "INCOME & ELIGIBILITY CHECKS", :passed)
+     do: reference_check.(info, "INCOME & ELIGIBILITY CHECKS", :failed, sp_loan_requirement),
+     else: reference_check.(info, "INCOME & ELIGIBILITY CHECKS", :passed, sp_loan_requirement)
 
-# Banking norms (statement period, activity, bounces) — primary applicant only.
+# Checks if the bank statements are available for 6 months for the sole propreitorships
 sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, spb ->
-  bank_accounts = bank_accounts_of.(sp)
-  sp_name = read_field.(sp, [:name]) || "Unknown"
+  financial_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{}) || %{}
+  bank_accounts = Map.get(financial_info, :sole_proprietorship_bank_accounts, []) || []
+  sp_name = Map.get(sp || %{}, :name, "Unknown")
 
   ba = Enum.filter(bank_accounts, fn ba ->
-    banking_analysis = to_records.(read_child.(ba, "banking_analysis"))
+    banking_analysis = Map.get(ba || %{}, :sole_proprietorship_banking_analysis, []) || []
     Enum.any?(banking_analysis, fn analysis ->
-      statement_from = read_field.(analysis, [:statement_from])
-      statement_to = read_field.(analysis, [:statement_to])
+      statement_from = Map.get(analysis || %{}, :statement_from, nil)
+      statement_to = Map.get(analysis || %{}, :statement_to, nil)
       (date_diff.(statement_from, statement_to) > 180 and loan_amount > 100_000) or (date_diff.(statement_from, statement_to) > 90 and loan_amount <= 100_000)
     end)
   end)
 
   bb = Enum.filter(bank_accounts, fn ba ->
-    banking_analysis = to_records.(read_child.(ba, "banking_analysis"))
+    banking_analysis = Map.get(ba || %{}, :sole_proprietorship_banking_analysis, []) || []
     Enum.any?(banking_analysis, fn analysis ->
-      last_transaction_date = read_field.(analysis, [:last_transaction_date])
-      if last_transaction_date, do: date_diff_today.(last_transaction_date) <= 31, else: false
+      last_transaction_date = Map.get(analysis || %{}, :last_transaction_date, nil)
+      if last_transaction_date, do: date_diff_today.(last_transaction_date) <=31, else: false
     end)
   end)
 
   # Check EMI/Cheque bounces in last 6 months
   bc = Enum.filter(bank_accounts, fn ba ->
-    banking_analysis = to_records.(read_child.(ba, "banking_analysis"))
+    banking_analysis = Map.get(ba || %{}, :sole_proprietorship_banking_analysis, []) || []
     Enum.any?(banking_analysis, fn analysis ->
-      hygiene_check = to_record.(read_child.(analysis, "hygiene_check"))
+      hygiene_check = Map.get(analysis || %{}, :sole_proprietorship_hygiene_check, %{}) || %{}
 
-      # The capture config records these as no_of_emi_bounces / no_of_iw_cheque_returns
-      # over the statement period; the l6m_* names it never writes are kept as fallbacks.
-      emi_bounces = extract_amount_rupees.(read_field.(hygiene_check, [:no_of_emi_bounces, :l6m_emi_bounces]))
-      cheque_returns = extract_amount_rupees.(read_field.(hygiene_check, [:no_of_iw_cheque_returns, :l6m_cheque_returns]))
+      # Get bounce counts for last 6 months
+      l6m_emi_bounces = Map.get(hygiene_check, :l6m_emi_bounces, 0) || 0
+      l6m_cheque_returns = Map.get(hygiene_check, :l6m_cheque_returns, 0) || 0
 
       # Check if either bounce type exceeds 2 in last 6 months
-      emi_bounces > 2 or cheque_returns > 2
+      l6m_emi_bounces > 2 or l6m_cheque_returns > 2
     end)
   end)
 
@@ -4500,17 +4565,16 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, spb ->
 
   # Check EMI/Cheque bounces in last 1 month
   bd = Enum.filter(bank_accounts, fn ba ->
-    banking_analysis = to_records.(read_child.(ba, "banking_analysis"))
+    banking_analysis = Map.get(ba || %{}, :sole_proprietorship_banking_analysis, []) || []
     Enum.any?(banking_analysis, fn analysis ->
-      hygiene_check = to_record.(read_child.(analysis, "hygiene_check"))
+      hygiene_check = Map.get(analysis || %{}, :sole_proprietorship_hygiene_check, %{}) || %{}
 
-      # Latest-month bounce counts are not captured separately; fall back to the
-      # statement-period counts the capture config does write.
-      emi_bounces = extract_amount_rupees.(read_field.(hygiene_check, [:l1m_emi_bounces, :no_of_emi_bounces]))
-      cheque_returns = extract_amount_rupees.(read_field.(hygiene_check, [:l1m_cheque_returns, :no_of_iw_cheque_returns]))
+      # Get bounce counts for last 1 month
+      l1m_emi_bounces = Map.get(hygiene_check, :l1m_emi_bounces, 0) || 0
+      l1m_cheque_returns = Map.get(hygiene_check, :l1m_cheque_returns, 0) || 0
 
       # Check if there are any bounces in last month
-      emi_bounces > 0 or cheque_returns > 0
+      l1m_emi_bounces > 0 or l1m_cheque_returns > 0
     end)
   end)
 
@@ -4532,17 +4596,16 @@ end)
 # ... existing code ...
 
 # Bank Balance and Credits Validation
-# ABC is assessed on the primary applicant's banking only — co-applicants' empty accounts
-# should not generate duplicate Incomplete rows.
 sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
   # Get financial and banking info
   financial_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{})
   banking_info = Map.get(financial_info || %{}, :sole_proprietorship_bank_accounts, [])
 
   # Get loan amount and EMI from application-level loan_requirement (not from individual SP)
-  loan_amount = return_amount.(read_field.(loan_requirement, [:applied_loan_amount]))
-  applied_loan_interest = to_number.(read_field.(loan_requirement, [:applied_loan_interest]))
-  applied_loan_tenure = to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))
+  # loan_requirement is already defined globally at line ~189
+  loan_amount = return_amount.(Map.get(loan_requirement || %{}, :applied_loan_amount, %{amount: 0}))
+  applied_loan_interest = Map.get(loan_requirement || %{}, :applied_loan_interest, 0)
+  applied_loan_tenure = Map.get(loan_requirement || %{}, :applied_loan_tenure, 0)
 
   # Calculate EMI using formula: [P x R x (1+R)^N] / [(1+R)^N-1]
   monthly_emi = if loan_amount > 0 and applied_loan_interest > 0 and applied_loan_tenure > 0 do
@@ -4579,10 +4642,15 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
         credit = Map.get(record, :sole_proprietorship_banking_analysis_breakdown_credit) ||
                  Map.get(record, "sole_proprietorship_banking_analysis_breakdown_credit") || %{}
 
-        # The capture config records Business Credits* on the breakdown; total_credits
-        # only arrives from CAM imports. return_amount ignored plain numbers, so a
-        # credit captured as a bare amount was counted as zero.
-        credits_amount = extract_amount_rupees.(read_field.(credit, [:total_credits, :business_credits]))
+        # Try multiple field names for credits
+        credits_value = Map.get(credit, :total_credits) ||
+                        Map.get(credit, "total_credits") ||
+                        Map.get(credit, :business_credits) ||
+                        Map.get(credit, "business_credits") ||
+                        %{amount: 0}
+
+        # Use return_amount to properly convert from paisa to rupees
+        credits_amount = return_amount.(credits_value)
 
         if credits_amount > 0 do
           {acc_credits + credits_amount, acc_count + 1}
@@ -4607,7 +4675,7 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
         true -> "EMI cannot be calculated - need applied_loan_interest and applied_loan_tenure"
       end
       acc ++ [["Average Banking Credits (ABC)",
-              "Missing Loan Details - " <> (read_field.(sp, [:name]) || "Unknown"),
+              "Missing Loan Details - " <> (sp.name || "Unknown"),
               bre_status_missing,
               missing_details,
               "Credit Policy Section 7.4 (banking conduct)"]]
@@ -4615,7 +4683,7 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
     # No banking data available
     length(banking_info || []) == 0 ->
       acc ++ [["Average Banking Credits (ABC)",
-              "Missing Banking Data - " <> (read_field.(sp, [:name]) || "Unknown"),
+              "Missing Banking Data - " <> (sp.name || "Unknown"),
               bre_status_missing,
               "Bank account details not available",
               "Credit Policy Section 7.4 (banking conduct)"]]
@@ -4623,7 +4691,7 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
     # Loan <= 3L, no minimum requirements
     loan_amount <= 300_000 ->
       acc ++ [["Average Banking Credits (ABC)",
-              "No Minimum Requirements - " <> (read_field.(sp, [:name]) || "Unknown"),
+              "No Minimum Requirements - " <> (sp.name || "Unknown"),
               bre_status_pass,
               "Loan amount ≤ ₹3L, no minimum ABC requirements",
               "Credit Policy Section 7.4 (banking conduct)"]]
@@ -4631,7 +4699,7 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
     # ABC below threshold
     total_abc < min_abc ->
       acc ++ [["Average Banking Credits (ABC)",
-              "Low Average Credits - " <> (read_field.(sp, [:name]) || "Unknown"),
+              "Low Average Credits - " <> (sp.name || "Unknown"),
               bre_status_deviation,
               "ABC (#{round_value.(total_abc, 2)}) below required #{round_value.(min_abc, 2)} (2x EMI)",
               "Credit Policy Section 7.4 (banking conduct)"]]
@@ -4639,14 +4707,14 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
     # ABC requirement met
     true ->
       acc ++ [["Average Banking Credits (ABC)",
-              "Banking Credits Sufficient - " <> (read_field.(sp, [:name]) || "Unknown"),
+              "Banking Credits Sufficient - " <> (sp.name || "Unknown"),
               bre_status_pass,
               "ABC (#{round_value.(total_abc, 2)}) meets minimum requirement",
               "Credit Policy Section 7.4 (banking conduct)"]]
   end
 end)
 
-# ABB is assessed on the primary applicant's banking only.
+# Enhanced ABB and ABC Checks - Separate Detailed Assessments
 sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
   # Get financial and banking info
   financial_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{})
@@ -4654,9 +4722,9 @@ sp_banking = Enum.reduce(sp_applicant_list || [], sp_banking, fn sp, acc ->
 
   # Get loan amount and EMI from application-level loan_requirement (not from individual SP)
   # loan_requirement is already defined globally at line ~189
-  loan_amount = return_amount.(read_field.(loan_requirement, [:applied_loan_amount]))
-  applied_loan_interest = to_number.(read_field.(loan_requirement, [:applied_loan_interest]))
-  applied_loan_tenure = to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))
+  loan_amount = return_amount.(Map.get(loan_requirement || %{}, :applied_loan_amount, %{amount: 0}))
+  applied_loan_interest = Map.get(loan_requirement || %{}, :applied_loan_interest, 0)
+  applied_loan_tenure = Map.get(loan_requirement || %{}, :applied_loan_tenure, 0)
 
   # Calculate EMI using formula: [P x R x (1+R)^N] / [(1+R)^N-1]
   monthly_emi = if loan_amount > 0 and applied_loan_interest > 0 and applied_loan_tenure > 0 do
@@ -4739,38 +4807,75 @@ end)
 
 IO.inspect("SP BANKING DONE")
 
-# Surrogate Program BRE — Banking Surrogate & Low LTV Surrogate (Credit Policy Section 8)
-# Banking Surrogate conditions: primary bank vintage ≥ 24m, EMI ≤ 1.5× ABB, max 3 accounts
-surrogate_udf = udfd_of.(loan_requirement)
-program_type = read_udf.(surrogate_udf, ["Program Type", "Surrogate Program"])
+# Surrogate Program BRE — explicit CP-034 / CP-036 controls.
+surrogate_udf = Map.get(loan_requirement || %{}, :udfd, %{}) || Map.get(loan_requirement || %{}, "udfd", %{}) || %{}
+program_type = Map.get(surrogate_udf, "Program Type", nil) || Map.get(surrogate_udf, "Surrogate Program", nil)
 
 sp_banking =
   if program_type in ["Banking Surrogate", "Low LTV Surrogate", "banking_surrogate", "low_ltv_surrogate"] do
-    # Gather total ABB and bank account count across applicants
-    {total_abb_surr, total_accounts_surr, primary_vintage_months} =
-      Enum.reduce(income_assessment_sps || [], {0, 0, 0}, fn sp, {abb_acc, acct_acc, vintage_acc} ->
-        fin_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{}) || %{}
-        banking_info_s = Map.get(fin_info, :sole_proprietorship_bank_accounts, []) || []
-        acct_count = length(banking_info_s)
+    number_value = fn
+      value when is_number(value) -> value
+      value when is_binary(value) ->
+        case Float.parse(String.replace(value, ~r/[^0-9.\-]/u, "")) do
+          {parsed, _} -> parsed
+          :error -> 0
+        end
+      _ -> 0
+    end
 
-        {sp_abb, sp_vintage} = Enum.reduce(banking_info_s, {0, vintage_acc}, fn ba, {ab, vint} ->
-          analysis_list = Map.get(ba || %{}, :sole_proprietorship_banking_analysis, []) || []
-          ba_abb = Enum.reduce(analysis_list, 0, fn an, s ->
-            s + return_amount.(Map.get(an || %{}, :average_bank_balance, %{amount: 0}))
-          end)
-          # Primary bank (first one) vintage
-          statement_months = Enum.reduce(analysis_list, 0, fn an, s ->
-            m = Map.get(an || %{}, :statement_months, 0) || 0
-            max(s, m)
-          end)
-          {ab + ba_abb, max(vint, statement_months)}
-        end)
-        {abb_acc + sp_abb, acct_acc + acct_count, max(vintage_acc, sp_vintage)}
+    bank_accounts_surr =
+      Enum.flat_map(sp_applicant_list || [], fn sp ->
+        fin_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{}) || %{}
+        Map.get(fin_info, :sole_proprietorship_bank_accounts, []) || Map.get(fin_info, "sole_proprietorship_bank_accounts", []) || []
       end)
 
-    loan_amount_surr = return_amount.(read_field.(loan_requirement, [:applied_loan_amount]))
-    applied_interest_surr = to_number.(read_field.(loan_requirement, [:applied_loan_interest]))
-    applied_tenure_surr = to_number.(read_field.(loan_requirement, [:applied_loan_tenure]))
+    account_metrics =
+      Enum.map(bank_accounts_surr, fn account ->
+        analyses = Map.get(account || %{}, :sole_proprietorship_banking_analysis, []) || Map.get(account || %{}, "sole_proprietorship_banking_analysis", []) || []
+
+        Enum.reduce(analyses, %{
+          abb: 0, credits: [], debits: [], inward_bounces: 0, outward_bounces: 0,
+          inward_captured?: false, outward_captured?: false
+        }, fn analysis, metrics ->
+          credit = Map.get(analysis || %{}, :sole_proprietorship_banking_credit, %{}) || Map.get(analysis || %{}, "sole_proprietorship_banking_credit", %{}) || %{}
+          debit = Map.get(analysis || %{}, :sole_proprietorship_banking_debit, %{}) || Map.get(analysis || %{}, "sole_proprietorship_banking_debit", %{}) || %{}
+          hygiene = Map.get(analysis || %{}, :sole_proprietorship_hygiene_check, %{}) || Map.get(analysis || %{}, "sole_proprietorship_hygiene_check", %{}) || %{}
+          credit_count = number_value.(Map.get(credit, :no_of_credit_transactions) || Map.get(credit, "no_of_credit_transactions"))
+          debit_count = number_value.(Map.get(debit, :no_of_debit_transactions) || Map.get(debit, "no_of_debit_transactions"))
+          inward_raw = Map.get(hygiene, :no_of_iw_cheque_returns) || Map.get(hygiene, "no_of_iw_cheque_returns")
+          outward_raw = Map.get(hygiene, :no_of_ow_cheque_returns) || Map.get(hygiene, "no_of_ow_cheque_returns")
+
+          %{
+            abb: metrics.abb + return_amount.(Map.get(analysis || %{}, :average_bank_balance, %{amount: 0}) || Map.get(analysis || %{}, "average_bank_balance", %{amount: 0})),
+            credits: if(credit_count > 0, do: metrics.credits ++ [credit_count], else: metrics.credits),
+            debits: if(debit_count > 0, do: metrics.debits ++ [debit_count], else: metrics.debits),
+            inward_bounces: max(metrics.inward_bounces, number_value.(inward_raw)),
+            outward_bounces: max(metrics.outward_bounces, number_value.(outward_raw)),
+            inward_captured?: metrics.inward_captured? or inward_raw not in [nil, ""],
+            outward_captured?: metrics.outward_captured? or outward_raw not in [nil, ""]
+          }
+        end)
+        |> Map.merge(%{
+          vintage: number_value.(Map.get(account || %{}, :account_age) || Map.get(account || %{}, "account_age")),
+          primary?: (Map.get(account || %{}, :repayment_account) || Map.get(account || %{}, "repayment_account")) in [true, "true", "Yes"],
+          cc_od?: String.upcase(to_string(Map.get(account || %{}, :account_type) || Map.get(account || %{}, "account_type") || "")) in ["CC", "OD", "CC/OD", "CASH CREDIT", "OVERDRAFT"]
+        })
+      end)
+
+    total_abb_surr = Enum.reduce(account_metrics, 0, &(&2 + &1.abb))
+    total_accounts_surr = length(account_metrics)
+    primary_metric = Enum.find(account_metrics, & &1.primary?) || List.first(account_metrics) || %{vintage: 0}
+    other_vintages = account_metrics |> Enum.reject(&(&1 == primary_metric)) |> Enum.map(& &1.vintage)
+    minimum_monthly_credits = account_metrics |> Enum.flat_map(& &1.credits) |> Enum.min(fn -> 0 end)
+    minimum_monthly_debits = account_metrics |> Enum.flat_map(& &1.debits) |> Enum.min(fn -> 0 end)
+    max_inward_bounces = account_metrics |> Enum.map(& &1.inward_bounces) |> Enum.max(fn -> 0 end)
+    max_outward_bounces = account_metrics |> Enum.map(& &1.outward_bounces) |> Enum.max(fn -> 0 end)
+    inward_bounces_captured = account_metrics != [] and Enum.all?(account_metrics, & &1.inward_captured?)
+    outward_bounces_captured = account_metrics != [] and Enum.all?(account_metrics, & &1.outward_captured?)
+
+    loan_amount_surr = return_amount.(Map.get(loan_requirement || %{}, :applied_loan_amount, %{amount: 0}))
+    applied_interest_surr = Map.get(loan_requirement || %{}, :applied_loan_interest, 0)
+    applied_tenure_surr = Map.get(loan_requirement || %{}, :applied_loan_tenure, 0)
 
     emi_surr = if loan_amount_surr > 0 and applied_interest_surr > 0 and applied_tenure_surr > 0 do
       monthly_rate = applied_interest_surr / 12 / 100
@@ -4778,69 +4883,63 @@ sp_banking =
         (:math.pow(1 + monthly_rate, applied_tenure_surr) - 1)
     else 0 end
 
-    emi_to_abb_ratio = if total_abb_surr > 0, do: emi_surr / total_abb_surr, else: nil
+    policy_id = if program_type in ["Banking Surrogate", "banking_surrogate"], do: "CP-034", else: "CP-036"
+    income_assessed = Map.get(surrogate_udf, "Income Assessment Completed")
+    latest_itr_available = Map.get(surrogate_udf, "Latest ITR Available")
+    rcu_verified = Map.get(surrogate_udf, "Bank Statement RCU Verified")
+    loan_credits_removed = Map.get(surrogate_udf, "Loan Credits Removed From ABB")
 
-    surr_rows = []
-
-    # Banking Surrogate: Bank Vintage ≥ 24 months
-    surr_rows = surr_rows ++ [
+    surr_rows = [
       cond do
-        primary_vintage_months <= 0 ->
-          ["Surrogate — Bank Vintage", "Bank statement duration not available", bre_status_missing,
-           "Capture banking statement covering at least 24 months.", "Credit Policy Section 8 (Banking Surrogate)"]
-        primary_vintage_months >= 24 ->
-          ["Surrogate — Bank Vintage", "#{primary_vintage_months} months — meets 24-month requirement", bre_status_pass,
-           "None", "Credit Policy Section 8 (Banking Surrogate)"]
+        loan_amount_surr >= 1_000_000 and loan_amount_surr <= 7_500_000 ->
+          ["Surrogate — HL Ticket", "#{format_rupees_display.(loan_amount_surr)} — within ₹10L–₹75L", bre_status_pass, "None", "#{policy_id} — Credit Policy Section 8"]
         true ->
-          ["Surrogate — Bank Vintage", "#{primary_vintage_months} months — below 24-month requirement", bre_status_fail,
-           "Banking surrogate requires primary bank vintage ≥ 24 months. (Credit Policy Section 8)", "Credit Policy Section 8 (Banking Surrogate)"]
-      end
+          ["Surrogate — HL Ticket", "#{format_rupees_display.(loan_amount_surr)} — outside ₹10L–₹75L", bre_status_fail, "Surrogate program is available only for HL tickets from ₹10 lakh through ₹75 lakh.", "#{policy_id} — Credit Policy Section 8"]
+      end,
+      cond do
+        loan_amount_surr <= 2_000_000 -> ["Surrogate — ITR", "Loan ≤ ₹20L — ITR not mandatory", bre_status_pass, "None", "#{policy_id} — Credit Policy Section 8"]
+        latest_itr_available in [true, "true", "Yes"] -> ["Surrogate — ITR", "Latest ITR captured for loan > ₹20L", bre_status_pass, "None", "#{policy_id} — Credit Policy Section 8"]
+        true ->
+          ["Surrogate — ITR", "Latest ITR missing for loan > ₹20L", bre_status_fail, "Capture the latest ITR before surrogate eligibility is accepted.", "#{policy_id} — Credit Policy Section 8"]
+      end,
+      ["Surrogate — Income Assessment", if(income_assessed in [true, "true", "Yes"], do: "Income assessment completed", else: "Income assessment not evidenced"), if(income_assessed in [true, "true", "Yes"], do: bre_status_pass, else: bre_status_fail), if(income_assessed in [true, "true", "Yes"], do: "None", else: "Complete and record the income assessment."), "#{policy_id} — Credit Policy Section 8"],
+      ["Surrogate — Bank Statement RCU", if(rcu_verified in [true, "true", "Yes"], do: "RCU verification recorded", else: "RCU verification missing"), if(rcu_verified in [true, "true", "Yes"], do: bre_status_pass, else: bre_status_fail), if(rcu_verified in [true, "true", "Yes"], do: "None", else: "Complete bank-statement RCU verification."), "#{policy_id} — Credit Policy Section 8"]
     ]
 
-    # Banking Surrogate: EMI ≤ 1.5× ABB
-    surr_rows = surr_rows ++ [
-      cond do
-        is_nil(emi_to_abb_ratio) or total_abb_surr == 0 ->
-          ["Surrogate — EMI vs ABB", "ABB not available", bre_status_missing,
-           "Capture average bank balance to validate EMI-to-ABB ratio.", "Credit Policy Section 8 (Banking Surrogate)"]
-        emi_to_abb_ratio <= 1.5 ->
-          ["Surrogate — EMI vs ABB", "EMI / ABB = #{round_value.(emi_to_abb_ratio, 2)} — within 1.5× limit", bre_status_pass,
-           "None", "Credit Policy Section 8 (Banking Surrogate)"]
-        true ->
-          ["Surrogate — EMI vs ABB", "EMI / ABB = #{round_value.(emi_to_abb_ratio, 2)} — exceeds 1.5× limit", bre_status_fail,
-           "Banking surrogate requires EMI ≤ 1.5× ABB. (Credit Policy Section 8)", "Credit Policy Section 8 (Banking Surrogate)"]
+    banking_rows =
+      if program_type in ["Banking Surrogate", "banking_surrogate"] do
+        [
+          ["Surrogate — Primary Bank Vintage", "#{primary_metric.vintage} months", if(total_accounts_surr == 0, do: bre_status_missing, else: if(primary_metric.vintage >= 24, do: bre_status_pass, else: bre_status_fail)), if(primary_metric.vintage >= 24, do: "None", else: "Primary account must have at least 24 months' vintage."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Other Bank Vintage", if(other_vintages == [], do: "No other account", else: "Minimum #{Enum.min(other_vintages)} months"), if(Enum.all?(other_vintages, &(&1 >= 12)), do: bre_status_pass, else: bre_status_deviation), if(Enum.all?(other_vintages, &(&1 >= 12)), do: "None", else: "Every other clubbed account requires at least 12 months' vintage."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Bank Account Count", "#{total_accounts_surr} account(s)", if(total_accounts_surr in 1..3, do: bre_status_pass, else: if(total_accounts_surr == 0, do: bre_status_missing, else: bre_status_deviation)), if(total_accounts_surr in 1..3, do: "None", else: "Banking surrogate permits at most three clubbed accounts."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Monthly Activity", "Minimum #{minimum_monthly_credits} credits / #{minimum_monthly_debits} debits", if(minimum_monthly_credits == 0 or minimum_monthly_debits == 0, do: bre_status_missing, else: if(minimum_monthly_credits >= 5 and minimum_monthly_debits >= 3, do: bre_status_pass, else: bre_status_deviation)), if(minimum_monthly_credits >= 5 and minimum_monthly_debits >= 3, do: "None", else: "Each month requires at least five credits and three debits; capture zero/missing counts explicitly."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Inward Bounces", if(inward_bounces_captured, do: "Maximum #{max_inward_bounces}", else: "Not captured for every account"), if(not inward_bounces_captured, do: bre_status_missing, else: if(max_inward_bounces <= 4, do: bre_status_pass, else: bre_status_deviation)), if(inward_bounces_captured and max_inward_bounces <= 4, do: "None", else: "Capture and enforce maximum four inward cheque bounces in the last 12 months per account."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Outward Bounces", if(outward_bounces_captured, do: "Maximum #{max_outward_bounces}", else: "Not captured for every account"), if(not outward_bounces_captured, do: bre_status_missing, else: if(max_outward_bounces <= 4, do: bre_status_pass, else: bre_status_deviation)), if(outward_bounces_captured and max_outward_bounces <= 4, do: "None", else: "Capture and enforce maximum four outward cheque bounces in the last 12 months per account."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — CC/OD Exclusion", if(Enum.any?(account_metrics, & &1.cc_od?), do: "CC/OD account included", else: "No CC/OD account included"), if(Enum.any?(account_metrics, & &1.cc_od?), do: bre_status_fail, else: bre_status_pass), if(Enum.any?(account_metrics, & &1.cc_od?), do: "Remove CC/OD accounts from this eligibility method.", else: "None"), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — Loan Credits Removed", if(loan_credits_removed in [true, "true", "Yes"], do: "Confirmed", else: "Not confirmed"), if(loan_credits_removed in [true, "true", "Yes"], do: bre_status_pass, else: bre_status_fail), if(loan_credits_removed in [true, "true", "Yes"], do: "None", else: "Remove one-time loan-disbursal credits before calculating ABB."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — ABB Floor", format_rupees_display.(total_abb_surr), if(total_abb_surr >= 10_000, do: bre_status_pass, else: bre_status_fail), if(total_abb_surr >= 10_000, do: "None", else: "Minimum ABB is ₹10,000 per month."), "CP-034 — Credit Policy Section 8.1"],
+          ["Surrogate — EMI vs ABB", "EMI #{format_rupees_display.(emi_surr)} / ABB #{format_rupees_display.(total_abb_surr)}", if(total_abb_surr > 0 and emi_surr <= 1.5 * total_abb_surr, do: bre_status_pass, else: bre_status_fail), if(total_abb_surr > 0 and emi_surr <= 1.5 * total_abb_surr, do: "None", else: "Eligible EMI cannot exceed 1.5 times ABB."), "CP-034 — Credit Policy Section 8.1"]
+        ]
+      else
+        [["Surrogate — EMI / ABB", "EMI #{format_rupees_display.(emi_surr)} / ABB #{format_rupees_display.(total_abb_surr)}", if(total_abb_surr > 0 and total_abb_surr >= 0.5 * emi_surr, do: bre_status_pass, else: bre_status_fail), if(total_abb_surr > 0 and total_abb_surr >= 0.5 * emi_surr, do: "None", else: "Low-LTV surrogate requires ABB of at least 0.5 times EMI."), "CP-036 — Credit Policy Section 8.2"]]
       end
-    ]
 
-    # Banking Surrogate: Max 3 active bank accounts
-    surr_rows = surr_rows ++ [
-      cond do
-        total_accounts_surr == 0 ->
-          ["Surrogate — Bank Account Count", "No bank accounts found", bre_status_missing,
-           "Capture bank account details.", "Credit Policy Section 8 (Banking Surrogate)"]
-        total_accounts_surr <= 3 ->
-          ["Surrogate — Bank Account Count", "#{total_accounts_surr} account(s) — within 3-account limit", bre_status_pass,
-           "None", "Credit Policy Section 8 (Banking Surrogate)"]
-        true ->
-          ["Surrogate — Bank Account Count", "#{total_accounts_surr} accounts — exceeds 3-account limit", bre_status_deviation,
-           "Banking surrogate allows maximum 3 active bank accounts. (Credit Policy Section 8)", "Credit Policy Section 8 (Banking Surrogate)"]
-      end
-    ]
-
-    sp_banking ++ surr_rows
+    sp_banking ++ surr_rows ++ banking_rows
   else
     sp_banking
   end
 
 IO.inspect("SP BANKING DONE - SURROGATE")
 
-# Business premises is captured on the primary applicant only.
+# Business Premises Check
 sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sp, acc ->
   business_info_list = Map.get(sp || %{}, :sole_proprietorship_business_info, []) || []
   business_info = List.first(business_info_list) || %{}
-  # Get "Type of Structure" from the business premises UDF (registered with a "*" suffix)
-  type_of_structure = read_udf.(udfd_of.(business_info), ["Type of Structure"]) || ""
-  nature_of_business = read_field.(business_info, [:nature_of_business]) || ""
+  business_info_udf = Map.get(business_info || %{}, :udfd, %{}) || Map.get(business_info || %{}, "udfd", %{}) || %{}
+
+  # Get "Type of Structure*" from UDF
+  type_of_structure = Map.get(business_info_udf, "Type of Structure*", "") || ""
+  nature_of_business = Map.get(business_info || %{}, :nature_of_business, "") || Map.get(business_info || %{}, "nature_of_business", "") || ""
   sp_name = Map.get(sp || %{}, :name, "Unknown")
 
   cond do
@@ -4885,17 +4984,15 @@ end)
 
 IO.inspect("SP BUSINESS DONE - 1")
 
-# Business vintage is captured on the primary applicant only.
+# Business Vintage Check
 sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sp, acc ->
   # Get business info
-  business_info_list = to_records.(read_child.(sp, "business_info"))
-  sp_name = read_field.(sp, [:name]) || "Unknown"
+  business_info_list = Map.get(sp || %{}, :sole_proprietorship_business_info, []) || []
+  business_info = List.first(business_info_list) || %{}
+  sp_name = Map.get(sp || %{}, :name, "Unknown")
 
-  # Get years in business — captured per business, so the longest-running one counts
-  years_in_business =
-    business_info_list
-    |> Enum.map(fn business_info -> extract_amount_rupees.(read_field.(business_info, [:years_in_business])) end)
-    |> Enum.max(fn -> 0 end)
+  # Get years in business
+  years_in_business = Map.get(business_info || %{}, :years_in_business, 0) || 0
 
   cond do
     # Business has sufficient vintage (2+ years)
@@ -4929,14 +5026,10 @@ IO.inspect("SP BUSINESS DONE - 2")
 # Total Business Stability Check — aggregate vintage across all applicants must be ≥ 5 years
 # Credit Policy Section 6 (stability), Deviation Matrix (L1A)
 total_years_in_business =
-  Enum.reduce(income_assessment_sps || [], 0, fn sp, acc ->
-    # Vintage is captured per business, and can arrive as text, so take the longest-running
-    # business per applicant through the numeric parser rather than adding the raw value.
-    years =
-      to_records.(read_child.(sp, "business_info"))
-      |> Enum.map(fn business_info -> extract_amount_rupees.(read_field.(business_info, [:years_in_business])) end)
-      |> Enum.max(fn -> 0 end)
-
+  Enum.reduce(sp_applicant_list || [], 0, fn sp, acc ->
+    business_info_list = Map.get(sp || %{}, :sole_proprietorship_business_info, []) || []
+    business_info = List.first(business_info_list) || %{}
+    years = Map.get(business_info || %{}, :years_in_business, 0) || 0
     acc + years
   end)
 
@@ -4969,7 +5062,7 @@ IO.inspect("SP BUSINESS DONE - 2B")
 # Add after the Cash Salary check, before FOIR calculations:
 
 # Agricultural Income Stream Check
-# sp_business = Enum.reduce(income_assessment_sps || [], sp_business, fn sp, acc ->
+# sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sp, acc ->
 #  # Get business info and KYC details
 #  business_info = List.first(sp.sole_proprietorship_business_info || [])
 #  kyc_info = sp.sole_proprietorship_kyc_info || []
@@ -5021,7 +5114,7 @@ IO.inspect("SP BUSINESS DONE - 2B")
 
 IO.inspect("SP BUSINESS DONE - 3")
 
-# Cash salary cap applies to the primary applicant's salary income only.
+# Cash Salary Check — max ₹20,000 per Credit Policy Section 7.5
 sp_business = Enum.reduce(sp_applicant_list || [], sp_business, fn sp, acc ->
   # Get salary income from financial info, handling nil cases
   financial_info = Map.get(sp || %{}, :sole_proprietorship_financial_info, %{})
@@ -5159,8 +5252,8 @@ info =
   if Enum.any?(sp_banking || [], fn row ->
        summary_row_status.(row) in [bre_status_deviation, bre_status_fail, bre_status_missing]
      end) or length(sp_banking || []) == 0,
-     do: check(info, "BANKING - OVERALL", :failed),
-     else: check(info, "BANKING - OVERALL", :passed)
+     do: reference_check.(info, "BANKING - OVERALL", :failed, sp_banking),
+     else: reference_check.(info, "BANKING - OVERALL", :passed, sp_banking)
 
 IO.inspect("WORKS -ZZ")
 
@@ -5169,8 +5262,8 @@ info =
   if Enum.any?(sp_loan_requirement || [], fn row ->
        summary_row_status.(row) in [bre_status_deviation, bre_status_fail, bre_status_missing]
      end) or length(sp_loan_requirement || []) == 0,
-     do: check(info, "LOAN REQUIREMENT ASSESSMENT(For Data Validation)", :failed),
-     else: check(info, "LOAN REQUIREMENT ASSESSMENT(For Data Validation)", :passed)
+     do: reference_check.(info, "LOAN REQUIREMENT ASSESSMENT(For Data Validation)", :failed, sp_loan_requirement),
+     else: reference_check.(info, "LOAN REQUIREMENT ASSESSMENT(For Data Validation)", :passed, sp_loan_requirement)
 
 # Checks if the banking checks are not nil and adds upload action to summary section
 sp_banking_with_action =
@@ -5232,24 +5325,21 @@ info =
 
 # CAM Extraction validation - shows only empty fields (same structure as extract_cam_by_mannjal)
 
-# The applicant list and loan requirement resolved at the top of this file are reused here.
-# Re-reading them straight off the application undid the key/prefix normalisation, which made
-# this checklist report captured fields as empty.
+# Initialize data safely - ensure sole_proprietorships is always a list
+sole_proprietorships = case info.application.sole_proprietorships do
+  nil -> []
+  val when is_list(val) -> val
+  val when is_map(val) -> [val]  # Convert single map to list
+  _ -> []
+end
+loan_requirement = if info.application.loan_requirement == nil, do: %{}, else: info.application.loan_requirement
 
 # Return amount function for money fields
 return_amount = fn x ->
   case x do
     nil -> 0
-    %{amount: val} when is_number(val) -> val / 100
+    %{amount: val} when is_number(val) -> val/100
     %{amount: val} when is_nil(val) -> 0
-    # CAM / extraction paths deliver the same field as a plain number or formatted text,
-    # which used to be read as zero.
-    val when is_number(val) -> val
-    val when is_binary(val) ->
-      case Float.parse(String.replace(val, ~r/[^0-9.\-]/u, "")) do
-        {parsed, _} -> parsed
-        :error -> 0
-      end
     _ -> 0
   end
 end
@@ -5280,16 +5370,16 @@ get_field_value = fn field_path, display_name ->
       val = Map.get(loan_requirement, :end_use, "")
       if val == "" or val == nil, do: ["badge-error", "empty"], else: val
     [:loan_amount_in_words] ->
-      loan_requirement_udf = udfd_of.(loan_requirement)
-      val = read_udf.(loan_requirement_udf, ["Loan Amount in Words"]) || ""
+      loan_requirement_udf = if info.application.loan_requirement != nil, do: Map.get(info.application.loan_requirement, :udfd, %{}) || %{}, else: %{}
+      val = Map.get(loan_requirement_udf, "Loan Amount in Words*", "")
       if val == "" or val == nil, do: ["badge-error", "empty"], else: val
     [:processing_fee_percentage] ->
-      loan_requirement_udf = udfd_of.(loan_requirement)
-      val = read_udf.(loan_requirement_udf, ["Processing Fee Percentage"]) || ""
+      loan_requirement_udf = if info.application.loan_requirement != nil, do: Map.get(info.application.loan_requirement, :udfd, %{}) || %{}, else: %{}
+      val = Map.get(loan_requirement_udf, "Processing Fee Percentage*", "")
       if val == "" or val == nil, do: ["badge-error", "empty"], else: val
     [:product] ->
-      loan_requirement_udf = udfd_of.(loan_requirement)
-      val = read_udf.(loan_requirement_udf, ["Product"]) || ""
+      loan_requirement_udf = if info.application.loan_requirement != nil, do: Map.get(info.application.loan_requirement, :udfd, %{}) || %{}, else: %{}
+      val = Map.get(loan_requirement_udf, "Product*", "")
       if val == "" or val == nil, do: ["badge-error", "empty"], else: val
     _ ->
       ["badge-error", "empty"]
@@ -5326,15 +5416,15 @@ empty_loan_fields = loan_fields
 |> Enum.filter(fn {field_path, _} -> is_field_empty.(field_path) end)
 
 # Check verification UDF
-loan_requirement_udf = udfd_of.(loan_requirement)
-loan_requirements_verified = flag_true?.(read_udf.(loan_requirement_udf, ["Loan Requirements Verified"]))
+loan_requirement_udf = if info.application.loan_requirement != nil, do: Map.get(info.application.loan_requirement, :udfd, %{}) || %{}, else: %{}
+loan_requirements_verified = Map.get(loan_requirement_udf, "Loan Requirements Verified*", false)
 
 # Add loan requirements section (always show, complete or incomplete)
 loan_requirements_complete = length(empty_loan_fields) == 0
 empty_loan_field_names = empty_loan_fields |> Enum.map(fn {_, display_name} -> display_name end)
 
 # Verification status based on UDF
-verification_status = if loan_requirements_verified do
+verification_status = if loan_requirements_verified == true or loan_requirements_verified == "true" do
   ["badge-success", "Verified"]
 else
   ["badge-warning", "Pending"]
@@ -5368,15 +5458,12 @@ applicant_fields = [
   {[:current_address], "Current address"},
 ]
 
-# UDF fields to check. The label is matched against the bare name and its "*"/"**"
-# variants, because the capture config registers these as single-asterisk fields.
+# UDF fields to check
 udf_fields_to_check = [
-  {"Occupation", "Occupation"},
-  {"Locality Type", "Locality Type"},
-  {"Type of Structure", "Type of Structure"},
-  {"Lifestyle Category", "Lifestyle Category"},
-  {"Personal & Family Info", "Personal & Family Info"},
-  {"Property Owner", "Property Owner"}
+  {"Occupation**", "Occupation"},
+  {"Locality Type**", "Locality Type"},
+  {"Type of Structure**", "Type of Structure"},
+  {"Lifestyle Category**", "Lifestyle Category"}
 ]
 
 family_info_fields_to_check = [
@@ -5420,31 +5507,33 @@ applicant_statuses = Enum.reduce(sole_proprietorships || [], applicant_statuses,
         val = Map.get(sp, :marital_status, "")
         if val == "" or val == nil, do: true, else: false
       [:current_address] ->
-        # Addresses are nested records, so check for actual content rather than presence.
-        address_record = to_record.(read_field.(sp, [:current_address]))
-        read_field.(address_record, [:address, :city, :district, :state, :pincode]) == nil
+        val = Map.get(sp, :current_address, "")
+        if val == "" or val == nil, do: true, else: false
       _ -> false
     end
   end)
   |> Enum.map(fn {_, display_name} -> display_name end)
 
   # Check UDF fields for this applicant
-  udfd = udfd_of.(sp)
+  udfd = udf.(sp)
   empty_udf_fields = udf_fields_to_check
-  |> Enum.filter(fn {udf_key, _display_name} -> read_udf.(udfd, [udf_key]) == nil end)
+  |> Enum.filter(fn {udf_key, display_name} ->
+    udf_value = Map.get(udfd, udf_key, "")
+    udf_value == "" or udf_value == nil
+  end)
   |> Enum.map(fn {_, display_name} -> display_name end)
 
   # Check family info UDF fields for this applicant (only for applicants, not co-applicants)
-  empty_family_udf_fields = if text_matches?.(applicant_type, ["Applicant"]) do
-    family_info = to_record.(read_child.(sp, "family_info"))
-    family_info_udfd = udfd_of.(family_info)
+  empty_family_udf_fields = if applicant_type == "Applicant" do
+  family_info = Map.get(sp, :sole_proprietorship_family_info, nil)
+  family_info_udfd = if family_info != nil, do: udf.(family_info), else: %{}
 
     family_info_fields_to_check
-    |> Enum.filter(fn {udf_key, _display_name} ->
-      # These are plain schema fields on family info, with UDF entries as a fallback.
-      read_field.(family_info, [String.to_atom(udf_key)]) == nil and read_udf.(family_info_udfd, [udf_key]) == nil
-    end)
-    |> Enum.map(fn {_, display_name} -> display_name end)
+  |> Enum.filter(fn {udf_key, display_name} ->
+    udf_value = Map.get(family_info_udfd, udf_key, "")
+    udf_value == "" or udf_value == nil
+  end)
+  |> Enum.map(fn {_, display_name} -> display_name end)
   else
     []  # Co-applicants don't need family info fields
   end
@@ -5454,7 +5543,7 @@ applicant_statuses = Enum.reduce(sole_proprietorships || [], applicant_statuses,
   is_complete = length(all_empty_fields) == 0
 
   # Check verification UDF for this applicant
-  applicant_info_verified = flag_true?.(read_udf.(udfd, ["Applicant Info Verified"]))
+  applicant_info_verified = Map.get(udfd, "Applicant Info Verified", false)
 
   # Create status for this applicant
   acc ++ [{applicant_name, applicant_type, is_complete, applicant_info_verified, all_empty_fields}]
@@ -5528,8 +5617,8 @@ kyc_kyb_document_status = cond do
 end
 
 # Check for applicant and co-applicant availability
-applicants = resolve_applicants.(sole_proprietorships)
-co_applicants = resolve_co_applicants.(sole_proprietorships)
+applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Applicant" end)
+co_applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Co-Applicant" end)
 
 # Create detailed missing fields message
 missing_fields_messages = applicant_statuses
@@ -5588,85 +5677,132 @@ end)
 
 extract_cam_summary = extract_cam_summary ++ applicant_rows
 
-# 3. Verify KYC and KYB - Using same logic as bre.exs
+# 3. Verify KYC and KYB - business KYB remains only for legacy LAP evaluation
+requires_business_kyb = captured_product_key == "LAP"
 kyc_kyb_statuses = []
 kyc_kyb_statuses = Enum.reduce(sole_proprietorships || [], kyc_kyb_statuses, fn sp, acc ->
   applicant_name = Map.get(sp, :name, "Unknown Applicant")
   applicant_type = Map.get(sp, :applicant_type, "Unknown")
 
   # Get KYC info for this applicant
-  kyc_info_list = to_records.(read_child.(sp, "kyc_info"))
+  kyc_info_list = Map.get(sp, :sole_proprietorship_kyc_info, [])
+  kyc_info_list = if is_list(kyc_info_list), do: kyc_info_list, else: []
 
-  find_kyc_doc = fn needles ->
-    Enum.find(kyc_info_list, fn kyc ->
-      doc_type = text_norm.(read_field.(kyc, [:document_type]))
-      doc_type != "" and Enum.any?(needles, fn needle -> String.contains?(doc_type, needle) end)
-    end)
+  # Check for Aadhar and PAN documents for this applicant
+  aadhar_doc = Enum.find(kyc_info_list, fn kyc ->
+    doc_type = Map.get(kyc, :document_type, "") || ""
+    String.downcase(doc_type) |> String.contains?("aadhar")
+  end)
+
+  pan_doc = Enum.find(kyc_info_list, fn kyc ->
+    doc_type = Map.get(kyc, :document_type, "") || ""
+    String.downcase(doc_type) |> String.contains?("pan")
+  end)
+
+  # Check Aadhar document completeness for this applicant
+  aadhar_complete = if aadhar_doc != nil do
+    doc_type = Map.get(aadhar_doc, :document_type, "")
+    doc_uid = Map.get(aadhar_doc, :document_uid, "")
+    verification_status = Map.get(aadhar_doc, :verification_status, "")
+    self_attested = self_attested_filled?.(aadhar_doc)
+    doc_type != "" and doc_uid != "" and verification_status != "" and self_attested
+  else
+    false
   end
 
-  # "Aadhar"/"Aadhaar" and "Udhyam"/"Udyam" are both spelled either way in the option lists.
-  aadhar_doc = find_kyc_doc.(["aadhar", "aadhaar"])
-  pan_doc = find_kyc_doc.(["pan"])
-
-  # A KYC row is complete when the type, number, verification outcome and the self-attested
-  # UDF are all captured. The UDF is registered with a "*" suffix, so it is matched through
-  # read_udf rather than by an exact key.
-  kyc_row_complete? = fn kyc_record ->
-    kyc_record != nil and
-      read_field.(kyc_record, [:document_type]) != nil and
-      read_field.(kyc_record, [:document_uid]) != nil and
-      read_field.(kyc_record, [:verification_status]) != nil and
-      read_udf.(udfd_of.(kyc_record), ["Self Attested"]) != nil
+  # Check PAN document completeness for this applicant
+  pan_complete = if pan_doc != nil do
+    doc_type = Map.get(pan_doc, :document_type, "")
+    doc_uid = Map.get(pan_doc, :document_uid, "")
+    verification_status = Map.get(pan_doc, :verification_status, "")
+    self_attested = self_attested_filled?.(pan_doc)
+    doc_type != "" and doc_uid != "" and verification_status != "" and self_attested
+  else
+    false
   end
-
-  # A KYC row counts as verified when the status and the self-attested flag both read true.
-  kyc_row_verified? = fn kyc_record ->
-    flag_true?.(read_field.(kyc_record, [:verification_status])) and
-      flag_true?.(read_udf.(udfd_of.(kyc_record), ["Self Attested"]))
-  end
-
-  aadhar_complete = kyc_row_complete?.(aadhar_doc)
-  pan_complete = kyc_row_complete?.(pan_doc)
 
   # Check for Udyam document for this applicant
-  udyam_doc = find_kyc_doc.(["udhyam", "udyam"])
+  udyam_doc = Enum.find(kyc_info_list, fn kyc ->
+    doc_type = Map.get(kyc, :document_type, "") || ""
+    String.downcase(doc_type) |> String.contains?("udhyam")
+  end)
 
-  udyam_complete = kyc_row_complete?.(udyam_doc)
+  # Check Udyam document completeness for this applicant
+  udyam_complete = if udyam_doc != nil do
+    doc_type = Map.get(udyam_doc, :document_type, "")
+    doc_uid = Map.get(udyam_doc, :document_uid, "")
+    verification_status = Map.get(udyam_doc, :verification_status, "")
+    self_attested = self_attested_filled?.(udyam_doc)
+    doc_type != "" and doc_uid != "" and verification_status != "" and self_attested
+  else
+    false
+  end
 
-  # Check business name for this applicant
-  business_info_list = to_records.(read_child.(sp, "business_info"))
-  business_name_filled = read_field.(List.first(business_info_list), [:business_name]) != nil
+  # Check business name for this applicant - ensure business_info_list is always a list
+  business_info_list = case Map.get(sp, :sole_proprietorship_business_info, []) do
+    val when is_list(val) -> val
+    val when is_map(val) -> [val]
+    _ -> []
+  end
+  business_name_filled = if length(business_info_list) > 0 do
+    business_info = List.first(business_info_list)
+    business_name = Map.get(business_info, :business_name, "")
+    business_name != ""
+  else
+    false
+  end
 
   # Check for CPV Report Status UDF for this applicant
-  udfd = udfd_of.(sp)
-  cpv_report_status = read_udf.(udfd, ["CPV Report Status"]) || ""
+  udfd = udf.(sp)
+  cpv_report_status = Map.get(udfd, "CPV Report Status*", "") || Map.get(udfd, "CPV Report Status", "")
 
-  business_cpv_status =
-    business_info_list
-    |> List.first()
-    |> udfd_of.()
-    |> then(fn business_udfd -> read_udf.(business_udfd, ["CPV Report Status"]) || "" end)
+  business_cpv_status = if length(business_info_list) > 0 do
+    business_info = List.first(business_info_list)
+    business_udfd = udf.(business_info)
+    Map.get(business_udfd, "CPV Report Status*", "") || Map.get(business_udfd, "CPV Report Status", "")
+  else
+    ""
+  end
 
-  cpv_file_exists =
-    text_matches?.(cpv_report_status, ["Uploaded", "Received", "Available"]) or
-      text_matches?.(business_cpv_status, ["Uploaded", "Received", "Available"])
+  cpv_file_exists = cpv_report_status == "Uploaded" or business_cpv_status == "Uploaded"
 
   # Check verification status for this applicant's documents
-  all_docs_verified =
-    if text_matches?.(applicant_type, ["Applicant"]) do
-      # Applicants need KYC + KYB verification
-      kyc_row_verified?.(aadhar_doc) and kyc_row_verified?.(pan_doc) and kyc_row_verified?.(udyam_doc)
-    else
-      # Co-applicants only need KYC verification
-      kyc_row_verified?.(aadhar_doc) and kyc_row_verified?.(pan_doc)
+  all_docs_verified = if applicant_type == "Applicant" and requires_business_kyb do
+    if aadhar_doc != nil and pan_doc != nil and udyam_doc != nil do
+      aadhar_verification_status = (Map.get(aadhar_doc, :verification_status, "") || "") |> String.downcase() == "yes"
+      aadhar_verified = aadhar_verification_status and self_attested?.(udf.(aadhar_doc))
+
+      pan_verification_status = (Map.get(pan_doc, :verification_status, "") || "") |> String.downcase() == "yes"
+      pan_verified = pan_verification_status and self_attested?.(udf.(pan_doc))
+
+      udyam_verification_status = (Map.get(udyam_doc, :verification_status, "") || "") |> String.downcase() == "yes"
+      udyam_verified = udyam_verification_status and self_attested?.(udf.(udyam_doc))
+
+      aadhar_verified and pan_verified and udyam_verified
+  else
+    false
     end
+  else
+    # Individual HL applicants and co-applicants need personal KYC verification.
+    if aadhar_doc != nil and pan_doc != nil do
+      aadhar_verification_status = (Map.get(aadhar_doc, :verification_status, "") || "") |> String.downcase() == "yes"
+      aadhar_verified = aadhar_verification_status and self_attested?.(udf.(aadhar_doc))
+
+      pan_verification_status = (Map.get(pan_doc, :verification_status, "") || "") |> String.downcase() == "yes"
+      pan_verified = pan_verification_status and self_attested?.(udf.(pan_doc))
+
+      aadhar_verified and pan_verified
+    else
+      false
+    end
+  end
 
   # Determine completion status for this applicant
   kyc_complete = aadhar_complete and pan_complete
   kyb_complete = udyam_complete and business_name_filled and cpv_file_exists
 
-  # KYB only required for applicants, not co-applicants
-  applicant_kyc_kyb_complete = if text_matches?.(applicant_type, ["Applicant"]) do
+  # Business KYB only remains applicable to a legacy LAP applicant.
+  applicant_kyc_kyb_complete = if applicant_type == "Applicant" and requires_business_kyb do
     kyc_complete and kyb_complete
   else
     kyc_complete  # Co-applicants only need KYC
@@ -5694,13 +5830,13 @@ kyc_kyb_statuses = Enum.reduce(sole_proprietorships || [], kyc_kyb_statuses, fn 
     end
   end
 
-  # KYB fields only required for applicants, not co-applicants
-  missing_fields = if text_matches?.(applicant_type, ["Applicant"]) do
+  # Business KYB fields only remain applicable to a legacy LAP applicant.
+  missing_fields = if applicant_type == "Applicant" and requires_business_kyb do
   missing_fields = if udyam_doc == nil do
-    missing_fields ++ ["Udhyam document not found"]
+    missing_fields ++ ["Udyam document not found"]
   else
     if not udyam_complete do
-      missing_fields ++ ["Udhyam document (type, UID, verification status, self attested)"]
+      missing_fields ++ ["Udyam document (type, UID, verification status, self attested)"]
     else
       missing_fields
     end
@@ -5732,8 +5868,8 @@ all_applicants_kyc_kyb_complete = Enum.all?(kyc_kyb_statuses, fn {_, _, is_compl
 all_applicants_kyc_kyb_verified = Enum.all?(kyc_kyb_statuses, fn {_, _, _, verified, _} -> verified end)
 
 # Check for applicant and co-applicant availability
-applicants = resolve_applicants.(sole_proprietorships)
-co_applicants = resolve_co_applicants.(sole_proprietorships)
+applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Applicant" end)
+co_applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Co-Applicant" end)
 
 # Create detailed missing fields message
 missing_fields_messages = kyc_kyb_statuses
@@ -5835,8 +5971,8 @@ credit_history_statuses = Enum.reduce(sole_proprietorships || [], credit_history
     |> Enum.map(fn {_, display_name} -> display_name end)
 
     # Check verification UDF for this applicant
-    udfd = udfd_of.(credit_info)
-    credit_info_verified = flag_true?.(read_udf.(udfd, ["Credit Info and Existing Loans Verified"]))
+    udfd = if credit_info != nil, do: Map.get(credit_info, :udfd, %{}) || %{}, else: %{}
+    credit_info_verified = Map.get(udfd, "Credit Info and Existing Loans Verified", false)
 
     # Check if this applicant's credit history is complete
     applicant_credit_history_complete = length(empty_credit_fields) == 0
@@ -5854,12 +5990,12 @@ all_applicants_credit_history_complete = Enum.all?(credit_history_statuses, fn {
 
 # Check if ALL applicants have verification UDF marked
 all_applicants_credit_history_verified = Enum.all?(credit_history_statuses, fn {_, _, _, verified, _} ->
-  flag_true?.(verified)
+  verified == true or verified == "true"
 end)
 
 # Check for applicant and co-applicant availability
-applicants = resolve_applicants.(sole_proprietorships)
-co_applicants = resolve_co_applicants.(sole_proprietorships)
+applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Applicant" end)
+co_applicants = Enum.filter(sole_proprietorships || [], fn sp -> sp.applicant_type == "Co-Applicant" end)
 
 # Create detailed missing fields message
 missing_fields_messages = credit_history_statuses
@@ -6218,113 +6354,56 @@ overall_complete = loan_requirements_complete and all_applicants_complete and al
 
 #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
-
 info = %{ info | extract_file: "cam.xlsx" }
 
 template = ~S"""
 {
+  "loan_requirement": {
+    "udfd": {
+      "Product**": "<%= @cell.("cam:B6") %>"
+    },
+    "applied_loan_amount": "<%= @cell.("cam:B7") %>",
+    "applied_loan_tenure": "<%= @cell.("cam:J7") %>",
+    "applied_loan_interest": "<%= @cell.("cam:G7") %>",
+    "affordable_emi": "<%= @cell.("cam:M7") %>",
+    "end_use": "<%= @cell.("cam:M6") %>"
+  },
   "property_info": {
     "udfd": {
-      "Residential Plot Eligible": "<%= if @cell.("cam:B462") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Land Use Type": "<%= @cell.("cam:B463") %>",
-      "NA Order Available": "<%= if @cell.("cam:B464") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Municipal Approval Available": "<%= if @cell.("cam:B465") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Sanctioned Plan Available": "<%= if @cell.("cam:B466") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Is Flood Prone": "<%= if @cell.("cam:B467") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Is Disputed Property": "<%= if @cell.("cam:B468") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Is Encroached Property": "<%= if @cell.("cam:B469") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Is Legally Restricted Zone": "<%= if @cell.("cam:B470") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Has Motorable Road Access": "<%= if @cell.("cam:B471") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Marketability Rating": "<%= @cell.("cam:B472") %>",
-      "Resale Demand Rating": "<%= @cell.("cam:B473") %>",
-      "Site Address Matches Legal Docs": "<%= if @cell.("cam:B474") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Boundary Match Status": "<%= @cell.("cam:B475") %>",
-      "Location Match Status": "<%= if @cell.("cam:B476") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Structural Soundness Status": "<%= @cell.("cam:B477") %>",
-      "Verified Construction Progress": "<%= @cell.("cam:B478") %>",
-      "Approved Plan Compliance Status": "<%= @cell.("cam:B479") %>",
-      "Market Value 1": "<%= @cell.("cam:B480") %>",
-      "Realizable Value 1": "<%= @cell.("cam:B481") %>",
-      "Transaction Value": "<%= @cell.("cam:B482") %>",
-      "Second Valuation Threshold": "<%= @cell.("cam:B483") %>",
-      "Second Valuation Required": "<%= if @cell.("cam:B484") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Market Value 2": "<%= @cell.("cam:B485") %>",
-      "Final Valuation Considered": "<%= @cell.("cam:B486") %>",
-      "Technical Deviation Severity": "<%= @cell.("cam:B487") %>",
-      "Technical Deviation Approved": "<%= if @cell.("cam:B488") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Disbursement Type": "<%= @cell.("cam:B489") %>",
-      "Builder Demand Stage": "<%= @cell.("cam:B490") %>",
-      "Construction Milestone Verified": "<%= if @cell.("cam:B491") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Next Tranche Allowed": "<%= if @cell.("cam:B492") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Plot Purchase Date": "<%= @cell_date.("cam:B493") %>",
-      "Construction Start Date": "<%= @cell_date.("cam:B494") %>",
-      "Construction Start Deadline": "<%= @cell_date.("cam:B495") %>",
-      "Borrower Margin Required": "<%= @cell.("cam:B496") %>",
-      "Borrower Margin Received": "<%= @cell.("cam:B497") %>",
-      "Borrower Margin Verified": "<%= if @cell.("cam:B498") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "End Use Verified": "<%= if @cell.("cam:B499") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Property Documents Complete": "<%= if @cell.("cam:B500") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Legal Docs Verified": "<%= if @cell.("cam:B501") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Technical Docs Verified": "<%= if @cell.("cam:B502") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-      "Pre-Disbursement Docs Verified": "<%= if @cell.("cam:B503") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>"
+      "Property Address": "<%= @cell.("cam:B59") %>",
+      "Address of the property": "<%= @cell.("cam:B59") %>",
+      "Property Size (sqft)": "<%= @cell.("cam:B50") %>",
+      "Square Feet": "<%= @cell.("cam:B50") %>",
+      "Market Value": "<%= @cell.("cam:B58") %>",
+      "Distress Value of Construction": "<%= @cell.("cam:B67") %>"
     },
-    "nature_of_property": "<%= @cell.("cam:B441") %>",
-    "property_type": "<%= @cell.("cam:B430") %>",
-    "property_location_type": "<%= @cell.("cam:B442") %>",
-    "occupancy_type": "<%= @cell.("cam:B443") %>",
-    "structure_type": "<%= @cell.("cam:B444") %>",
-    "distance_from_branch": "<%= @cell.("cam:B445") %>",
-    "property_seller_name": "<%= @cell.("cam:B446") %>",
-    "is_first_property": "<%= if @cell.("cam:B447") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-    "agreement_value": "<%= @cell.("cam:B448") %>",
-    "cost_of_land": "<%= @cell.("cam:B438") %>",
-    "cost_of_construction": "<%= @cell.("cam:B439") %>",
-    "cost_of_registry": "<%= @cell.("cam:B449") %>",
-    "stamp_duty_and_fees": "<%= @cell.("cam:B450") %>",
-    "cost_of_interiors_and_improvements": "<%= @cell.("cam:B440") %>",
-    "final_collateral_value": "<%= @cell.("cam:B437") %>",
-    "distress_value": "<%= @cell.("cam:B437") %>",
-    "property_age": "<%= @cell.("cam:B451") %>",
-    "legal_ownership_title_document": "<%= @cell.("cam:B436") %>",
-    "date_of_purchase": "<%= @cell_date.("cam:B452") %>",
-    "type_of_mortgage": "<%= @cell.("cam:B453") %>",
-    "mortgage_registration_date": "<%= @cell_date.("cam:B454") %>",
-    "legal_status": "<%= @cell.("cam:B433") %>",
-    "technical_status": "<%= @cell.("cam:B434") %>",
-    "verification_status": "<%= @cell.("cam:B435") %>",
-    "tpc_reference": "<%= @cell.("cam:B455") %>",
-    "verification_comments": "<%= @cell.("cam:B456") %>",
-    "visit_by": "<%= @cell.("cam:B457") %>",
-    "visit_on": "<%= @cell_date.("cam:B458") %>",
-    "visit_at": "<%= @cell.("cam:B459") %>",
-    "verification_by": "<%= @cell.("cam:B460") %>",
-    "verification_on": "<%= @cell_date.("cam:B461") %>",
-    "property_access": "<%= if @cell.("cam:B431") in ["true", "TRUE", "Yes", "yes"], do: "true", else: "" %>",
-    "construction_progress": "<%= @cell.("cam:B432") %>"
+    "property_type": "<%= @cell.("cam:B63") %>",
+    "occupancy_type": "<%= @cell.("cam:B65") %>",
+    "structure_type": "<%= @cell.("cam:B66") %>",
+    "property_age": "<%= @cell.("cam:B64") %>",
+    "legal_status": "<%= @cell.("cam:J57") %>",
+    "technical_status": "<%= @cell.("cam:J58") %>",
+    "cost_of_land": "<%= @cell.("cam:B57") %>",
+    "cost_of_construction": "<%= @cell.("cam:B56") %>",
+    "distress_value": "<%= @cell.("cam:B62") %>"
   },
   "sole_proprietorships": [
     {
       "udfd": {
-        "Occupation*": "<%= @cell.("cam:K11") %>",
-        "Lifestyle Category**": "<%= @cell.("cam:N43") %>",
+        "Occupation**": "<%= @cell.("cam:K11") %>",
+        "Lifestyle Category": "<%= @cell.("cam:N43") %>",
         "Immovable Properties**": "<%= @cell.("cam:F41") %>",
         "Movable Assets**": "<%= @cell.("cam:J41") %>",
         "Electronics / Consumer Durables Assets**": "",
         "Liquid Assets**": "<%= @cell.("cam:N41") %>",
-        "Habits of earning members impacting health & finances**": [
-        "<%= if @cell.("cam:J43") == "Yes", do: "Smoking", else: "" %>",
-        "<%= if @cell.("cam:F43") == "Yes", do: "Alcohol", else: "" %>",
-        "<%= if @cell.("cam:H43") == "Yes", do: "Tobacco", else: "" %>",
-        "<%= if @cell.("cam:L43") == "Yes", do: "Gambling", else: "" %>"
-        ],
-        "Locality Type**": "<%= @cell.("cam:M23") %>",
-        "Type of Structure**": "<%= @cell.("cam:L23") %>",
-        "Personal & Family Info**": "<%= @cell.("cam:B42") %>"
+        "Locality Type": "<%= @cell.("cam:M23") %>",
+        "Type of Structure": "<%= @cell.("cam:L23") %>",
+        "Personal & Family Info": "<%= @cell.("cam:B42") %>"
       },
       "name": "<%= @cell.("cam:B11") %>",
       "email": "<%= @cell.("cam:N11") %>",
       "alternate_mobile_number": "",
-      "applicant_type": "<%= @cell.("cam:A11") %>",
+      "applicant_type": "<%= if @cell.("cam:B11") == "", do: "", else: @cell.("cam:A11") %>",
       "current_address_is_permanent_address": "<%= if @cell.("cam:B24") == "Same as current address", do: "true", else: @cell.("cam:B24") %>",
       "differently_abled": "",
       "dob": "<%= @cell_date.("cam:F11") %>",
@@ -6348,7 +6427,7 @@ template = ~S"""
       },
       "permanent_address": {
         "udfd": {},
-        "address": "<%= @cell.("cam:D24") %>",
+        "address": "<%= @cell.("cam:B24") %>",
         "landmark": "",
         "district": "<%= @cell.("cam:H24") %>",
         "city": "",
@@ -6359,19 +6438,172 @@ template = ~S"""
       "sole_proprietorship_family_info": {
         "udfd": {},
         "accomodation_type": "<%= @cell.("cam:K23") %>",
-        "no_earning_members": "",
+        "no_earning_members": "2",
         "no_members": "",
         "no_of_dependents": "",
         "period_of_stay": "<%= @cell.("cam:N23") %>",
         "rent_per_month": ""
       },
+      "sole_proprietorship_dependent_info": [
+        {
+          "udfd": {},
+          "name": "<%= @cell.("cam:B17") %>",
+          "age_in_years": "<%= @cell.("cam:F17") %>",
+          "gender": "<%= @cell.("cam:H17") %>",
+          "relationship_with_borrower": "<%= @cell.("cam:I17") %>",
+          "is_student": "<%= if @cell.("cam:B17") == "", do: "", else: (if @cell.("cam:K17") == "Student", do: "true", else: "false") %>"
+        },
+        {
+          "udfd": {},
+          "name": "<%= @cell.("cam:B18") %>",
+          "age_in_years": "<%= @cell.("cam:F18") %>",
+          "gender": "<%= @cell.("cam:H18") %>",
+          "relationship_with_borrower": "<%= @cell.("cam:I18") %>",
+          "is_student": "<%= if @cell.("cam:B18") == "", do: "", else: (if @cell.("cam:K18") == "Student", do: "true", else: "false") %>"
+        },
+        {
+          "udfd": {},
+          "name": "<%= @cell.("cam:B19") %>",
+          "age_in_years": "<%= @cell.("cam:F19") %>",
+          "gender": "<%= @cell.("cam:H19") %>",
+          "relationship_with_borrower": "<%= @cell.("cam:I19") %>",
+          "is_student": "<%= if @cell.("cam:B19") == "", do: "", else: (if @cell.("cam:K19") == "Student", do: "true", else: "false") %>"
+        },
+        {
+          "udfd": {},
+          "name": "<%= @cell.("cam:B20") %>",
+          "age_in_years": "<%= @cell.("cam:F20") %>",
+          "gender": "<%= @cell.("cam:H20") %>",
+          "relationship_with_borrower": "<%= @cell.("cam:I20") %>",
+          "is_student": "<%= if @cell.("cam:B20") == "", do: "", else: (if @cell.("cam:K20") == "Student", do: "true", else: "false") %>"
+        }
+      ],
       "sole_proprietorship_financial_info": {
         "udfd": {},
         "sole_proprietorship_itr_and_financials": [
           {
             "udfd": {},
-            "finance_type": "",
+            "finance_type": "<%= @cell.("Sheet2:F3") %>",
             "financial_year": "",
+          "sole_proprietorship_assets": [
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:B38") == "" and @cell.("cam:D38") == "" and @cell.("cam:E38") == "" and @cell.("cam:F38") == "", do: "", else: @cell.("cam:A37") %>",
+              "name": "<%= if @cell.("cam:B38") == "" and @cell.("cam:D38") == "" and @cell.("cam:E38") == "" and @cell.("cam:F38") == "", do: "", else: @cell.("cam:A38") %>",
+              "value_1": "<%= @cell.("cam:B38") %>",
+              "field_2": "<%= @cell.("cam:D38") %>",
+              "vintage": "<%= @cell.("cam:E38") %>",
+              "market_value": "<%= @cell.("cam:F38") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:B39") == "" and @cell.("cam:D39") == "" and @cell.("cam:E39") == "" and @cell.("cam:F39") == "", do: "", else: @cell.("cam:A37") %>",
+              "name": "<%= if @cell.("cam:B39") == "" and @cell.("cam:D39") == "" and @cell.("cam:E39") == "" and @cell.("cam:F39") == "", do: "", else: @cell.("cam:A39") %>",
+              "value_1": "<%= @cell.("cam:B39") %>",
+              "field_2": "<%= @cell.("cam:D39") %>",
+              "vintage": "<%= @cell.("cam:E39") %>",
+              "market_value": "<%= @cell.("cam:F39") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:B40") == "" and @cell.("cam:D40") == "" and @cell.("cam:E40") == "" and @cell.("cam:F40") == "", do: "", else: @cell.("cam:A37") %>",
+              "name": "<%= if @cell.("cam:B40") == "" and @cell.("cam:D40") == "" and @cell.("cam:E40") == "" and @cell.("cam:F40") == "", do: "", else: @cell.("cam:A40") %>",
+              "value_1": "<%= @cell.("cam:B40") %>",
+              "field_2": "<%= @cell.("cam:D40") %>",
+              "vintage": "<%= @cell.("cam:E40") %>",
+              "market_value": "<%= @cell.("cam:F40") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:H38") == "" and @cell.("cam:I38") == "" and @cell.("cam:J38") == "", do: "", else: @cell.("cam:G37") %>",
+              "name": "<%= if @cell.("cam:H38") == "" and @cell.("cam:I38") == "" and @cell.("cam:J38") == "", do: "", else: @cell.("cam:G38") %>",
+              "value_1": "<%= @cell.("cam:H38") %>",
+              "field_2": "",
+              "vintage": "<%= @cell.("cam:I38") %>",
+              "market_value": "<%= @cell.("cam:J38") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:H39") == "" and @cell.("cam:I39") == "" and @cell.("cam:J39") == "", do: "", else: @cell.("cam:G37") %>",
+              "name": "<%= if @cell.("cam:H39") == "" and @cell.("cam:I39") == "" and @cell.("cam:J39") == "", do: "", else: @cell.("cam:G39") %>",
+              "value_1": "<%= @cell.("cam:H39") %>",
+              "field_2": "",
+              "vintage": "<%= @cell.("cam:I39") %>",
+              "market_value": "<%= @cell.("cam:J39") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:H40") == "" and @cell.("cam:I40") == "" and @cell.("cam:J40") == "", do: "", else: @cell.("cam:G37") %>",
+              "name": "<%= if @cell.("cam:H40") == "" and @cell.("cam:I40") == "" and @cell.("cam:J40") == "", do: "", else: @cell.("cam:G40") %>",
+              "value_1": "<%= @cell.("cam:H40") %>",
+              "field_2": "",
+              "vintage": "<%= @cell.("cam:I40") %>",
+              "market_value": "<%= @cell.("cam:J40") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:L38") == "", do: "", else: @cell.("cam:K37") %>",
+              "name": "<%= if @cell.("cam:L38") == "", do: "", else: @cell.("cam:K38") %>",
+              "value_1": "<%= @cell.("cam:L38") %>",
+              "field_2": "",
+              "vintage": "",
+              "market_value": ""
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:L39") == "", do: "", else: @cell.("cam:K37") %>",
+              "name": "<%= if @cell.("cam:L39") == "", do: "", else: @cell.("cam:K39") %>",
+              "value_1": "<%= @cell.("cam:L39") %>",
+              "field_2": "",
+              "vintage": "",
+              "market_value": ""
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:L40") == "", do: "", else: @cell.("cam:K37") %>",
+              "name": "<%= if @cell.("cam:L40") == "", do: "", else: @cell.("cam:K40") %>",
+              "value_1": "<%= @cell.("cam:L40") %>",
+              "field_2": "",
+              "vintage": "",
+              "market_value": ""
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:L41") == "", do: "", else: @cell.("cam:K37") %>",
+              "name": "<%= if @cell.("cam:L41") == "", do: "", else: @cell.("cam:K41") %>",
+              "value_1": "<%= @cell.("cam:L41") %>",
+              "field_2": "",
+              "vintage": "",
+              "market_value": ""
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:N38") == "", do: "", else: @cell.("cam:M37") %>",
+              "name": "<%= if @cell.("cam:N38") == "", do: "", else: @cell.("cam:M38") %>",
+              "value_1": "",
+              "field_2": "",
+              "vintage": "",
+              "market_value": "<%= @cell.("cam:N38") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:N39") == "", do: "", else: @cell.("cam:M37") %>",
+              "name": "<%= if @cell.("cam:N39") == "", do: "", else: @cell.("cam:M39") %>",
+              "value_1": "",
+              "field_2": "",
+              "vintage": "",
+              "market_value": "<%= @cell.("cam:N39") %>"
+            },
+            {
+              "udfd": {},
+              "field_1": "<%= if @cell.("cam:N40") == "", do: "", else: @cell.("cam:M37") %>",
+              "name": "<%= if @cell.("cam:N40") == "", do: "", else: @cell.("cam:M40") %>",
+              "value_1": "",
+              "field_2": "",
+              "vintage": "",
+              "market_value": "<%= @cell.("cam:N40") %>"
+            }
+          ],
             "sole_proprietorship_itr": {
               "capital_gains": "",
               "gross_total_income": "",
@@ -6430,13 +6662,13 @@ template = ~S"""
                 "udfd": {},
                 "cash_and_cash_equivalents": "",
                 "current_investment": "",
-                "inventory": "",
+                "inventory": "<%= @cell.("Sheet2:J5") %>",
                 "total_current_assets": "",
-                "trade_receivables": ""
+                "trade_receivables": "<%= @cell.("Sheet2:J6") %>"
               },
               "sole_proprietorship_current_liabilities": {
                 "udfd": {},
-                "trade_payables": "",
+                "trade_payables": "<%= @cell.("Sheet2:J7") %>",
                 "other_current_liabilities": "",
                 "short_term_borrowings": "",
                 "short_term_provision": "",
@@ -6463,22 +6695,26 @@ template = ~S"""
         ],
         "sole_proprietorship_bank_accounts": [
           {
-            "udfd": {},
-            "account_holder_name": "<%= @cell.("cam:D100") %>",
-            "account_number": "<%= @cell.("cam:B100") %>",
-            "account_type": "<%= @cell.("cam:F100") %>",
-            "bank_name": "<%= @cell.("cam:A100") %>",
-            "account_age": "<%= @to_months.(@cell.("cam:G100")) %>",
+            "udfd": {
+              "Bank Code": "<%= if @cell.("Sheet2:A56") == "", do: "", else: @cell.("cam:O100") %>"
+            },
+            "account_holder_name": "<%= @cell.("Sheet2:D56") %>",
+            "account_number": "<%= @cell.("Sheet2:B56") %>",
+            "account_type": "<%= @cell.("Sheet2:F56") %>",
+            "bank_name": "<%= @cell.("Sheet2:A56") %>",
+            "account_age": "<%= @cell.("Sheet2:G56") %>",
             "cc_od_limit": "",
             "repayment_account": "",
-            "comments_on_banking": "<%= @cell.("cam:B103") %>",
+            "comments_on_banking": "<%= @cell.("Sheet2:B59") %>",
             "sole_proprietorship_banking_analysis": [
               {
-                "udfd": {},
-                "statement_from": "<%= @cell_date.("cam:J100") %>",
-                "statement_to": "<%= @cell_date.("cam:K100") %>",
-                "average_bank_balance": "<%= @cell.("cam:H100") %>",
-                "last_transaction_date": "<%= @cell_date.("cam:L100") %>",
+                "udfd": {
+                  "Average Bank Credit": "<%= @cell.("Sheet2:I56") %>"
+                },
+                "statement_from": "<%= @cell_date.("Sheet2:J56") %>",
+                "statement_to": "<%= @cell_date.("Sheet2:K56") %>",
+                "average_bank_balance": "<%= @cell.("Sheet2:H56") %>",
+                "last_transaction_date": "<%= @cell_date.("Sheet2:L56") %>",
                 "cc_od_utilization": "",
                 "sole_proprietorship_banking_debits": {
                   "udfd": {},
@@ -6499,7 +6735,7 @@ template = ~S"""
                   "no_of_credit_transactions": "",
                   "non_business_credits": "",
                   "total_credits": "",
-                  "business_credits": "<%= @cell.("cam:I100") %>",
+                  "business_credits": "<%= @cell.("Sheet2:I56") %>",
                   "cash_deposits": "",
                   "contra_credits": "",
                   "credit_from_investments": "",
@@ -6509,8 +6745,8 @@ template = ~S"""
                 "sole_proprietorship_hygiene_check": {
                   "udfd": {},
                   "no_of_days_limits_overdrawn": "",
-                  "no_of_emi_bounces": "<%= @cell.("cam:M100") %>",
-                  "no_of_iw_cheque_returns": "<%= @cell.("cam:N100") %>",
+                  "no_of_emi_bounces": "<%= @cell.("Sheet2:M56") %>",
+                  "no_of_iw_cheque_returns": "<%= @cell.("Sheet2:N56") %>",
                   "no_of_minimum_balance_charges": "",
                   "no_of_ow_cheque_returns": ""
                 }
@@ -6519,11 +6755,11 @@ template = ~S"""
           },
           {
             "udfd": {},
-            "account_holder_name": "<%= @cell.("cam:D101") %>",
-            "account_number": "<%= @cell.("cam:B101") %>",
-            "account_type": "<%= @cell.("cam:F101") %>",
-            "bank_name": "<%= @cell.("cam:A101") %>",
-            "account_age": "<%= @to_months.(@cell.("cam:G101")) %>",
+            "account_holder_name": "<%= @cell.("Sheet2:D57") %>",
+            "account_number": "<%= @cell.("Sheet2:B57") %>",
+            "account_type": "<%= @cell.("Sheet2:F57") %>",
+            "bank_name": "<%= @cell.("Sheet2:A57") %>",
+            "account_age": "<%= @cell.("Sheet2:G57") %>",
             "cc_od_limit": "",
             "repayment_account": "",
             "comments_on_banking": "",
@@ -6532,7 +6768,7 @@ template = ~S"""
                 "udfd": {},
                 "statement_from": "",
                 "statement_to": "",
-                "average_bank_balance": "<%= @cell.("cam:H101") %>",
+                "average_bank_balance": "<%= @cell.("Sheet2:H57") %>",
                 "cc_od_utilization": "",
                 "sole_proprietorship_banking_debits": {
                   "udfd": {},
@@ -6553,7 +6789,7 @@ template = ~S"""
                   "no_of_credit_transactions": "",
                   "non_business_credits": "",
                   "total_credits": "",
-                  "business_credits": "<%= @cell.("cam:I101") %>",
+                  "business_credits": "<%= @cell.("Sheet2:I57") %>",
                   "cash_deposits": "",
                   "contra_credits": "",
                   "credit_from_investments": "",
@@ -6563,8 +6799,8 @@ template = ~S"""
                 "sole_proprietorship_hygiene_check": {
                   "udfd": {},
                   "no_of_days_limits_overdrawn": "",
-                  "no_of_emi_bounces": "<%= @cell.("cam:M101") %>",
-                  "no_of_iw_cheque_returns": "<%= @cell.("cam:N101") %>",
+                  "no_of_emi_bounces": "<%= @cell.("Sheet2:M57") %>",
+                  "no_of_iw_cheque_returns": "<%= @cell.("Sheet2:N57") %>",
                   "no_of_minimum_balance_charges": "",
                   "no_of_ow_cheque_returns": ""
                 }
@@ -6574,45 +6810,57 @@ template = ~S"""
         ],
         "sole_proprietorship_other_income_and_expenses": [
           {
-            "udfd": {},
-            "average_gross_receipts_per_month": "",
+            "udfd": {
+              "Business Name": "<%= @cell.("Sheet2:F2") %>",
+              "Month 1 Revenue": "<%= @cell.("Sheet2:E5") %>",
+              "Month 2 Revenue": "<%= @cell.("Sheet2:E6") %>",
+              "Month 3 Revenue": "<%= @cell.("Sheet2:E7") %>"
+            },
+            "average_gross_receipts_per_month": "<%= case @cell.("Sheet2:B32") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
             "gross_profit_margin": "",
             "income_document_type": "",
             "income_source": "",
-            "net_monthly_income": "<%= @cell.("cam:G76") %>",
-            "net_profit_margin": "<%= @cell.("cam:H76") %>",
+            "net_monthly_income": "<%= case @cell.("Sheet2:G32") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+            "net_profit_margin": "<%= case @cell.("Sheet2:H32") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
             "description": "",
-            "average_gross_profit_per_month": "<%= @cell.("cam:B76") %>",
+            "average_gross_profit_per_month": "<%= case @cell.("Sheet2:B32") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
             "sole_proprietorship_business_expenses": {
               "udfd": {},
-              "expense_description_1": "<%= @cell.("cam:A160") %>",
-              "monthly_expense_amount_1": "<%= @cell.("cam:B160") %>",
-              "expense_description_2": "<%= @cell.("cam:A161") %>",
-              "monthly_expense_amount_2": "<%= @cell.("cam:B161") %>",
-              "expense_description_3": "<%= @cell.("cam:A162") %>",
-              "monthly_expense_amount_3": "<%= @cell.("cam:B162") %>",
-              "expense_description_4": "<%= @cell.("cam:A163") %>",
-              "monthly_expense_amount_4": "<%= @cell.("cam:B163") %>",
-              "total_business_expenses": "<%= @cell.("cam:B168") %>",
+              "expense_description_1": "<%= if @cell.("Sheet2:B116") == "", do: "", else: @cell.("Sheet2:A116") %>",
+              "monthly_expense_amount_1": "<%= case @cell.("Sheet2:B116") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "expense_description_2": "<%= if @cell.("Sheet2:B117") == "", do: "", else: @cell.("Sheet2:A117") %>",
+              "monthly_expense_amount_2": "<%= case @cell.("Sheet2:B117") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "expense_description_3": "<%= if @cell.("Sheet2:B118") == "", do: "", else: @cell.("Sheet2:A118") %>",
+              "monthly_expense_amount_3": "<%= case @cell.("Sheet2:B118") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "expense_description_4": "<%= if @cell.("Sheet2:B119") == "", do: "", else: @cell.("Sheet2:A119") %>",
+              "monthly_expense_amount_4": "<%= case @cell.("Sheet2:B119") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "total_business_expenses": "<%= case @cell.("Sheet2:B124") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
               "purchase_or_input_cost_per_month": "",
               "fixed_business_expense_per_month": "",
               "rental_cost_per_month": ""
             },
             "sole_proprietorship_personal_expenses": {
-              "udfd": {},
+              "udfd": {
+                "Life Insurance": "<%= @cell.("Sheet2:M40") %>",
+                "Health Insurance": "<%= @cell.("Sheet2:M41") %>",
+                "Vehicle Insurance": "<%= @cell.("Sheet2:M42") %>",
+                "Chit fund": "<%= @cell.("Sheet2:M43") %>",
+                "Electricity": "<%= @cell.("Sheet2:M47") %>",
+                "Groceries": "<%= @cell.("Sheet2:M48") %>"
+              },
               "house_rent_per_month": "",
-              "children_education_per_month": "<%= @cell.("cam:M88") %>",
-              "medical_cost_per_month": "<%= @cell.("cam:M89") %>",
-              "other_personal_expense_per_month": "<%= @cell.("cam:M93") %>",
-              "total_personal_expense": "<%= @cell.("cam:M94") %>"
+              "children_education_per_month": "<%= case @cell.("Sheet2:M44") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "medical_cost_per_month": "<%= case @cell.("Sheet2:M45") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "other_personal_expense_per_month": "<%= case @cell.("Sheet2:M49") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>",
+              "total_personal_expense": "<%= case @cell.("Sheet2:M50") do v when v in ["-", "—", "NA", "N/A", ""] -> "0"; v -> v end %>"
             }
           }
         ],
         "sole_proprietorship_salary": [
           {
             "udfd": {},
-            "net_salary": "<%= @cell.("cam:L70") %>",
-            "credited_to_bank": "<%= if @cell.("cam:N70") == "Yes", do: "true", else: "" %>",
+            "net_salary": "<%= @cell.("Sheet2:L26") %>",
+            "credited_to_bank": "<%= if @cell.("Sheet2:N26") == "Yes", do: "true", else: "" %>",
             "income_document": "",
             "salary_credit_date": "",
             "gross_fixed_salary": "",
@@ -6655,8 +6903,17 @@ template = ~S"""
       "sole_proprietorship_kyc_info": [
         {
           "udfd": {},
-          "document_type": "",
-          "document_uid": "",
+          "document_type": "<%= if @cell.("cam:B11") == "", do: "", else: @cell.("cam:O10") %>",
+          "document_uid": "<%= @cell.("cam:O11") %>",
+          "issued_by": "",
+          "issuing_date": "",
+          "last_renewal_date": "",
+          "valid_till": ""
+        },
+        {
+          "udfd": {},
+          "document_type": "<%= if @cell.("cam:B11") == "", do: "", else: @cell.("cam:P10") %>",
+          "document_uid": "<%= @cell.("cam:P11") %>",
           "issued_by": "",
           "issuing_date": "",
           "last_renewal_date": "",
@@ -6666,16 +6923,18 @@ template = ~S"""
       "sole_proprietorship_business_info": [
         {
           "udfd": {
-            "Locality Type**": "<%= @cell.("cam:M25") %>",
-            "Type of Structure**": "<%= @cell.("cam:L25") %>",
-            "Business/Income Info**": "<%= @cell.("cam:B73") %>",
-            "Biz vintage proof**": "<%= @cell.("cam:N46") %>",
-            "Udhyam Number*": "<%= @cell.("cam:J46") %>",
-            "Incorporation Date*": "<%= @cell.("cam:L46") %>"
+            "Locality Type": "<%= @cell.("cam:M25") %>",
+            "Type of Structure": "<%= @cell.("cam:L25") %>",
+            "Business/Income Info**": "<%= @cell.("Sheet2:B29") %>",
+            "Biz vintage proof**": "<%= @cell.("Sheet2:N2") %>",
+            "Udhyam Number*": "<%= @cell.("Sheet2:J2") %>",
+            "Incorporation Date*": "<%= @cell.("Sheet2:L2") %>",
+            "Number of Customers": "<%= @cell.("Sheet2:M6") %>",
+            "Number of Suppliers": "<%= @cell.("Sheet2:M7") %>"
           },
-          "business_name": "<%= @cell.("cam:F46") %>",
-          "nature_of_business": "<%= @cell.("cam:F46") %>",
-          "number_of_employees": "<%= @cell.("cam:M49") %>",
+          "business_name": "<%= @cell.("Sheet2:F2") %>",
+          "nature_of_business": "<%= @cell.("Sheet2:B3") %>",
+          "number_of_employees": "<%= @cell.("Sheet2:M5") %>",
           "office_type": "<%= @cell.("cam:K25") %>",
           "years_in_business": "<%= @cell.("cam:N25") %>",
           "subprofile": "",
@@ -6696,36 +6955,36 @@ template = ~S"""
       "sole_proprietorship_verification_details": [
         {
           "udfd": {},
-          "type_of_verification": "",
-          "place_of_verification": "<%= @cell.("cam:J112") %>",
-          "name_of_person_contacted": "<%= @cell.("cam:A112") %>",
-          "contact_no": "<%= @cell.("cam:C112") %>",
-          "address_pincode": "<%= @cell.("cam:F112") %>",
-          "relationship_with_borrowers": "<%= @cell.("cam:B112") %>",
-          "verified_vintage": "<%= @to_years.(@cell.("cam:E112")) %>",
-          "verification_status": "<%= @cell.("cam:M112") %>",
+          "type_of_verification": "<%= if @cell.("Sheet2:A68") == "", do: "", else: @cell.("cam:O112") %>",
+          "place_of_verification": "<%= @cell.("Sheet2:J68") %>",
+          "name_of_person_contacted": "<%= @cell.("Sheet2:A68") %>",
+          "contact_no": "<%= @cell.("Sheet2:C68") %>",
+          "address_pincode": "<%= @cell.("Sheet2:F68") %>",
+          "relationship_with_borrowers": "<%= @cell.("Sheet2:B68") %>",
+          "verified_vintage": "<%= @cell.("Sheet2:E68") %>",
+          "verification_status": "<%= @cell.("Sheet2:G68") %>",
           "tpc_reference": "",
-          "verification_comments": "<%= @cell.("cam:B115") %>",
-          "visit_by": "<%= @cell.("cam:K112") %>",
-          "visit_on": "<%= @cell_date.("cam:L112") %>",
+          "verification_comments": "<%= @cell.("Sheet2:B71") %>",
+          "visit_by": "<%= @cell.("Sheet2:K68") %>",
+          "visit_on": "<%= @cell_date.("Sheet2:L68") %>",
           "visit_at": "",
           "verification_by": "",
           "verification_on": ""
         },
         {
           "udfd": {},
-          "type_of_verification": "",
-          "place_of_verification": "<%= @cell.("cam:J113") %>",
-          "name_of_person_contacted": "<%= @cell.("cam:A113") %>",
-          "contact_no": "<%= @cell.("cam:C113") %>",
-          "address_pincode": "<%= @cell.("cam:F113") %>",
-          "relationship_with_borrowers": "<%= @cell.("cam:B113") %>",
-          "verified_vintage": "<%= @to_years.(@cell.("cam:E113")) %>",
-          "verification_status": "<%= @cell.("cam:M113") %>",
+          "type_of_verification": "<%= if @cell.("Sheet2:A69") == "", do: "", else: @cell.("cam:O113") %>",
+          "place_of_verification": "<%= @cell.("Sheet2:J69") %>",
+          "name_of_person_contacted": "<%= @cell.("Sheet2:A69") %>",
+          "contact_no": "<%= @cell.("Sheet2:C69") %>",
+          "address_pincode": "<%= @cell.("Sheet2:F69") %>",
+          "relationship_with_borrowers": "<%= @cell.("Sheet2:B69") %>",
+          "verified_vintage": "<%= @cell.("Sheet2:E69") %>",
+          "verification_status": "<%= @cell.("Sheet2:G69") %>",
           "tpc_reference": "",
-          "verification_comments": "<%= @cell.("cam:B116") %>",
-          "visit_by": "<%= @cell.("cam:K113") %>",
-          "visit_on": "<%= @cell_date.("cam:L113") %>",
+          "verification_comments": "<%= @cell.("Sheet2:B72") %>",
+          "visit_by": "<%= @cell.("Sheet2:K69") %>",
+          "visit_on": "<%= @cell_date.("Sheet2:L69") %>",
           "visit_at": "",
           "verification_by": "",
           "verification_on": ""
@@ -6740,200 +6999,222 @@ template = ~S"""
           "sole_proprietorship_existing_loans": [
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:H84") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H40") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C84") %>",
-              "loan_type": "<%= @cell.("cam:B84") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C40") %>",
+              "loan_type": "<%= @cell.("Sheet2:B40") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A84") %>",
+              "lender_name": "<%= @cell.("Sheet2:A40") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G84") %>",
-              "loan_status": "<%= @cell.("cam:J84") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G40") %>",
+              "loan_status": "<%= @cell.("Sheet2:J40") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E84") %>",
-              "outstanding_amount": "<%= @cell.("cam:D84") %>",
-              "overdue": "<%= @cell.("cam:I84") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F84") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E40") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D40") %>",
+              "overdue": "<%= @cell.("Sheet2:I40") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A40") == "" and @cell.("Sheet2:B40") == "" and @cell.("Sheet2:C40") == "", do: "", else: (if @cell.("Sheet2:F40") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B85") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H41") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C85") %>",
-              "loan_type": "<%= @cell.("cam:B85") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C41") %>",
+              "loan_type": "<%= @cell.("Sheet2:B41") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A85") %>",
+              "lender_name": "<%= @cell.("Sheet2:A41") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G85") %>",
-              "loan_status": "<%= @cell.("cam:J85") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G41") %>",
+              "loan_status": "<%= @cell.("Sheet2:J41") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E85") %>",
-              "outstanding_amount": "<%= @cell.("cam:D85") %>",
-              "overdue": "<%= @cell.("cam:I85") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F85") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E41") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D41") %>",
+              "overdue": "<%= @cell.("Sheet2:I41") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A41") == "" and @cell.("Sheet2:B41") == "" and @cell.("Sheet2:C41") == "", do: "", else: (if @cell.("Sheet2:F41") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B86") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H42") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C86") %>",
-              "loan_type": "<%= @cell.("cam:B86") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C42") %>",
+              "loan_type": "<%= @cell.("Sheet2:B42") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A86") %>",
+              "lender_name": "<%= @cell.("Sheet2:A42") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G86") %>",
-              "loan_status": "<%= @cell.("cam:J86") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G42") %>",
+              "loan_status": "<%= @cell.("Sheet2:J42") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E86") %>",
-              "outstanding_amount": "<%= @cell.("cam:D86") %>",
-              "overdue": "<%= @cell.("cam:I86") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F86") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E42") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D42") %>",
+              "overdue": "<%= @cell.("Sheet2:I42") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A42") == "" and @cell.("Sheet2:B42") == "" and @cell.("Sheet2:C42") == "", do: "", else: (if @cell.("Sheet2:F42") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B87") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H43") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C87") %>",
-              "loan_type": "<%= @cell.("cam:B87") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C43") %>",
+              "loan_type": "<%= @cell.("Sheet2:B43") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A87") %>",
+              "lender_name": "<%= @cell.("Sheet2:A43") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G87") %>",
-              "loan_status": "<%= @cell.("cam:J87") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G43") %>",
+              "loan_status": "<%= @cell.("Sheet2:J43") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E87") %>",
-              "outstanding_amount": "<%= @cell.("cam:D87") %>",
-              "overdue": "<%= @cell.("cam:I87") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F87") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E43") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D43") %>",
+              "overdue": "<%= @cell.("Sheet2:I43") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A43") == "" and @cell.("Sheet2:B43") == "" and @cell.("Sheet2:C43") == "", do: "", else: (if @cell.("Sheet2:F43") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B88") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H44") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C88") %>",
-              "loan_type": "<%= @cell.("cam:B88") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C44") %>",
+              "loan_type": "<%= @cell.("Sheet2:B44") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A88") %>",
+              "lender_name": "<%= @cell.("Sheet2:A44") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G88") %>",
-              "loan_status": "<%= @cell.("cam:J88") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G44") %>",
+              "loan_status": "<%= @cell.("Sheet2:J44") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E88") %>",
-              "outstanding_amount": "<%= @cell.("cam:D88") %>",
-              "overdue": "<%= @cell.("cam:I88") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F88") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E44") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D44") %>",
+              "overdue": "<%= @cell.("Sheet2:I44") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A44") == "" and @cell.("Sheet2:B44") == "" and @cell.("Sheet2:C44") == "", do: "", else: (if @cell.("Sheet2:F44") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B89") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H45") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C89") %>",
-              "loan_type": "<%= @cell.("cam:B89") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C45") %>",
+              "loan_type": "<%= @cell.("Sheet2:B45") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A89") %>",
+              "lender_name": "<%= @cell.("Sheet2:A45") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G89") %>",
-              "loan_status": "<%= @cell.("cam:J89") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G45") %>",
+              "loan_status": "<%= @cell.("Sheet2:J45") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E89") %>",
-              "outstanding_amount": "<%= @cell.("cam:D89") %>",
-              "overdue": "<%= @cell.("cam:I89") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F89") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E45") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D45") %>",
+              "overdue": "<%= @cell.("Sheet2:I45") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A45") == "" and @cell.("Sheet2:B45") == "" and @cell.("Sheet2:C45") == "", do: "", else: (if @cell.("Sheet2:F45") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
                         {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B90") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H46") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C90") %>",
-              "loan_type": "<%= @cell.("cam:B90") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C46") %>",
+              "loan_type": "<%= @cell.("Sheet2:B46") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A90") %>",
+              "lender_name": "<%= @cell.("Sheet2:A46") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G90") %>",
-              "loan_status": "<%= @cell.("cam:J90") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G46") %>",
+              "loan_status": "<%= @cell.("Sheet2:J46") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E90") %>",
-              "outstanding_amount": "<%= @cell.("cam:D90") %>",
-              "overdue": "<%= @cell.("cam:I90") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F90") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E46") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D46") %>",
+              "overdue": "<%= @cell.("Sheet2:I46") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A46") == "" and @cell.("Sheet2:B46") == "" and @cell.("Sheet2:C46") == "", do: "", else: (if @cell.("Sheet2:F46") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B91") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H47") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C91") %>",
-              "loan_type": "<%= @cell.("cam:B91") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C47") %>",
+              "loan_type": "<%= @cell.("Sheet2:B47") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A91") %>",
+              "lender_name": "<%= @cell.("Sheet2:A47") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G91") %>",
-              "loan_status": "<%= @cell.("cam:J91") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G47") %>",
+              "loan_status": "<%= @cell.("Sheet2:J47") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E91") %>",
-              "outstanding_amount": "<%= @cell.("cam:D91") %>",
-              "overdue": "<%= @cell.("cam:I91") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F91") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E47") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D47") %>",
+              "overdue": "<%= @cell.("Sheet2:I47") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A47") == "" and @cell.("Sheet2:B47") == "" and @cell.("Sheet2:C47") == "", do: "", else: (if @cell.("Sheet2:F47") == "Yes", do: "true", else: "false") %>",
               "ownership_type": ""
             },
             {
               "udfd": {
-              "Balance Tenure*": "<%= @cell.("cam:B92") %>"
+              "Balance Tenure": "<%= @cell.("Sheet2:H48") %>"
               },
-              "loan_amount": "<%= @cell.("cam:C92") %>",
-              "loan_type": "<%= @cell.("cam:B92") %>",
+              "loan_amount": "<%= @cell.("Sheet2:C48") %>",
+              "loan_type": "<%= @cell.("Sheet2:B48") %>",
               "asset_classification": "",
               "dpd_over_30_in_12m": "",
               "dpd_over_90_in_36m": "",
               "interest_rate": "",
               "last_report_date": "",
-              "lender_name": "<%= @cell.("cam:A92") %>",
+              "lender_name": "<%= @cell.("Sheet2:A48") %>",
               "loan_closed_date": "",
-              "loan_start_date": "<%= @cell_date.("cam:G92") %>",
-              "loan_status": "<%= @cell.("cam:J92") %>",
+              "loan_start_date": "<%= @cell_date.("Sheet2:G48") %>",
+              "loan_status": "<%= @cell.("Sheet2:J48") %>",
               "loan_subtype": "",
-              "monthly_obligations": "<%= @cell.("cam:E92") %>",
-              "outstanding_amount": "<%= @cell.("cam:D92") %>",
-              "overdue": "<%= @cell.("cam:I92") %>",
-              "obligated_for_foir": "<%= if @cell.("cam:F92") == "Yes", do: "true", else: "" %>",
+              "monthly_obligations": "<%= @cell.("Sheet2:E48") %>",
+              "outstanding_amount": "<%= @cell.("Sheet2:D48") %>",
+              "overdue": "<%= @cell.("Sheet2:I48") %>",
+              "obligated_for_foir": "<%= if @cell.("Sheet2:A48") == "" and @cell.("Sheet2:B48") == "" and @cell.("Sheet2:C48") == "", do: "", else: (if @cell.("Sheet2:F48") == "Yes", do: "true", else: "false") %>",
+              "ownership_type": ""
+            },
+            {
+              "udfd": {
+              "Balance Tenure": ""
+              },
+              "loan_amount": "",
+              "loan_type": "",
+              "asset_classification": "",
+              "dpd_over_30_in_12m": "",
+              "dpd_over_90_in_36m": "",
+              "interest_rate": "",
+              "last_report_date": "",
+              "lender_name": "",
+              "loan_closed_date": "",
+              "loan_start_date": "",
+              "loan_status": "",
+              "loan_subtype": "",
+              "monthly_obligations": "",
+              "outstanding_amount": "",
+              "overdue": "",
+              "obligated_for_foir": "",
               "ownership_type": ""
             }
           ]
@@ -6943,11 +7224,11 @@ template = ~S"""
     {
       "udfd": {
         "Occupation**": "<%= @cell.("cam:K12") %>",
-        "Locality Type**": "<%= @cell.("cam:M26") %>",
-        "Type of Structure**": "<%= @cell.("cam:L26") %>"
+        "Locality Type": "<%= @cell.("cam:M26") %>",
+        "Type of Structure": "<%= @cell.("cam:L26") %>"
       },
       "name": "<%= @cell.("cam:B12") %>",
-      "email": "<%= @cell.("cam:O12") %>",
+      "email": "<%= @cell.("cam:N12") %>",
       "alternate_mobile_number": "",
       "applicant_type": "<%= if @cell.("cam:B12") == "", do: "", else: "Co-Applicant" %>",
       "current_address_is_permanent_address": "<%= if @cell.("cam:C27") == "Same as current address", do: "true", else: "false" %>",
@@ -6983,7 +7264,7 @@ template = ~S"""
       },
       "sole_proprietorship_family_info": {
         "udfd": {},
-        "accomodation_type": "<%= @cell.("cam:M26") %>",
+        "accomodation_type": "<%= @cell.("cam:K26") %>",
         "no_earning_members": "",
         "no_members": "",
         "no_of_dependents": "",
@@ -7224,8 +7505,17 @@ template = ~S"""
       "sole_proprietorship_kyc_info": [
         {
           "udfd": {},
-          "document_type": "",
-          "document_uid": "",
+          "document_type": "<%= if @cell.("cam:B12") == "", do: "", else: @cell.("cam:O10") %>",
+          "document_uid": "<%= @cell.("cam:O12") %>",
+          "issued_by": "",
+          "issuing_date": "",
+          "last_renewal_date": "",
+          "valid_till": ""
+        },
+        {
+          "udfd": {},
+          "document_type": "<%= if @cell.("cam:B12") == "", do: "", else: @cell.("cam:P10") %>",
+          "document_uid": "<%= @cell.("cam:P12") %>",
           "issued_by": "",
           "issuing_date": "",
           "last_renewal_date": "",
@@ -7246,12 +7536,12 @@ template = ~S"""
           "sole_proprietorship_office_address": [
             {
               "udfd": {},
-              "address": "",
+              "address": "<%= @cell.("cam:B28") %>",
               "landmark": "",
-              "district": "",
+              "district": "<%= @cell.("cam:H28") %>",
               "city": "",
               "state": "",
-              "pincode": "",
+              "pincode": "<%= @cell.("cam:I28") %>",
               "lat_long": ""
             }
           ]
@@ -7331,11 +7621,11 @@ template = ~S"""
     {
       "udfd": {
         "Occupation**": "<%= @cell.("cam:K13") %>",
-        "Locality Type**": "<%= @cell.("cam:M29") %>",
-        "Type of Structure**": "<%= @cell.("cam:L29") %>"
+        "Locality Type": "<%= @cell.("cam:M29") %>",
+        "Type of Structure": "<%= @cell.("cam:L29") %>"
       },
       "name": "<%= @cell.("cam:B13") %>",
-      "email": "<%= @cell.("cam:O13") %>",
+      "email": "<%= @cell.("cam:N13") %>",
       "alternate_mobile_number": "",
       "applicant_type": "<%= if @cell.("cam:B13") == "", do: "", else: "Co-Applicant" %>",
       "current_address_is_permanent_address": "<%= if @cell.("cam:C30") == "Same as current address", do: "true", else: "" %>",
@@ -7344,7 +7634,7 @@ template = ~S"""
       "educational_qualification": "",
       "gender": "<%= @cell.("cam:H13") %>",
       "marital_status": "<%= @cell.("cam:J13") %>",
-      "mobile_number": "<%= @cell.("cam:M13") %>",
+      "mobile_number": "<%= @cell.("cam:L13") %>",
       "nationality": "",
       "profile_segment": "<%= @cell.("cam:K13") %>",
       "relationship_with_applicant": "<%= @cell.("cam:I13") %>",
@@ -7371,11 +7661,11 @@ template = ~S"""
       },
       "sole_proprietorship_family_info": {
         "udfd": {},
-        "accomodation_type": "<%= @cell.("cam:M30") %>",
+        "accomodation_type": "<%= @cell.("cam:K29") %>",
         "no_earning_members": "",
         "no_members": "",
         "no_of_dependents": "",
-        "period_of_stay": "<%= @cell.("cam:N30") %>",
+        "period_of_stay": "<%= @cell.("cam:N29") %>",
         "rent_per_month": ""
       },
       "sole_proprietorship_financial_info": {
@@ -7612,8 +7902,17 @@ template = ~S"""
       "sole_proprietorship_kyc_info": [
         {
           "udfd": {},
-          "document_type": "",
-          "document_uid": "",
+          "document_type": "<%= if @cell.("cam:B13") == "", do: "", else: @cell.("cam:O10") %>",
+          "document_uid": "<%= @cell.("cam:O13") %>",
+          "issued_by": "",
+          "issuing_date": "",
+          "last_renewal_date": "",
+          "valid_till": ""
+        },
+        {
+          "udfd": {},
+          "document_type": "<%= if @cell.("cam:B13") == "", do: "", else: @cell.("cam:P10") %>",
+          "document_uid": "<%= @cell.("cam:P13") %>",
           "issued_by": "",
           "issuing_date": "",
           "last_renewal_date": "",
@@ -7719,11 +8018,11 @@ template = ~S"""
     {
       "udfd": {
         "Occupation**": "<%= @cell.("cam:K14") %>",
-        "Locality Type**": "<%= @cell.("cam:M32") %>",
-        "Type of Structure**": "<%= @cell.("cam:L32") %>"
+        "Locality Type": "<%= @cell.("cam:M32") %>",
+        "Type of Structure": "<%= @cell.("cam:L32") %>"
       },
       "name": "<%= @cell.("cam:B14") %>",
-      "email": "<%= @cell.("cam:O14") %>",
+      "email": "<%= @cell.("cam:N14") %>",
       "alternate_mobile_number": "",
       "applicant_type": "<%= if @cell.("cam:B14") == "", do: "", else: "Co-Applicant" %>",
       "current_address_is_permanent_address": "<%= if @cell.("cam:C33") == "Same as current address", do: "true", else: "" %>",
@@ -7732,7 +8031,7 @@ template = ~S"""
       "educational_qualification": "",
       "gender": "<%= @cell.("cam:H14") %>",
       "marital_status": "<%= @cell.("cam:J14") %>",
-      "mobile_number": "<%= @cell.("cam:M14") %>",
+      "mobile_number": "<%= @cell.("cam:L14") %>",
       "nationality": "",
       "profile_segment": "<%= @cell.("cam:K14") %>",
       "relationship_with_applicant": "<%= @cell.("cam:I14") %>",
@@ -7759,11 +8058,11 @@ template = ~S"""
       },
       "sole_proprietorship_family_info": {
         "udfd": {},
-        "accomodation_type": "<%= @cell.("cam:M33") %>",
+        "accomodation_type": "<%= @cell.("cam:K32") %>",
         "no_earning_members": "",
         "no_members": "",
         "no_of_dependents": "",
-        "period_of_stay": "<%= @cell.("cam:N33") %>",
+        "period_of_stay": "<%= @cell.("cam:N32") %>",
         "rent_per_month": ""
       },
       "sole_proprietorship_financial_info": {
@@ -8000,8 +8299,17 @@ template = ~S"""
       "sole_proprietorship_kyc_info": [
         {
           "udfd": {},
-          "document_type": "",
-          "document_uid": "",
+          "document_type": "<%= if @cell.("cam:B14") == "", do: "", else: @cell.("cam:O10") %>",
+          "document_uid": "<%= @cell.("cam:O14") %>",
+          "issued_by": "",
+          "issuing_date": "",
+          "last_renewal_date": "",
+          "valid_till": ""
+        },
+        {
+          "udfd": {},
+          "document_type": "<%= if @cell.("cam:B14") == "", do: "", else: @cell.("cam:P10") %>",
+          "document_uid": "<%= @cell.("cam:P14") %>",
           "issued_by": "",
           "issuing_date": "",
           "last_renewal_date": "",
@@ -8110,22 +8418,8 @@ template = ~S"""
 
 info = %{ info | extraction_config: template}
 
-info = if read_field.(application, [:gpt_extract]) do
-  check info, "Borrower Information Extraction Completed", :passed, required: true
+info = if info.application.gpt_extract do
+  check info, "CAM Extraction Completed", :passed, required: true
 else
-  check info, "Borrower Information Extraction Failed", :failed, required: true
+  check info, "CAM Extraction In Progress", :pending, required: true
 end
-
-
-application_export_summary_title = ["Description", "Download"]
-
-application_export_rows = [
-  [
-    "Complete export of application data, documents, financials, workflow, queries, and linked entities.",
-    ["form", "Full Application Download", full_application_export_encoded]
-  ]
-]
-
-info = summary(info, "Application Export", :table, [application_export_summary_title | application_export_rows])
-
-info
