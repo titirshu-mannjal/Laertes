@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Wallpaper and bar controls for the installed rice."""
+from pathlib import Path
+import json
+import subprocess
+import sys
+
+ROOT = Path.home()
+ASSETS = ROOT / '.local/share/mannjal-rice'
+BAR = ROOT / '.config/waybar/config.jsonc'
+WALLPAPERS = ROOT / 'Pictures/Wallpapers'
+SHARED = Path('/var/lib/mannjal-rice-wallpapers')
+
+def choose(prompt, choices):
+    result = subprocess.run(['rofi', '-dmenu', '-i', '-p', prompt, '-theme', str(ROOT / '.config/rofi/rice.rasi')], input='\n'.join(choices), text=True, capture_output=True)
+    return result.stdout.strip() if result.returncode == 0 else ''
+
+def bar_style(config, style):
+    if style == 'Dynamic Island':
+        config['modules-left'] = ['custom/apps', 'wlr/taskbar', 'custom/appearance']
+        config['modules-center'] = ['clock', 'hyprland/workspaces', 'bluetooth', 'network', 'pulseaudio', 'battery', 'custom/notification', 'custom/lock']
+        config['modules-right'] = ['tray']
+    else:
+        config['modules-left'] = ['custom/apps', 'wlr/taskbar', 'custom/appearance', 'clock']
+        config['modules-center'] = ['hyprland/workspaces']
+        config['modules-right'] = ['bluetooth', 'network', 'pulseaudio', 'battery', 'custom/notification', 'custom/lock', 'tray']
+    return config
+
+def sync_login_wallpaper():
+    if SHARED.is_dir():
+        for name in ['current-wallpaper.png', 'lock-blurred.png']:
+            temporary = SHARED / (name + '.tmp')
+            temporary.write_bytes((ASSETS / name).read_bytes())
+            temporary.chmod(0o644)
+            temporary.replace(SHARED / name)
+
+def main():
+    if sys.argv[1:] == ['--self-test']:
+        for style in ['Dynamic Island', 'Floating Bubbles']:
+            config = bar_style({}, style)
+            modules = sum(config.values(), [])
+            assert modules.count('network') == 1 and modules.count('hyprland/workspaces') == 1
+            assert modules.count('wlr/taskbar') == 1
+        print('Appearance checks passed')
+        return
+    action = choose('Appearance', ['Wallpaper', 'Bar style', 'Wi-Fi', 'Bluetooth', 'App search'])
+    if action == 'Wallpaper':
+        names = {p.stem: p for p in ASSETS.iterdir() if p.name in ['City-dusk.png', 'Moon-pool.png', 'Sakura.png']}
+        names.update({p.name: p for p in WALLPAPERS.iterdir() if p.is_file() and p.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'}})
+        name = choose('Wallpaper', sorted(names))
+        if name in names:
+            target = ASSETS / 'current-wallpaper.png'
+            temporary = ASSETS / 'next-wallpaper.png'
+            subprocess.run(['gm', 'convert', str(names[name]), str(temporary)], check=True)
+            temporary.replace(target)
+            subprocess.run(['gm', 'convert', str(target), '-blur', '0x16', '-modulate', '72,90,100', str(ASSETS / 'lock-blurred.png')], check=True)
+            subprocess.run(['awww', 'img', str(target), '--transition-type', 'grow', '--transition-duration', '1.2', '--transition-fps', '60'], check=True)
+            sync_login_wallpaper()
+    elif action == 'Bar style':
+        style = choose('Bar style', ['Dynamic Island', 'Floating Bubbles'])
+        if style in ['Dynamic Island', 'Floating Bubbles']:
+            config = json.loads(BAR.read_text())
+            temporary = BAR.with_suffix('.tmp')
+            temporary.write_text(json.dumps(bar_style(config, style), indent=2) + '\n')
+            temporary.replace(BAR)
+            subprocess.run(['systemctl', '--user', 'restart', 'waybar.service'], check=True)
+    elif action in ['Wi-Fi', 'Bluetooth', 'App search']:
+        command = {'Wi-Fi': ['networkmanager_dmenu'], 'Bluetooth': ['blueman-manager'], 'App search': [str(ROOT / '.local/bin/vicinae'), 'toggle']}[action]
+        subprocess.Popen(command)
+
+if __name__ == '__main__':
+    main()

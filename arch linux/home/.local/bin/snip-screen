@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+geometry=$(slurp -d) || exit 0
+directory="$HOME/Pictures/Screenshots"
+mkdir -p "$directory"
+file="$directory/Screenshot-$(date +%Y-%m-%d_%H-%M-%S-%N).png"
+grim -g "$geometry" "$file"
+wl-copy --type image/png < "$file"
+notify-send "Screenshot saved and copied" "$file"

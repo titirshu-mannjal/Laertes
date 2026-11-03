@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Launch the native reveal-style locker, with Hyprlock as a fallback."""
+from pathlib import Path
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+CONFIG = Path.home() / '.config/gtklock'
+
+def make_layout():
+    return ET.parse(CONFIG / 'layout-template.ui')
+
+def main():
+    if sys.argv[1:] == ['--self-test']:
+        tree = make_layout()
+        entry = tree.find(".//object[@id='input-field']")
+        assert entry.find("property[@name='visibility']").text == '0'
+        assert entry.find("signal[@name='activate']").get('handler') == 'window_pw_check'
+        assert tree.find(".//object[@id='body-revealer']") is not None
+        print('Native lock layout and masked-input checks passed')
+        return
+    if subprocess.run(['pidof', 'gtklock', 'hyprlock'], stdout=subprocess.DEVNULL).returncode == 0:
+        return
+    try:
+        temporary = CONFIG / 'layout.tmp'
+        make_layout().write(temporary, encoding='UTF-8', xml_declaration=True)
+        temporary.replace(CONFIG / 'layout.ui')
+        result = subprocess.run(['gtklock', '--config', str(CONFIG / 'config.ini')])
+        if result.returncode == 0:
+            return
+    except (OSError, ET.ParseError):
+        pass
+    raise SystemExit(subprocess.call(['hyprlock']))
+
+if __name__ == '__main__':
+    main()

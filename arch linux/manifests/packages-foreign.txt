@@ -1,0 +1,9 @@
+claude-desktop 2.9939.4-1
+google-chrome 154.0.8037.57-1
+granola-wine 7.319.1-1
+notion-app-electron 7.36.1-2
+notion-app-electron-debug 7.36.1-2
+slack 3.0.4-1
+visual-studio-code-bin 1.138.0-1
+yay 13.0.1-1
+yay-debug 13.0.1-1

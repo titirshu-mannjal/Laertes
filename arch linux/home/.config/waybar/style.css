@@ -1,0 +1,34 @@
+/* Adapted from SubhamJM/HyprSubh-Dotfiles Dynamic Island. */
+@import 'colors.css';
+* { font-family: 'Adwaita Sans', 'JetBrainsMonoNL Nerd Font', sans-serif; font-size: 13px; font-weight: 600; min-height: 0; border: none; margin: 0; padding: 0; }
+window#waybar { background: transparent; color: @fg; }
+.modules-left, .modules-center, .modules-right { background: rgba(17, 17, 27, 0.72); border: 1px solid rgba(180, 190, 254, 0.28); border-radius: 24px; padding: 3px 10px; }
+.modules-left { margin-left: 16px; }
+.modules-right { margin-right: 16px; }
+tooltip { background: rgba(24, 24, 37, 0.96); border: 1px solid @bg4; border-radius: 14px; }
+tooltip label { padding: 9px 12px; color: @fg; }
+#custom-apps, #custom-appearance, #clock, #bluetooth, #network, #pulseaudio, #battery, #custom-notification, #custom-lock { padding: 0 11px; margin: 2px 0; border-radius: 18px; transition: all 200ms ease-in-out; }
+#custom-apps { color: @aqua; }
+#custom-appearance { color: @purple; font-size: 17px; }
+#clock { color: @blue; padding-right: 14px; }
+#bluetooth { color: @blue; }
+#network { color: @purple; }
+#pulseaudio { color: @yellow; }
+#battery { color: @green; }
+#custom-notification { color: @fg; }
+#custom-lock { color: @purple; }
+#workspaces { padding: 4px 3px; margin: 0 5px; }
+#workspaces button { border-radius: 20px; min-width: 12px; padding: 0 5px; margin: 2px 3px; color: @gray2; background: rgba(69, 71, 90, 0.4); transition: all 280ms ease-in-out; }
+#workspaces button.active { min-width: 40px; color: @bg0; background: linear-gradient(45deg, @aqua, @purple); box-shadow: 0 0 7px rgba(137, 180, 250, 0.28); }
+#workspaces button:hover { background: @purple; color: @bg0; min-width: 30px; }
+#workspaces button.urgent { background: @red; color: @bg0; }
+#custom-apps:hover, #custom-appearance:hover, #clock:hover, #bluetooth:hover, #network:hover, #pulseaudio:hover, #custom-notification:hover, #custom-lock:hover { background: rgba(137, 180, 250, 0.18); box-shadow: inset 0 -2px @purple; }
+#battery.warning { color: @yellow; }
+#battery.critical { color: @red; }
+#tray { padding: 0 4px; }
+
+/* Open-window icons, immediately after Apps. */
+#taskbar { margin: 0 4px; }
+#taskbar button { padding: 0 7px; margin: 2px 1px; min-width: 24px; border-radius: 14px; background: transparent; transition: all 180ms ease; }
+#taskbar button:hover { background: rgba(137,180,250,0.20); }
+#taskbar button.active { background: rgba(203,166,247,0.18); box-shadow: inset 0 -2px #cba6f7; }

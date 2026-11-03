@@ -1,0 +1,17 @@
+{
+  "gtklock_major": 5,
+  "hyprland": {
+    "efb50993780079460b0cbed1363e2166a2de1d9f": {
+      "plugin_revision": "7644cecdb947060682891a0db2a0cdc5c0b9e704",
+      "archive": "hyprland-plugins-7644cec.tar.gz",
+      "sha256": "b836086c78f93d9749989622b35b74ad214f8581bdef482232e6d03664827edc",
+      "status": "Previously built, loaded and used in the source running Hyprland 0.56.2 session."
+    },
+    "0aa6745f705f2c4b0a5004eb019ef76e5bbdb426": {
+      "plugin_revision": "d2427d4d15b36df40468f5a58bbd67cdba19835d",
+      "archive": "hyprland-plugins-d2427d4.tar.gz",
+      "sha256": "87ef50648c9b7bd6bf83d4fdf17ee3a76e72583819779c12b8c1ca86e28d2660",
+      "status": "Built successfully against installed Hyprland 0.57.0 headers; not loaded into the older running 0.56.2 session. Verify runtime on target."
+    }
+  }
+}

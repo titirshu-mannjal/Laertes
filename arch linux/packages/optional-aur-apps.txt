@@ -1,0 +1,6 @@
+google-chrome
+claude-desktop
+slack
+visual-studio-code-bin
+notion-app-electron
+granola-wine

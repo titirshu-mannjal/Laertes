@@ -2,6 +2,7 @@
 
 | Folder | Purpose |
 | --- | --- |
+| [`arch linux/`](<arch linux/README.md>) | Portable final Hyprland desktop, installers, assets, shortcuts and AI restoration instructions. |
 | `Study Material/` | Existing credit and Linux study documents, outside knowledge. |
 | `Agent Environments/` | Separate historical .codex/.claude configuration, session and plugin backups; not active settings. |
 | `Programs/` | Existing program backups, including Gold Loan. |

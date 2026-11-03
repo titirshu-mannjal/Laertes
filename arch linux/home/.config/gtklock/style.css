@@ -1,0 +1,52 @@
+window {
+    background-image: linear-gradient(rgba(14,16,26,0.32), rgba(14,16,26,0.48)), url("@HOME@/.local/share/mannjal-rice/lock-blurred.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #11131d;
+    color: #f2f0fa;
+    font-family: "Adwaita Sans";
+}
+window.hidden {
+    background-image: linear-gradient(rgba(14,16,26,0.12), rgba(14,16,26,0.38)), url("@HOME@/.local/share/mannjal-rice/current-wallpaper.png");
+}
+#center-box { padding: 40px; }
+#clock-label { font-size: 0; font-weight: 200; opacity: 0; letter-spacing: -4px; }
+#date-label { font-size: 0; opacity: 0; letter-spacing: 2px; }
+window.hidden #clock-label { font-size: 112px; opacity: 1; text-shadow: 0 4px 30px rgba(0,0,0,0.24); }
+window.hidden #date-label { font-size: 14px; opacity: 0.82; padding-top: 8px; }
+#profile-stack { padding: 0 0 12px; }
+#profile-avatar {
+    background-image: url("@HOME@/.local/share/mannjal-rice/matching-login/Assets/default-avatar.svg");
+    background-size: cover;
+    background-position: center;
+    border-radius: 999px;
+    border: 1px solid rgba(242,240,250,0.12);
+    box-shadow: none;
+}
+#profile-name { font-size: 23px; font-weight: 500; color: #f2f0fa; }
+#input-field, #input-field:focus, #input-field:hover, #input-field:disabled {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+    outline: none;
+    color: #f2f0fa;
+    caret-color: transparent;
+    padding: 6px 18px;
+    font-family: "Adwaita Sans";
+    font-size: 14px;
+    letter-spacing: 5px;
+    -gtk-icon-shadow: none;
+}
+#warning-label, #error-label { color: #f9e2af; font-size: 13px; }
+#footer-box {
+    background: rgba(18,20,30,0.46);
+    border: 1px solid rgba(242,240,250,0.16);
+    border-radius: 24px;
+    padding: 12px 22px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+}
+#layout-chip, #hint-chip, #session-chip { font-size: 12px; color: rgba(242,240,250,0.82); }
+#layout-chip { font-weight: 600; letter-spacing: 1px; }

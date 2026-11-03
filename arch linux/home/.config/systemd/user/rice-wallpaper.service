@@ -1,0 +1,13 @@
+[Unit]
+Description=Animated rice wallpaper
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+ExecStart=/usr/bin/awww-daemon
+ExecStartPost=/usr/bin/awww img @HOME@/.local/share/mannjal-rice/current-wallpaper.png --transition-type fade --transition-duration 1 --transition-fps 60
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
