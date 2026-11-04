@@ -1,0 +1,15 @@
+blueman-applet.service      enabled enabled
+hypridle.service            enabled enabled
+hyprpolkitagent.service     enabled enabled
+openclaw-gateway.service    enabled enabled
+rice-wallpaper.service      enabled enabled
+swaync.service              enabled enabled
+vicinae.service             enabled enabled
+wireplumber.service         enabled enabled
+xdg-user-dirs.service       enabled enabled
+zunder.service              enabled enabled
+gnome-keyring-daemon.socket enabled enabled
+p11-kit-server.socket       enabled enabled
+pipewire-pulse.socket       enabled enabled
+pipewire.socket             enabled enabled
+speech-dispatcher.socket    enabled enabled

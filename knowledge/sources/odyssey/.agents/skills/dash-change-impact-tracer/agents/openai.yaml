@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Change Impact Tracer"
+  short_description: "Trace cross-config effects before Dash changes"
+  default_prompt: "Use $dash-change-impact-tracer to map every affected Odyssey configuration before changing this programme."

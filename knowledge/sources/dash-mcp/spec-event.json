@@ -1,0 +1,33 @@
+{
+  "family": "event",
+  "bindings": {
+    "input": "info = %Dash.Automation.EventRunner{}",
+    "output": "Return or rebind info."
+  },
+  "syntax": {
+    "event_name": "Exact name emitted by the caller",
+    "runner_fields": [
+      "event_name",
+      "application_id",
+      "query_id",
+      "item",
+      "item_source",
+      "action",
+      "application",
+      "query",
+      "product",
+      "scripts"
+    ],
+    "task_helper": "Dash.Applications.AssignmentManager.ensure_event_task_from_config/3"
+  },
+  "purpose": "React to an exact product event name and update application-related state or tasks.",
+  "write_tool": "put_event",
+  "ingestion": "Source files are stored without executing the event. They execute when the named event is dispatched.",
+  "possible_values": {
+    "task_origin": "events",
+    "item_action": [
+      "create",
+      "update"
+    ]
+  }
+}

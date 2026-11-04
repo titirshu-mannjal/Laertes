@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "higgsfield": {
+      "url": "https://openai-mcp.higgsfield.ai/mcp"
+    }
+  }
+}

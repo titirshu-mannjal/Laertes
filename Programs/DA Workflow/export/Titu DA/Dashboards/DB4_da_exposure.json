@@ -1,0 +1,127 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "DA Exposure",
+    "description": "Bank-share exposure of Selected and Assigned loans by state and district",
+    "settings": {},
+    "auto_refresh_seconds": null
+  },
+  "queries": [
+    {
+      "key": "kpi_loans",
+      "name": "Loans",
+      "description": "Selected and Assigned loans.",
+      "statement": "SELECT COUNT(*)::numeric AS loan_count FROM applications a WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL AND a.status IN ('Selected','Assigned') AND EXISTS (SELECT 1 FROM applications dl WHERE dl.lender_unique_id = a.udfd->>'deal_code' AND dl.archived = false AND dl.udfd->>'orig_loan_id' IS NULL AND dl.status <> 'Cancelled')",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "kpi_pos",
+      "name": "Bank-share POS (\u20b9)",
+      "description": "Sum of bank_share_paise / 100.",
+      "statement": "SELECT COALESCE(SUM((a.udfd->>'bank_share_paise')::numeric),0)/100 AS bank_pos_rs FROM applications a WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL AND a.status IN ('Selected','Assigned') AND EXISTS (SELECT 1 FROM applications dl WHERE dl.lender_unique_id = a.udfd->>'deal_code' AND dl.archived = false AND dl.udfd->>'orig_loan_id' IS NULL AND dl.status <> 'Cancelled')",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "by_district",
+      "name": "Bank-share POS by district",
+      "description": "Horizontal bar by district.",
+      "statement": "SELECT COALESCE(g.state,'Unknown') || ' / ' || COALESCE(g.district,'Unknown') AS district, SUM((a.udfd->>'bank_share_paise')::numeric)/100 AS bank_pos_rs FROM applications a LEFT JOIN LATERAL (SELECT ad.state, ad.district, cr.credit_score FROM sole_proprietorships sp LEFT JOIN addresses ad ON ad.id = sp.current_address_id LEFT JOIN sole_proprietorship_credit_info cr ON cr.sole_proprietorship_id = sp.id WHERE sp.application_id = a.id ORDER BY sp.inserted_at LIMIT 1) g ON true WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL AND a.status IN ('Selected','Assigned') AND EXISTS (SELECT 1 FROM applications dl WHERE dl.lender_unique_id = a.udfd->>'deal_code' AND dl.archived = false AND dl.udfd->>'orig_loan_id' IS NULL AND dl.status <> 'Cancelled') GROUP BY 1 ORDER BY 2 DESC LIMIT 500",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "exposure_table",
+      "name": "Exposure",
+      "description": "One row per loan.",
+      "statement": "SELECT a.lender_unique_id AS loan_key, a.status, g.state, g.district, (a.udfd->>'bank_share_paise')::numeric/100 AS bank_pos_rs FROM applications a LEFT JOIN LATERAL (SELECT ad.state, ad.district, cr.credit_score FROM sole_proprietorships sp LEFT JOIN addresses ad ON ad.id = sp.current_address_id LEFT JOIN sole_proprietorship_credit_info cr ON cr.sole_proprietorship_id = sp.id WHERE sp.application_id = a.id ORDER BY sp.inserted_at LIMIT 1) g ON true WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL AND a.status IN ('Selected','Assigned') AND EXISTS (SELECT 1 FROM applications dl WHERE dl.lender_unique_id = a.udfd->>'deal_code' AND dl.archived = false AND dl.udfd->>'orig_loan_id' IS NULL AND dl.status <> 'Cancelled') ORDER BY 3,4,1 LIMIT 1000",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "kpi_loans_card",
+      "type": "query",
+      "title": "Loans",
+      "description": "Selected and Assigned.",
+      "query_key": "kpi_loans",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "kpi",
+        "value_field": "loan_count"
+      },
+      "content": {},
+      "position": 0,
+      "layout": {
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "key": "kpi_pos_card",
+      "type": "query",
+      "title": "Bank-share POS (\u20b9)",
+      "description": "Exposure at cut-off, bank share.",
+      "query_key": "kpi_pos",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "kpi",
+        "value_field": "bank_pos_rs"
+      },
+      "content": {},
+      "position": 1,
+      "layout": {
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "key": "district_bar",
+      "type": "query",
+      "title": "Bank-share POS by district",
+      "description": "Concentration by geography.",
+      "query_key": "by_district",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "district",
+        "y_field": "bank_pos_rs",
+        "labels": "always"
+      },
+      "content": {},
+      "position": 2,
+      "layout": {
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "key": "exposure_table_card",
+      "type": "query",
+      "title": "Exposure",
+      "description": "One row per loan.",
+      "query_key": "exposure_table",
+      "visualization_key": null,
+      "visualization_config": null,
+      "content": {},
+      "position": 3,
+      "layout": {
+        "w": 12,
+        "h": 8
+      }
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

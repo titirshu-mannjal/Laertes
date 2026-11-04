@@ -1,0 +1,415 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DA Program Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: three program lanes as columns, time flowing down; role filter on top; RBAC matrix and action flows below. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --sunk:#eceef2; --line:#d5d9e0; --fg:#18202e; --muted:#5b6575;
+  --ink:#1f3864; --ink-fg:#ffffff; --mf:#c2410c; --data:#7b8494; --open:#b45309;
+  --r-odm:#0f766e; --r-bo:#2563eb; --r-ca:#7c3aed; --r-ch:#b91c1c; --r-ddr:#15803d; --r-ou:#be185d; --r-sys:#64748b;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151c; --surface:#181e28; --sunk:#202836; --line:#323c4d; --fg:#e6e9ef; --muted:#9aa3b2;
+  --ink:#9db4e8; --ink-fg:#0f1520; --mf:#fb8a4c; --data:#8b94a5; --open:#f2b25c;
+  --r-odm:#2dd4bf; --r-bo:#6ea0ff; --r-ca:#b494ff; --r-ch:#ff7a7a; --r-ddr:#5fd38a; --r-ou:#f472b6; --r-sys:#94a3b8;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151c; --surface:#181e28; --sunk:#202836; --line:#323c4d; --fg:#e6e9ef; --muted:#9aa3b2;
+  --ink:#9db4e8; --ink-fg:#0f1520; --mf:#fb8a4c; --data:#8b94a5; --open:#f2b25c;
+  --r-odm:#2dd4bf; --r-bo:#6ea0ff; --r-ca:#b494ff; --r-ch:#ff7a7a; --r-ddr:#5fd38a; --r-ou:#f472b6; --r-sys:#94a3b8;
+  color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.wrap{max-width:1260px;margin:0 auto;padding-inline:20px;padding-block:28px 56px;display:grid;gap:36px}
+h1,h2{font-family:var(--f-display);text-wrap:balance;margin:0;color:var(--fg)}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:600}
+.eyebrow{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--muted);font-weight:600}
+.lede{max-width:70ch;color:var(--muted);margin:6px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-family:var(--f-mono);font-size:12.5px;color:var(--fg)}
+.stats b{color:var(--ink);font-weight:600}
+section{display:grid;gap:12px;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px}
+.filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.filter span.lbl{font-size:12px;color:var(--muted);margin-right:4px}
+.chip{font:500 12.5px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="true"]{border-color:var(--fg);background:var(--sunk);font-weight:600}
+.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.canvas{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.canvas svg{display:block;min-width:980px;width:100%;height:auto}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+svg text{font-family:var(--f-body)}
+.dim{opacity:.16;transition:opacity .15s}
+.lit{opacity:1;transition:opacity .15s}
+@media (prefers-reduced-motion: reduce){.dim,.lit{transition:none}}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td.role{font-weight:600;white-space:nowrap}
+td.role i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.mono{font-family:var(--f-mono);font-size:12px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.yes{color:var(--r-ch);border-color:currentColor}
+.pill.full{color:var(--r-ddr);border-color:currentColor}
+.pill.name{color:var(--muted)}
+tr.dimrow td{opacity:.3}
+.notes{display:grid;gap:6px;margin:0;padding-left:18px;color:var(--fg);font-size:13px;max-width:90ch}
+.notes b{font-weight:600}
+.flows{display:grid;gap:10px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.05fr) 28px minmax(0,1fr);align-items:stretch;gap:0}
+.flow .cell{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.flow .act{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.flow .act .id{font-family:var(--f-mono);font-weight:600;font-size:15px}
+.flow .act .where{font-size:12px;opacity:.85}
+.flow .act .rules{font-family:var(--f-mono);font-size:12px;margin-top:4px}
+.flow .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-family:var(--f-display);font-weight:600}
+.flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px}
+.flow .cell p{margin:2px 0 0;font-size:13px}
+.flow .open{color:var(--open);font-weight:600;font-size:12px}
+@media (max-width:720px){
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .flow .arrow{height:22px;transform:rotate(90deg)}
+  h1{font-size:25px}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Direct Assignment demo · Dash configuration</div>
+    <h1>DA Program Map</h1>
+    <p class="lede">How the three DA programs connect: stages and tasks, who owns each step, where the BRE actions run, and the MetaFlows that move loans between programs. People approve on tasks; MetaFlows apply those approvals in bulk.</p>
+    <div class="stats"><span><b>3</b> programs</span><span><b>10</b> stages</span><span><b>10</b> tasks</span><span><b>5</b> BRE actions</span><span><b>3</b> MetaFlows</span><span><b>2</b> approval gates (D-T3, D-T6)</span></div>
+  </header>
+
+  <section aria-labelledby="h-flow">
+    <div class="head">
+      <h2 id="h-flow">Stages and connections</h2>
+      <div class="filter" id="filter" role="group" aria-label="Highlight a role"><span class="lbl">Highlight a role:</span></div>
+    </div>
+    <div class="canvas"><svg id="map" viewBox="0 0 1220 1200" role="img" aria-label="Flow diagram of the DA Originator, DA Deal and DA Pool Loan programs"></svg></div>
+    <p class="hint">Diagram scrolls sideways on narrow screens. A "?" marks a Dash mechanic that is still unproven.</p>
+  </section>
+
+  <section aria-labelledby="h-rbac">
+    <h2 id="h-rbac">Roles (RBAC)</h2>
+    <div class="tbl-wrap"><table id="rbac">
+      <thead><tr><th>Role</th><th>DA Originator</th><th>DA Deal</th><th>DA Pool Loan</th><th>Runs MetaFlows</th><th>Approves?</th><th>Spec status</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <ul class="notes">
+      <li><b>Halo has no role of its own.</b> It runs under the Originator Data Maker's identity and can only propose values in fields that role can edit. The maker approves each value.</li>
+      <li><b>Open decision:</b> is the Originator Data Maker a buyer staffer or the originator's own user? If it is the originator's user, it merges with Originator User.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-act">
+    <h2 id="h-act">Actions (BRE): what each reads and feeds</h2>
+    <div class="flows" id="flows"></div>
+    <ul class="notes">
+      <li><b>A2 and A3 never read loan records.</b> They read only the totals MetaFlows write onto the deal. If a MetaFlow cannot update an existing application, both lose their inputs.</li>
+      <li><b>A4 result:</b> any HARD fail = Rejected · else any SOFT fail = Rejected (waivable) · else any blank = Review · else Selected. <b>OA1 label:</b> any fail = Does not meet · else any warning = Meets with deviations · else Meets base criteria.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const ROLES = [
+  {k:'odm', name:'Originator Data Maker', ab:'ODM'},
+  {k:'bo',  name:'Buyer Ops', ab:'BO'},
+  {k:'ca',  name:'Credit Analyst', ab:'CA'},
+  {k:'ch',  name:'Credit Head', ab:'CH'},
+  {k:'ddr', name:'DD Reviewer', ab:'DDR'},
+  {k:'ou',  name:'Originator User', ab:'OU'},
+  {k:'sys', name:'System', ab:'SYS'},
+];
+const RC = k => `var(--r-${k})`;
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('map');
+function el(tag, attrs={}, parent=svg, text){
+  const n = document.createElementNS(NS, tag);
+  for (const [a,v] of Object.entries(attrs)) n.setAttribute(a, v);
+  if (text != null) n.textContent = text;
+  parent.appendChild(n); return n;
+}
+
+// defs: arrowheads
+const defs = el('defs');
+[['stage','var(--ink)'],['mf','var(--mf)'],['data','var(--data)']].forEach(([id,c])=>{
+  const m = el('marker',{id:'ah-'+id,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'},defs);
+  el('path',{d:'M0,0 L10,5 L0,10 z',style:`fill:${c}`},m);
+});
+
+// columns
+const COLS = [
+  {x:20,  w:340, t:'DA Originator', s:'1 application = 1 NBFC'},
+  {x:430, w:360, t:'DA Deal', s:'1 application = 1 deal'},
+  {x:860, w:340, t:'DA Pool Loan', s:'1 application = 1 loan · deal_code|loan_id'},
+];
+COLS.forEach(c=>{
+  el('rect',{x:c.x,y:52,width:c.w,height:1130,rx:10,style:'fill:var(--sunk);opacity:.55'});
+  el('text',{x:c.x+12,y:26,style:'font:600 17px var(--f-display);fill:var(--fg)'},svg,c.t);
+  el('text',{x:c.x+12,y:43,style:'font:400 11.5px var(--f-body);fill:var(--muted)'},svg,c.s);
+});
+
+// stage boxes
+// item: {t:'task'|'action'|'note', id, text, maker, checker, roles}
+const BOXES = [
+  {x:20,y:70,w:340,n:'1',name:'Data Capture',items:[
+    {t:'task',id:'O-T1',text:'Forms F1–F10',maker:'odm'},
+    {t:'note',text:'Halo proposes values · maker approves each',roles:['odm']},
+  ],exit:'Exit: mandatory fields and documents complete'},
+  {x:20,y:250,w:340,n:'2',name:'Base Validation',items:[
+    {t:'action',id:'OA1',text:'R01–R22 on entry → label'},
+    {t:'task',id:'O-T2',text:'BRE summary table (view)',maker:'odm'},
+  ],exit:'Terminal · label goes to DA Deal'},
+  {x:430,y:250,w:360,n:'1',name:'Originator Evaluation',items:[
+    {t:'task',id:'D-T3',text:'Link originator + approve',maker:'ca',checker:'ch'},
+  ],exit:'Exit: CH approves · reject → "Originator rejected"'},
+  {x:430,y:420,w:360,n:'2',name:'Pool Intake',items:[
+    {t:'task',id:'D-T4',text:'Upload pool tape · runs MF1',maker:'bo'},
+  ],exit:'Exit: MF1 run is clean'},
+  {x:430,y:600,w:360,n:'3',name:'Pool Review',items:[
+    {t:'action',id:'A2',text:'P1–P3 warnings · funnel'},
+    {t:'task',id:'D-T5',text:'Exceptions · runs MF2 waive, to_dd',maker:'ca'},
+    {t:'task',id:'D-T6',text:'Final pool approval',maker:'ca',checker:'ch'},
+  ],exit:'Exit: D-T6 approved'},
+  {x:430,y:830,w:360,n:'4',name:'Final Cut',items:[
+    {t:'action',id:'A3',text:'F1–F4 · totals, consideration'},
+    {t:'task',id:'D-T7',text:'Freeze pool · runs MF2 finalise',maker:'bo'},
+    {t:'task',id:'D-T8',text:'Executed DA agreement',maker:'bo'},
+    {t:'task',id:'D-T9',text:'Consideration + UTR (optional)',maker:'bo',checker:'ch'},
+  ],exit:'Exit: all tasks done'},
+  {x:430,y:1080,w:360,n:'5',name:'Executed',items:[
+    {t:'note',text:'Read-only record of the closed deal'},
+  ],exit:'Terminal'},
+  {x:860,y:420,w:340,n:'1',name:'Screening',items:[
+    {t:'action',id:'A4',text:'L1–L13 HARD/SOFT on creation'},
+    {t:'note',text:'Data queries: CA asks, OU answers',roles:['ca','ou']},
+    {t:'note',text:'MF2 waive: soft rejects → Selected',roles:['ca']},
+  ],exit:'Exit: MF2 to_dd moves Selected loans'},
+  {x:860,y:650,w:340,n:'2',name:'Due Diligence',items:[
+    {t:'task',id:'L-T1',text:'DD checklist · outcome',maker:'ddr'},
+    {t:'action',id:'A5',text:'D1–D5 documents + outcome'},
+    {t:'note',text:'Docs via MF3 (optional) or manual',roles:['ou']},
+  ],exit:'Exit: MF2 finalise'},
+  {x:860,y:880,w:340,n:'3',name:'Approved for Purchase',items:[
+    {t:'note',text:'Read-only · loan is in the final pool'},
+  ],exit:'Terminal'},
+];
+
+const HDR=34, ROW=30, EXIT=26, PAD=10;
+const boxH = b => HDR + ROW*b.items.length + EXIT + PAD;
+
+BOXES.forEach(b=>{
+  const h = boxH(b), g = el('g');
+  el('rect',{x:b.x,y:b.y,width:b.w,height:h,rx:8,style:'fill:var(--surface);stroke:var(--line);stroke-width:1'},g);
+  el('text',{x:b.x+12,y:b.y+22,style:'font:600 11px var(--f-mono);fill:var(--muted)'},g,'STAGE '+b.n);
+  el('text',{x:b.x+66,y:b.y+22,style:'font:600 14.5px var(--f-display);fill:var(--fg)'},g,b.name);
+  b.items.forEach((it,i)=>{
+    const y = b.y + HDR + i*ROW, x = b.x+10, w = b.w-20;
+    const roles = it.t==='task' ? [it.maker, it.checker].filter(Boolean) : (it.t==='action' ? ['sys'] : (it.roles||[]));
+    const ig = el('g',{'data-roles':roles.join(' ')},g);
+    if (it.t==='action'){
+      el('rect',{x,y,width:w,height:24,rx:5,style:'fill:var(--ink)'},ig);
+      el('text',{x:x+10,y:y+16.5,style:'font:600 12px var(--f-mono);fill:var(--ink-fg)'},ig,it.id);
+      el('text',{x:x+52,y:y+16.5,style:'font:500 12px var(--f-body);fill:var(--ink-fg)'},ig,it.text);
+    } else if (it.t==='task'){
+      el('rect',{x,y,width:w,height:24,rx:5,style:'fill:var(--sunk);stroke:var(--line)'},ig);
+      el('rect',{x,y,width:5,height:24,rx:2,style:`fill:${RC(it.maker)}`},ig);
+      el('text',{x:x+13,y:y+16.5,style:'font:600 12px var(--f-mono);fill:var(--fg)'},ig,it.id);
+      el('text',{x:x+60,y:y+16.5,style:'font:400 12px var(--f-body);fill:var(--fg)'},ig,it.text);
+      // role tags at right
+      let rx = x+w-6;
+      const tags = [];
+      if (it.checker) tags.push({k:it.checker, label:'✓ '+ROLES.find(r=>r.k===it.checker).ab});
+      tags.push({k:it.maker, label:ROLES.find(r=>r.k===it.maker).ab});
+      tags.forEach(t=>{
+        const tw = t.label.length*6.6+10; rx -= tw;
+        el('rect',{x:rx,y:y+4,width:tw,height:16,rx:8,style:`fill:none;stroke:${RC(t.k)}`},ig);
+        el('text',{x:rx+tw/2,y:y+15.5,'text-anchor':'middle',style:`font:600 10px var(--f-mono);fill:${RC(t.k)}`},ig,t.label);
+        rx -= 4;
+      });
+    } else {
+      el('text',{x:x+2,y:y+16.5,style:'font:italic 400 12px var(--f-body);fill:var(--muted)'},ig,it.text);
+      let rx = x+w-6;
+      (it.roles||[]).slice().reverse().forEach(k=>{
+        const ab = ROLES.find(r=>r.k===k).ab, tw = ab.length*6.6+10; rx -= tw;
+        el('rect',{x:rx,y:y+4,width:tw,height:16,rx:8,style:`fill:none;stroke:${RC(k)}`},ig);
+        el('text',{x:rx+tw/2,y:y+15.5,'text-anchor':'middle',style:`font:600 10px var(--f-mono);fill:${RC(k)}`},ig,ab);
+        rx -= 4;
+      });
+    }
+  });
+  el('text',{x:b.x+12,y:b.y+h-14,style:'font:400 11.5px var(--f-body);fill:var(--muted)'},g,b.exit);
+});
+
+// connectors
+function openMark(x,y,parent){
+  el('circle',{cx:x,cy:y,r:8,style:'fill:var(--surface);stroke:var(--open);stroke-width:1.5'},parent);
+  el('text',{x,y:y+4,'text-anchor':'middle',style:'font:700 11px var(--f-mono);fill:var(--open)'},parent,'?');
+}
+function conn({d,kind,label,lx,ly,anchor='start',roles='',open}){
+  const g = el('g',{'data-roles':roles});
+  const st = {stage:'stroke:var(--ink);stroke-width:1.6;fill:none',
+              mf:'stroke:var(--mf);stroke-width:2;stroke-dasharray:7 5;fill:none',
+              data:'stroke:var(--data);stroke-width:1.5;stroke-dasharray:2 4;fill:none'}[kind];
+  el('path',{d,style:st,'marker-end':`url(#ah-${kind})`},g);
+  const col = {stage:'var(--ink)',mf:'var(--mf)',data:'var(--muted)'}[kind];
+  label.forEach((t,i)=> el('text',{x:lx,y:ly+i*14,'text-anchor':anchor,style:`font:${i===0?600:400} 11px var(--f-body);fill:${col}`},g,t));
+  if (open) openMark(open[0],open[1],g);
+}
+// Originator internal
+conn({d:'M190 200 L190 248',kind:'stage',label:['O-T1 complete'],lx:200,ly:228});
+// OA1 -> D-T3 (cross-application read)
+conn({d:'M360 300 L428 300',kind:'data',label:['OA1 label'],lx:394,ly:292,anchor:'middle',open:[394,318]});
+// Deal stage flow
+conn({d:'M610 350 L610 418',kind:'stage',label:['D-T3 approved','unlocks MF1'],lx:620,ly:378,roles:'ch'});
+conn({d:'M610 520 L610 598',kind:'stage',label:['MF1 clean'],lx:620,ly:563});
+conn({d:'M610 760 L610 828',kind:'stage',label:['D-T6 approved','unlocks MF2 finalise'],lx:620,ly:788,roles:'ch'});
+conn({d:'M610 1020 L610 1078',kind:'stage',label:['All tasks done'],lx:620,ly:1053});
+// MF1 creates loans
+conn({d:'M790 470 L858 470',kind:'mf',label:['MF1'],lx:824,ly:462,anchor:'middle',roles:'bo'});
+el('text',{x:824,y:488,'text-anchor':'middle',style:'font:400 10.5px var(--f-body);fill:var(--mf)'},svg,'creates');
+el('text',{x:824,y:500,'text-anchor':'middle',style:'font:400 10.5px var(--f-body);fill:var(--mf)'},svg,'loans');
+// MF1 totals written to deal -> A2
+conn({d:'M860 560 C 820 560, 820 649, 792 649',kind:'data',label:['totals → A2'],lx:826,ly:620,anchor:'middle',open:[826,600]});
+// MF2 to_dd
+conn({d:'M1030 580 L1030 648',kind:'mf',label:['MF2 to_dd','run by CA at D-T5'],lx:1042,ly:608,roles:'ca',open:[1016,614]});
+// MF2 finalise
+conn({d:'M1030 810 L1030 878',kind:'mf',label:['MF2 finalise','run by BO at D-T7'],lx:1042,ly:838,roles:'bo',open:[1016,844]});
+// final POS -> A3
+conn({d:'M860 925 C 825 925, 825 879, 792 879',kind:'data',label:['final POS','→ A3'],lx:826,ly:948,anchor:'middle'});
+
+// Legend (Originator column, lower)
+(function legend(){
+  const x=20,y=430,w=340;
+  const g = el('g');
+  el('rect',{x,y,width:w,height:318,rx:8,style:'fill:var(--surface);stroke:var(--line)'},g);
+  el('text',{x:x+12,y:y+24,style:'font:600 14px var(--f-display);fill:var(--fg)'},g,'How to read this');
+  const lines=[['stage','Stage moves forward'],['mf','MetaFlow creates or moves loans'],['data','Data read across applications']];
+  lines.forEach(([k,t],i)=>{
+    const yy=y+50+i*24;
+    const st={stage:'stroke:var(--ink);stroke-width:1.6',mf:'stroke:var(--mf);stroke-width:2;stroke-dasharray:7 5',data:'stroke:var(--data);stroke-width:1.5;stroke-dasharray:2 4'}[k];
+    el('path',{d:`M${x+14} ${yy} L${x+52} ${yy}`,style:st+';fill:none','marker-end':`url(#ah-${k})`},g);
+    el('text',{x:x+64,y:yy+4,style:'font:400 12px var(--f-body);fill:var(--fg)'},g,t);
+  });
+  let yy=y+50+3*24;
+  el('rect',{x:x+14,y:yy-9,width:40,height:18,rx:4,style:'fill:var(--ink)'},g);
+  el('text',{x:x+34,y:yy+4,'text-anchor':'middle',style:'font:600 10px var(--f-mono);fill:var(--ink-fg)'},g,'A4');
+  el('text',{x:x+64,y:yy+4,style:'font:400 12px var(--f-body);fill:var(--fg)'},g,'BRE action (runs on the stage)');
+  yy+=24;
+  el('rect',{x:x+14,y:yy-8,width:30,height:16,rx:8,style:'fill:none;stroke:var(--r-ch)'},g);
+  el('text',{x:x+29,y:yy+4,'text-anchor':'middle',style:'font:600 10px var(--f-mono);fill:var(--r-ch)'},g,'✓');
+  el('text',{x:x+64,y:yy+4,style:'font:400 12px var(--f-body);fill:var(--fg)'},g,'Checker on a maker-checker task');
+  yy+=24;
+  openMark(x+29,yy,g);
+  el('text',{x:x+64,y:yy+4,style:'font:400 12px var(--f-body);fill:var(--fg)'},g,'Unproven Dash mechanic (test first)');
+  yy+=30;
+  el('text',{x:x+12,y:yy,style:'font:600 11px var(--f-display);letter-spacing:.06em;fill:var(--muted)'},g,'TASK OWNERS');
+  ROLES.forEach((r,i)=>{
+    const cx = x+14 + (i%2)*186, cy = yy+20 + Math.floor(i/2)*20;
+    el('rect',{x:cx,y:cy-9,width:5,height:14,rx:2,style:`fill:${RC(r.k)}`},g);
+    el('text',{x:cx+12,y:cy+2,style:`font:600 10.5px var(--f-mono);fill:${RC(r.k)}`},g,r.ab);
+    el('text',{x:cx+44,y:cy+2,style:'font:400 11.5px var(--f-body);fill:var(--fg)'},g,r.name);
+  });
+})();
+
+// Open mechanics (Originator column, bottom)
+(function openBox(){
+  const x=20,y=780,w=340, items=[
+    ['D-T3 reads OA1 from another application','Fallback: maker records the label'],
+    ['MetaFlow updates existing applications','Breaks all MF2 modes and A2/A3 inputs'],
+    ['MetaFlow moves stages (to_dd, finalise)','Fallback: status only, filter by status'],
+    ['MF1 triggers A4 after creating a loan','Fallback: MF1 runs rules; parity test'],
+  ];
+  const g = el('g');
+  el('rect',{x,y,width:w,height:40+items.length*42,rx:8,style:'fill:var(--surface);stroke:var(--open);stroke-dasharray:4 3'},g);
+  el('text',{x:x+12,y:y+24,style:'font:600 14px var(--f-display);fill:var(--open)'},g,'Unproven links: test in Phase 0');
+  items.forEach(([a,b2],i)=>{
+    const yy=y+50+i*42;
+    el('text',{x:x+12,y:yy,style:'font:500 12px var(--f-body);fill:var(--fg)'},g,a);
+    el('text',{x:x+12,y:yy+16,style:'font:400 11.5px var(--f-body);fill:var(--muted)'},g,b2);
+  });
+})();
+
+// Loan statuses (Pool column, bottom)
+(function statuses(){
+  const x=860,y=1010,w=340;
+  const rows=[['Selected','MF1 (eligible) or MF2 waive'],['Rejected','MF1 · HARD or SOFT fail'],['Review','MF1 · data missing'],['DD failed','L-T1 outcome'],['Approved','MF2 finalise'],['Not selected','MF2 finalise · kept for audit']];
+  const g = el('g');
+  el('rect',{x,y,width:w,height:40+rows.length*21,rx:8,style:'fill:var(--surface);stroke:var(--line)'},g);
+  el('text',{x:x+12,y:y+24,style:'font:600 14px var(--f-display);fill:var(--fg)'},g,'Loan statuses · set by');
+  rows.forEach(([s,by],i)=>{
+    const yy=y+48+i*21;
+    el('text',{x:x+12,y:yy,style:'font:600 12px var(--f-mono);fill:var(--fg)'},g,s);
+    el('text',{x:x+120,y:yy,style:'font:400 12px var(--f-body);fill:var(--muted)'},g,by);
+  });
+})();
+
+// RBAC table
+const RBAC = [
+  ['odm','Edits Stage 1, does O-T1; views Stage 2','—','—','—','No','full'],
+  ['bo','—','Maker on D-T4, D-T7, D-T8, D-T9','View','MF1, MF2 finalise','No','name'],
+  ['ca','View (reads OA1)','Maker on D-T3, D-T5, D-T6','Raises data queries in Screening','MF2 waive, MF2 to_dd','No','name'],
+  ['ch','View','Checker on D-T3, D-T6, D-T9','View','—','yes','name'],
+  ['ddr','—','—','L-T1 DD checklist','—','Records DD outcome','name'],
+  ['ou','Open question','Tape upload','Answers queries; MF3 uploads','MF3 (optional)','No','name'],
+];
+const tb = document.querySelector('#rbac tbody');
+RBAC.forEach(r=>{
+  const role = ROLES.find(x=>x.k===r[0]);
+  const tr = document.createElement('tr'); tr.dataset.role = r[0];
+  const ap = r[5]==='yes' ? '<span class="pill yes">Yes · only approver</span>' : r[5];
+  const sp = r[6]==='full' ? '<span class="pill full">Fully specified</span>' : '<span class="pill name">Name only</span>';
+  tr.innerHTML = `<td class="role"><i style="background:${RC(r[0])}"></i>${role.name}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="mono">${r[4]}</td><td>${ap}</td><td>${sp}</td>`;
+  tb.appendChild(tr);
+});
+
+// Action flows
+const ACTS = [
+  {id:'OA1',where:'Originator · Base Validation',rules:'R01–R22 · pass / warning / fail',reads:'Forms F1–F10 (Halo-extracted, maker-approved)',feeds:'Label + scorecard → D-T3 on DA Deal',open:'Cross-application read unproven'},
+  {id:'A2',where:'Deal · Pool Review',rules:'P1–P3 · warnings only',reads:'Intake summary that MF1 writes to the deal',feeds:'D-T5 exceptions and D-T6 final approval',open:'Needs MetaFlow to update the deal'},
+  {id:'A3',where:'Deal · Final Cut',rules:'F1–F4',reads:'Pool decision fields from MF2 finalise, plus D-T6 and D-T8',feeds:'Deal moves to Executed',open:'Needs MetaFlow to update the deal'},
+  {id:'A4',where:'Pool Loan · Screening',rules:'L1–L13 · HARD / SOFT',reads:'Loan fields created by MF1 from the tape',feeds:'Loan status → what MF2 picks up'},
+  {id:'A5',where:'Pool Loan · Due Diligence',rules:'D1–D5',reads:'Loan documents (MF3 or manual) and L-T1',feeds:'DD outcome → MF2 finalise'},
+];
+const fl = document.getElementById('flows');
+ACTS.forEach(a=>{
+  const d = document.createElement('div'); d.className='flow';
+  d.innerHTML = `<div class="cell"><div class="k">Reads from</div><p>${a.reads}</p></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="cell act"><div class="id">${a.id}</div><div class="where">${a.where}</div><div class="rules">${a.rules}</div></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="cell"><div class="k">Feeds into</div><p>${a.feeds}</p>${a.open?`<p class="open">? ${a.open}</p>`:''}</div>`;
+  fl.appendChild(d);
+});
+
+// Role filter
+const filter = document.getElementById('filter');
+let active = null;
+function apply(){
+  document.querySelectorAll('#map [data-roles]').forEach(n=>{
+    const rs = n.getAttribute('data-roles').split(' ').filter(Boolean);
+    n.classList.toggle('dim', !!active && !rs.includes(active));
+    n.classList.toggle('lit', !!active && rs.includes(active));
+  });
+  document.querySelectorAll('#rbac tbody tr').forEach(tr=> tr.classList.toggle('dimrow', !!active && tr.dataset.role!==active));
+  filter.querySelectorAll('button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.k===active || (!active && b.dataset.k==='all'))));
+}
+[{k:'all',name:'All'}].concat(ROLES).forEach(r=>{
+  const b = document.createElement('button'); b.className='chip'; b.type='button'; b.dataset.k=r.k; b.id='role-'+r.k;
+  b.innerHTML = (r.k==='all'?'':`<i style="background:${RC(r.k)}"></i>`) + r.name;
+  b.addEventListener('click',()=>{ active = (r.k==='all' || active===r.k) ? null : r.k; apply(); });
+  filter.appendChild(b);
+});
+apply();
+</script>
+
+</body></html>

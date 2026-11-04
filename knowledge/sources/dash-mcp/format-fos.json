@@ -1,0 +1,11 @@
+{
+  "runtime": "The first source file becomes file_content. No low-code execution log is produced.",
+  "files": "Exactly one UTF-8 text file.",
+  "summary": "Environment FOS configuration is delivered content, not server-executed Elixir.",
+  "example": {
+    "filename": "fos.json",
+    "source": "{\"features\": {}}",
+    "content_type": "application/json"
+  },
+  "ownership": "environment"
+}

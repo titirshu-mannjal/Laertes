@@ -1,0 +1,18 @@
+# Never add live credentials, runtime caches, or local client folders.
+**/auth.json
+**/.credentials.json
+**/.env
+**/.env.*
+**/*.sqlite-shm
+**/*.sqlite-wal
+**/__pycache__/
+**/*.py[cod]
+**/.tmp/
+**/mcp-oauth-locks/
+**/thread-writer-locks/
+**/session-env/
+**/shell-snapshots/
+**/paste-cache/
+**/.git/
+Mannjal-Programs/
+knowledge/sources/odyssey-live

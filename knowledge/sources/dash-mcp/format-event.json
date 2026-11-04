@@ -1,0 +1,11 @@
+{
+  "runtime": "Source receives info as %Dash.Automation.EventRunner{}. Rebind info to return changes to the event runner.",
+  "files": "One or more UTF-8 Elixir files. Confirm the emitted event name in the owning product before saving.",
+  "fields": {
+    "description": "Human-readable purpose.",
+    "event_name": "Exact event name emitted by the caller; names are product-specific."
+  },
+  "summary": "A named product event evaluates attached Elixir source when that event is dispatched.",
+  "example": "info = %{info | action: :approve}",
+  "ownership": "product"
+}

@@ -1,0 +1,143 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 42,
+  "margin-top": 10,
+  "margin-bottom": 0,
+  "spacing": 3,
+  "modules-left": [
+    "custom/apps",
+    "wlr/taskbar",
+    "custom/appearance"
+  ],
+  "modules-center": [
+    "clock",
+    "hyprland/workspaces",
+    "bluetooth",
+    "network",
+    "pulseaudio",
+    "battery",
+    "custom/notification",
+    "custom/lock"
+  ],
+  "modules-right": [
+    "tray"
+  ],
+  "custom/apps": {
+    "format": "\uf303  Apps",
+    "tooltip-format": "Open app search",
+    "on-click": "@HOME@/.local/bin/vicinae toggle"
+  },
+  "custom/appearance": {
+    "format": "\udb80\udfd8",
+    "tooltip-format": "Wallpaper and bar style",
+    "on-click": "@HOME@/.local/bin/rice-appearance"
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "{:%A, %d %B %Y}",
+    "format-alt": "{:%a %d %b  %H:%M}"
+  },
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "sort-by-number": true,
+    "persistent-workspaces": {
+      "*": 5
+    }
+  },
+  "bluetooth": {
+    "format": "\uf294",
+    "format-disabled": "\udb80\udcb2",
+    "format-off": "\udb80\udcb2",
+    "format-connected": "\uf294 {num_connections}",
+    "tooltip-format": "Bluetooth \u00b7 click to scan and pair",
+    "tooltip-format-connected": "{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "on-click": "blueman-manager"
+  },
+  "network": {
+    "interface": "wlp3s0",
+    "format-wifi": "\uf1eb",
+    "format-ethernet": "\udb80\ude00",
+    "format-disconnected": "\udb82\udd2d",
+    "tooltip-format-wifi": "{essid} \u00b7 {signalStrength}%\nClick to scan and connect",
+    "tooltip-format-disconnected": "Click to scan for Wi-Fi",
+    "on-click": "networkmanager_dmenu",
+    "on-click-right": "nm-connection-editor"
+  },
+  "pulseaudio": {
+    "format": "{volume}%   <span font='JetBrainsMonoNL Nerd Font 12'>{icon}</span>",
+    "format-muted": "<span font='JetBrainsMonoNL Nerd Font 12'>\udb81\udf5f</span>  Muted",
+    "format-icons": {
+      "default": [
+        "\uf026",
+        "\uf027",
+        "\uf028"
+      ]
+    },
+    "on-click": "pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "scroll-step": 2,
+    "max-volume": 100,
+    "tooltip-format": "Click for audio devices \u00b7 scroll for volume"
+  },
+  "battery": {
+    "bat": "BAT1",
+    "adapter": "ACAD",
+    "format": "{icon} {capacity}%",
+    "format-charging": "\udb80\udc84 {capacity}%",
+    "format-plugged": "\udb81\udea5 {capacity}%",
+    "format-icons": [
+      "\udb80\udc7a",
+      "\udb80\udc7c",
+      "\udb80\udc7e",
+      "\udb80\udc80",
+      "\udb80\udc79"
+    ],
+    "states": {
+      "warning": 25,
+      "critical": 10
+    }
+  },
+  "custom/notification": {
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "\udb84\udd6b",
+      "none": "\udb80\udc9a",
+      "dnd-notification": "\udb80\udc9b",
+      "dnd-none": "\udb80\udc9b",
+      "inhibited-notification": "\udb80\udc9b",
+      "inhibited-none": "\udb80\udc9b",
+      "dnd-inhibited-notification": "\udb80\udc9b",
+      "dnd-inhibited-none": "\udb80\udc9b"
+    },
+    "return-type": "json",
+    "exec": "swaync-client -swb",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true,
+    "tooltip": true
+  },
+  "custom/lock": {
+    "format": "\uf023",
+    "tooltip-format": "Lock \u00b7 Super+Ctrl+L",
+    "on-click": "loginctl lock-session"
+  },
+  "tray": {
+    "icon-size": 18,
+    "spacing": 10
+  },
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 19,
+    "all-outputs": true,
+    "tooltip-format": "{name} \u00b7 {title}",
+    "on-click": "activate",
+    "icon-theme": [
+      "Adwaita",
+      "breeze",
+      "hicolor"
+    ]
+  }
+}

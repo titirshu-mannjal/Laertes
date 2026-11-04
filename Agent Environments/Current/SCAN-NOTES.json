@@ -1,0 +1,19 @@
+{
+  "redacted_public_example": "Website-builder security.md BAD hardcoded-key example replaced with SET_LOCALLY.",
+  "reviewed_vendor_false_positives": [
+    {
+      "file": "Codex/.codex/plugins/cache/openai-bundled/browser/26.1021.22027/scripts/browser-service.mjs",
+      "line": 1018,
+      "rule": "generic-api-key",
+      "sha256": "fffc4a8c9a7b9e281ce9ffbe65237224223ebc5d7501bc7a5a47775f34065058",
+      "reason": "False positive: chained JavaScript export initialization to void/undefined, not a credential."
+    },
+    {
+      "file": "Codex/.codex/plugins/cache/openai-bundled/chrome/26.1021.22027/scripts/browser-service.mjs",
+      "line": 1018,
+      "rule": "generic-api-key",
+      "sha256": "fffc4a8c9a7b9e281ce9ffbe65237224223ebc5d7501bc7a5a47775f34065058",
+      "reason": "False positive: chained JavaScript export initialization to void/undefined, not a credential."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "theme": {
+    "light": {
+      "name": "catppuccin-mocha"
+    },
+    "dark": {
+      "name": "catppuccin-mocha"
+    }
+  },
+  "launcher_window": {
+    "opacity": 0.94,
+    "rounding": 20,
+    "material": "blur"
+  },
+  "pop_to_root_on_close": true,
+  "input_server": {
+    "enabled": false
+  }
+}

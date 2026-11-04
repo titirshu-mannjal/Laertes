@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Read-only status labels, escaped for Hyprlock's Pango renderer."""
+from pathlib import Path
+import html
+import subprocess
+import sys
+
+def run(*args):
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, timeout=3)
+        return result.stdout.strip() if result.returncode == 0 else ''
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
+
+def text(value, limit=26):
+    value = ' '.join(value.split())
+    return html.escape(value[:limit] + ('…' if len(value) > limit else ''))
+
+def status(mode):
+    if mode in ['title', 'artist']:
+        value = run('playerctl', 'metadata', 'xesam:' + mode)
+        return text(value or ('Nothing playing' if mode == 'title' else 'Take a moment to breathe'))
+    if mode == 'wifi':
+        lines = run('nmcli', '-t', '--escape', 'no', '-f', 'ACTIVE,SSID', 'device', 'wifi', 'list', '--rescan', 'no').splitlines()
+        return text(next((line[4:] for line in lines if line.startswith('yes:')), 'Disconnected'), 18)
+    if mode == 'bluetooth':
+        devices = run('bluetoothctl', 'devices', 'Connected').splitlines()
+        return text(devices[0].split(' ', 2)[-1] if devices else 'Not connected', 18)
+    if mode in ['battery', 'power']:
+        batteries = sorted(Path('/sys/class/power_supply').glob('BAT*'))
+        if not batteries:
+            return 'AC' if mode == 'battery' else 'External power'
+        try:
+            value = (batteries[0] / ('capacity' if mode == 'battery' else 'status')).read_text().strip()
+            return text(value + ('%' if mode == 'battery' else ''))
+        except OSError:
+            return 'Unavailable'
+    if mode == 'uptime':
+        return text(run('uptime', '-p').removeprefix('up '), 30)
+    raise ValueError('Unknown status label')
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--self-test']:
+        assert text('A&B <test>') == 'A&amp;B &lt;test&gt;'
+        assert text('abcde', 3) == 'abc…'
+        assert text('a\nb') == 'a b'
+        print('Status escaping checks passed')
+    else:
+        print(status(sys.argv[1]))

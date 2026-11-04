@@ -1,0 +1,60 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Originator — Task Load",
+    "description": "Active task load by the stage names stored for shared FOS and B SBL.",
+    "settings": {},
+    "auto_refresh_seconds": 180
+  },
+  "queries": [
+    {
+      "key": "tasks_by_stage",
+      "name": "Active tasks by stage",
+      "description": "Active task volume grouped by the owning product's stored stage name.",
+      "statement": "SELECT COALESCE(NULLIF(t.stage_name,''),'Unknown') AS stage, COUNT(*)::numeric AS task_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) GROUP BY 1 ORDER BY 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "tasks_by_stage_status",
+      "name": "Active tasks by stage and status",
+      "description": "Active task volume grouped by stored stage and maker status.",
+      "statement": "SELECT COALESCE(NULLIF(t.stage_name,''),'Unknown') AS stage, COALESCE(NULLIF(t.maker_status::text,''),'Not started') AS maker_status, COUNT(*)::numeric AS task_count FROM tasks t JOIN applications a ON a.id = t.application_id WHERE a.archived = false AND a.product_id IN ('8d0726b7-4c76-4c72-a61e-10fa148f04e4'::uuid, '290c7efb-894a-41b3-8b08-d2c72056bb20'::uuid) AND (t.is_active = true OR t.is_active IS NULL) GROUP BY 1, 2 ORDER BY 1, 2",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "stage_load",
+      "type": "query",
+      "title": "Active tasks by stage",
+      "description": "Stage labels are read directly from each product's task records.",
+      "query_key": "tasks_by_stage",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "horizontal_bar", "x_field": "stage", "y_field": "task_count", "labels": "always"},
+      "content": {},
+      "position": 0,
+      "layout": {"w": 12, "h": 6}
+    },
+    {
+      "key": "stage_status_load",
+      "type": "query",
+      "title": "Active tasks by stage and status",
+      "description": "Compare pending, in-progress, and other active task states without a shared stage map.",
+      "query_key": "tasks_by_stage_status",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "stacked_bar", "x_field": "stage", "y_field": "task_count", "series_field": "maker_status", "labels": "auto"},
+      "content": {},
+      "position": 1,
+      "layout": {"w": 12, "h": 6}
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

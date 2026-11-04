@@ -1,0 +1,3041 @@
+{
+  "scope": "dashboard_only",
+  "definition": {
+    "cards": [
+      {
+        "content": {},
+        "description": "Low-code kpi visualization.",
+        "key": "kpi",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 0
+        },
+        "position": 0,
+        "query_key": "query_kpi",
+        "title": "KPI",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "kpi",
+          "kpi_label": "Portfolio score",
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code trend visualization.",
+        "key": "trend",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 0
+        },
+        "position": 1,
+        "query_key": "query_trend",
+        "title": "Trend metric",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "trend",
+          "comparison_field": "comparison",
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code gauge visualization.",
+        "key": "gauge",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 4
+        },
+        "position": 2,
+        "query_key": "query_gauge",
+        "title": "Gauge",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "gauge",
+          "goal_value": 100,
+          "kpi_label": "Target 100",
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code progress visualization.",
+        "key": "progress",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 4
+        },
+        "position": 3,
+        "query_key": "query_progress",
+        "title": "Bullet progress",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "progress",
+          "goal_value": 100,
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code sparkline visualization.",
+        "key": "sparkline",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 8
+        },
+        "position": 4,
+        "query_key": "query_sparkline",
+        "title": "Sparkline",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "sparkline",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code bar visualization.",
+        "key": "bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 8
+        },
+        "position": 5,
+        "query_key": "query_bar",
+        "title": "Bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "bar",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code horizontal bar visualization.",
+        "key": "horizontal_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 12
+        },
+        "position": 6,
+        "query_key": "query_horizontal_bar",
+        "title": "Horizontal bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "horizontal_bar",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code line visualization.",
+        "key": "line",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 12
+        },
+        "position": 7,
+        "query_key": "query_line",
+        "title": "Line",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "line",
+          "reference_label": "Target",
+          "reference_line": 30,
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value",
+          "zoom": true
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code area visualization.",
+        "key": "area",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 16
+        },
+        "position": 8,
+        "query_key": "query_area",
+        "title": "Area",
+        "type": "query",
+        "visualization_config": {
+          "calculation": "moving_average",
+          "chart_type": "area",
+          "labels": "auto",
+          "value_format": "integer",
+          "window_size": 2,
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code combo visualization.",
+        "key": "combo",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 16
+        },
+        "position": 9,
+        "query_key": "query_combo",
+        "title": "Combo",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "combo",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y2_field": "value2",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code scatter visualization.",
+        "key": "scatter",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 20
+        },
+        "position": 10,
+        "query_key": "query_scatter",
+        "title": "Scatter",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "scatter",
+          "series_field": "category",
+          "value_format": "integer",
+          "x_field": "low",
+          "y_field": "high"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code bubble visualization.",
+        "key": "bubble",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 20
+        },
+        "position": 11,
+        "query_key": "query_bubble",
+        "title": "Bubble",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "bubble",
+          "series_field": "series",
+          "size_field": "value",
+          "value_format": "integer",
+          "x_field": "longitude",
+          "y_field": "latitude"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code histogram visualization.",
+        "key": "histogram",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 24
+        },
+        "position": 12,
+        "query_key": "query_histogram",
+        "title": "Histogram",
+        "type": "query",
+        "visualization_config": {
+          "bin_count": 8,
+          "chart_type": "histogram",
+          "value_format": "integer",
+          "x_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code heatmap visualization.",
+        "key": "heatmap",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 24
+        },
+        "position": 13,
+        "query_key": "query_heatmap",
+        "title": "Heatmap",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "heatmap",
+          "series_field": "value",
+          "value_field": "value",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "cohort"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code pie visualization.",
+        "key": "pie",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 28
+        },
+        "position": 14,
+        "query_key": "query_pie",
+        "title": "Pie",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "pie",
+          "labels": "auto",
+          "limit": 6,
+          "value_format": "integer",
+          "x_field": "series",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code donut visualization.",
+        "key": "donut",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 28
+        },
+        "position": 15,
+        "query_key": "query_donut",
+        "title": "Donut",
+        "type": "query",
+        "visualization_config": {
+          "center_label": "Total volume",
+          "chart_type": "donut",
+          "labels": "auto",
+          "limit": 6,
+          "value_format": "integer",
+          "x_field": "series",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code funnel visualization.",
+        "key": "funnel",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 32
+        },
+        "position": 16,
+        "query_key": "query_funnel",
+        "title": "Funnel",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "funnel",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code waterfall visualization.",
+        "key": "waterfall",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 32
+        },
+        "position": 17,
+        "query_key": "query_waterfall",
+        "title": "Waterfall",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "waterfall",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code grouped bar visualization.",
+        "key": "grouped_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 36
+        },
+        "position": 18,
+        "query_key": "query_grouped_bar",
+        "title": "Grouped bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "grouped_bar",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code stacked bar visualization.",
+        "key": "stacked_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 36
+        },
+        "position": 19,
+        "query_key": "query_stacked_bar",
+        "title": "Stacked bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "stacked_bar",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code normalized bar visualization.",
+        "key": "normalized_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 40
+        },
+        "position": 20,
+        "query_key": "query_normalized_bar",
+        "title": "100% stacked bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "normalized_bar",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code stacked area visualization.",
+        "key": "stacked_area",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 40
+        },
+        "position": 21,
+        "query_key": "query_stacked_area",
+        "title": "Stacked area",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "stacked_area",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code boxplot visualization.",
+        "key": "boxplot",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 44
+        },
+        "position": 22,
+        "query_key": "query_boxplot",
+        "title": "Box plot",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "boxplot",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code cohort heatmap visualization.",
+        "key": "cohort_heatmap",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 44
+        },
+        "position": 23,
+        "query_key": "query_cohort_heatmap",
+        "title": "Cohort heatmap",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "cohort_heatmap",
+          "series_field": "value",
+          "value_field": "value",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "cohort"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code calendar heatmap visualization.",
+        "key": "calendar_heatmap",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 48
+        },
+        "position": 24,
+        "query_key": "query_calendar_heatmap",
+        "title": "Calendar heatmap",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "calendar_heatmap",
+          "value_format": "integer",
+          "x_field": "day",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code gantt visualization.",
+        "key": "gantt",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 48
+        },
+        "position": 25,
+        "query_key": "query_gantt",
+        "title": "Gantt",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "gantt",
+          "end_field": "end_at",
+          "series_field": "phase",
+          "start_field": "start_at",
+          "x_field": "task"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code treemap visualization.",
+        "key": "treemap",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 52
+        },
+        "position": 26,
+        "query_key": "query_treemap",
+        "title": "Treemap",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "treemap",
+          "id_field": "id",
+          "label_field": "label",
+          "parent_field": "parent",
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code sankey visualization.",
+        "key": "sankey",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 52
+        },
+        "position": 27,
+        "query_key": "query_sankey",
+        "title": "Sankey",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "sankey",
+          "source_field": "source",
+          "target_field": "target",
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code map visualization.",
+        "key": "map",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 56
+        },
+        "position": 28,
+        "query_key": "query_map",
+        "title": "Symbol map",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "map",
+          "label_field": "label",
+          "latitude_field": "latitude",
+          "longitude_field": "longitude",
+          "map_fit": "data",
+          "series_field": "series",
+          "show_labels": true,
+          "value_field": "value",
+          "value_format": "integer"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code candlestick visualization.",
+        "key": "candlestick",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 56
+        },
+        "position": 29,
+        "query_key": "query_candlestick",
+        "title": "Candlestick",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "candlestick",
+          "close_field": "close",
+          "high_field": "candle_high",
+          "low_field": "candle_low",
+          "open_field": "open",
+          "value_format": "integer",
+          "x_field": "period"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code slope visualization.",
+        "key": "slope",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 60
+        },
+        "position": 30,
+        "query_key": "query_slope",
+        "title": "Slope",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "slope",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code dumbbell visualization.",
+        "key": "dumbbell",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 60
+        },
+        "position": 31,
+        "query_key": "query_dumbbell",
+        "title": "Dumbbell",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "dumbbell",
+          "high_field": "high",
+          "low_field": "low",
+          "value_format": "integer",
+          "x_field": "category"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code lollipop visualization.",
+        "key": "lollipop",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 64
+        },
+        "position": 32,
+        "query_key": "query_lollipop",
+        "title": "Lollipop",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "lollipop",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code small multiples visualization.",
+        "key": "small_multiples",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 64
+        },
+        "position": 33,
+        "query_key": "query_small_multiples",
+        "title": "Small multiples",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "small_multiples",
+          "facet_columns": 2,
+          "facet_field": "series",
+          "mark": "line",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code error bar visualization.",
+        "key": "error_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 68
+        },
+        "position": 34,
+        "query_key": "query_error_bar",
+        "title": "Error bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "error_bar",
+          "high_field": "high",
+          "low_field": "low",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code confidence band visualization.",
+        "key": "confidence_band",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 68
+        },
+        "position": 35,
+        "query_key": "query_confidence_band",
+        "title": "Confidence band",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "confidence_band",
+          "high_field": "high",
+          "low_field": "low",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code pareto visualization.",
+        "key": "pareto",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 72
+        },
+        "position": 36,
+        "query_key": "query_pareto",
+        "title": "Pareto",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "pareto",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code range bar visualization.",
+        "key": "range_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 72
+        },
+        "position": 37,
+        "query_key": "query_range_bar",
+        "title": "Range bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "range_bar",
+          "high_field": "high",
+          "low_field": "low",
+          "value_format": "integer",
+          "x_field": "category"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code diverging bar visualization.",
+        "key": "diverging_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 76
+        },
+        "position": 38,
+        "query_key": "query_diverging_bar",
+        "title": "Diverging bar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "diverging_bar",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code population pyramid visualization.",
+        "key": "population_pyramid",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 76
+        },
+        "position": 39,
+        "query_key": "query_population_pyramid",
+        "title": "Population pyramid",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "population_pyramid",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code bump visualization.",
+        "key": "bump",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 80
+        },
+        "position": 40,
+        "query_key": "query_bump",
+        "title": "Bump chart",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "bump",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code streamgraph visualization.",
+        "key": "streamgraph",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 80
+        },
+        "position": 41,
+        "query_key": "query_streamgraph",
+        "title": "Streamgraph",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "streamgraph",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code violin visualization.",
+        "key": "violin",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 84
+        },
+        "position": 42,
+        "query_key": "query_violin",
+        "title": "Violin plot",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "violin",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code strip plot visualization.",
+        "key": "strip_plot",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 84
+        },
+        "position": 43,
+        "query_key": "query_strip_plot",
+        "title": "Strip plot",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "strip_plot",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code ecdf visualization.",
+        "key": "ecdf",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 88
+        },
+        "position": 44,
+        "query_key": "query_ecdf",
+        "title": "ECDF",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "ecdf",
+          "series_field": "category",
+          "x_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code regression scatter visualization.",
+        "key": "regression_scatter",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 88
+        },
+        "position": 45,
+        "query_key": "query_regression_scatter",
+        "title": "Regression scatter",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "regression_scatter",
+          "series_field": "category",
+          "x_field": "low",
+          "y_field": "high"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code density contour visualization.",
+        "key": "density_contour",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 92
+        },
+        "position": 46,
+        "query_key": "query_density_contour",
+        "title": "Density curve",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "density_contour",
+          "series_field": "category",
+          "x_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code radar visualization.",
+        "key": "radar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 92
+        },
+        "position": 47,
+        "query_key": "query_radar",
+        "title": "Radar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "radar",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code polar area visualization.",
+        "key": "polar_area",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 96
+        },
+        "position": 48,
+        "query_key": "query_polar_area",
+        "title": "Polar area",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "polar_area",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code timeline visualization.",
+        "key": "timeline",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 96
+        },
+        "position": 49,
+        "query_key": "query_timeline",
+        "title": "Timeline",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "timeline",
+          "label_field": "event",
+          "series_field": "lane",
+          "start_field": "happened_at"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code milestone visualization.",
+        "key": "milestone",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 100
+        },
+        "position": 50,
+        "query_key": "query_milestone",
+        "title": "Milestones",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "milestone",
+          "label_field": "event",
+          "series_field": "lane",
+          "start_field": "happened_at"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code control chart visualization.",
+        "key": "control_chart",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 100
+        },
+        "position": 51,
+        "query_key": "query_control_chart",
+        "title": "Control chart",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "control_chart",
+          "labels": "auto",
+          "reference_band_max": 35,
+          "reference_band_min": 15,
+          "reference_line": 25,
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code run chart visualization.",
+        "key": "run_chart",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 104
+        },
+        "position": 52,
+        "query_key": "query_run_chart",
+        "title": "Run chart",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "run_chart",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code retention curve visualization.",
+        "key": "retention_curve",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 104
+        },
+        "position": 53,
+        "query_key": "query_retention_curve",
+        "title": "Retention curve",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "retention_curve",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code actual vs target visualization.",
+        "key": "actual_vs_target",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 108
+        },
+        "position": 54,
+        "query_key": "query_actual_vs_target",
+        "title": "Actual versus target",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "actual_vs_target",
+          "x_field": "category",
+          "y2_field": "high",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code spark bar visualization.",
+        "key": "spark_bar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 108
+        },
+        "position": 55,
+        "query_key": "query_spark_bar",
+        "title": "Spark bars",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "spark_bar",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code bullet kpi visualization.",
+        "key": "bullet_kpi",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 112
+        },
+        "position": 56,
+        "query_key": "query_bullet_kpi",
+        "title": "Bullet KPI",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "bullet_kpi",
+          "x_field": "category",
+          "y2_field": "high",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code forecast visualization.",
+        "key": "forecast",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 112
+        },
+        "position": 57,
+        "query_key": "query_forecast",
+        "title": "Forecast",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "forecast",
+          "high_field": "high",
+          "low_field": "low",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code quadrant visualization.",
+        "key": "quadrant",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 116
+        },
+        "position": 58,
+        "query_key": "query_quadrant",
+        "title": "Quadrant",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "quadrant",
+          "reference_band_min": 30,
+          "reference_line": 21,
+          "series_field": "category",
+          "x_field": "low",
+          "y_field": "high"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code waterfall variance visualization.",
+        "key": "waterfall_variance",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 116
+        },
+        "position": 59,
+        "query_key": "query_waterfall_variance",
+        "title": "Waterfall variance",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "waterfall_variance",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code sunburst visualization.",
+        "key": "sunburst",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 120
+        },
+        "position": 60,
+        "query_key": "query_sunburst",
+        "title": "Sunburst",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "sunburst",
+          "id_field": "id",
+          "label_field": "label",
+          "parent_field": "parent",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code circle pack visualization.",
+        "key": "circle_pack",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 120
+        },
+        "position": 61,
+        "query_key": "query_circle_pack",
+        "title": "Circle packing",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "circle_pack",
+          "id_field": "id",
+          "label_field": "label",
+          "parent_field": "parent",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code network visualization.",
+        "key": "network",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 124
+        },
+        "position": 62,
+        "query_key": "query_network",
+        "title": "Network",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "network",
+          "source_field": "source",
+          "target_field": "target",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code route map visualization.",
+        "key": "route_map",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 124
+        },
+        "position": 63,
+        "query_key": "query_route_map",
+        "title": "Route map",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "route_map",
+          "label_field": "label",
+          "latitude2_field": "latitude2",
+          "latitude_field": "latitude",
+          "longitude2_field": "longitude2",
+          "longitude_field": "longitude",
+          "series_field": "series",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code choropleth visualization.",
+        "key": "choropleth",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 128
+        },
+        "position": 64,
+        "query_key": "query_choropleth",
+        "title": "Choropleth",
+        "type": "query",
+        "visualization_config": {
+          "boundary": "world_countries",
+          "boundary_key": "name",
+          "chart_type": "choropleth",
+          "label_field": "label",
+          "map_fit": "data",
+          "region_field": "country",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code hexbin visualization.",
+        "key": "hexbin",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 128
+        },
+        "position": 65,
+        "query_key": "query_hexbin",
+        "title": "Hexbin scatter",
+        "type": "query",
+        "visualization_config": {
+          "bin_count": 12,
+          "chart_type": "hexbin",
+          "x_field": "x",
+          "y_field": "y"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code density 2d visualization.",
+        "key": "density_2d",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 132
+        },
+        "position": 66,
+        "query_key": "query_density_2d",
+        "title": "2D density contours",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "density_2d",
+          "x_field": "x",
+          "y_field": "y"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code beeswarm visualization.",
+        "key": "beeswarm",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 132
+        },
+        "position": 67,
+        "query_key": "query_beeswarm",
+        "title": "Beeswarm",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "beeswarm",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code ridgeline visualization.",
+        "key": "ridgeline",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 136
+        },
+        "position": 68,
+        "query_key": "query_ridgeline",
+        "title": "Ridgeline",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "ridgeline",
+          "labels": "auto",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code qq plot visualization.",
+        "key": "qq_plot",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 136
+        },
+        "position": 69,
+        "query_key": "query_qq_plot",
+        "title": "QQ plot",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "qq_plot",
+          "series_field": "series",
+          "x_field": "theoretical",
+          "y_field": "observed"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code correlation matrix visualization.",
+        "key": "correlation_matrix",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 140
+        },
+        "position": 70,
+        "query_key": "query_correlation_matrix",
+        "title": "Correlation matrix",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "correlation_matrix",
+          "value_field": "value",
+          "x_field": "metric_x",
+          "y_field": "metric_y"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code scatterplot matrix visualization.",
+        "key": "scatterplot_matrix",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 140
+        },
+        "position": 71,
+        "query_key": "query_scatterplot_matrix",
+        "title": "Scatterplot matrix",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "scatterplot_matrix",
+          "dimension_fields": [
+            "speed",
+            "quality",
+            "cost"
+          ],
+          "series_field": "segment"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code parallel coordinates visualization.",
+        "key": "parallel_coordinates",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 144
+        },
+        "position": 72,
+        "query_key": "query_parallel_coordinates",
+        "title": "Parallel coordinates",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "parallel_coordinates",
+          "dimension_fields": [
+            "speed",
+            "quality",
+            "cost"
+          ],
+          "id_field": "item",
+          "series_field": "segment"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code marimekko visualization.",
+        "key": "marimekko",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 144
+        },
+        "position": 73,
+        "query_key": "query_marimekko",
+        "title": "Marimekko",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "marimekko",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code critical path visualization.",
+        "key": "critical_path",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 148
+        },
+        "position": 74,
+        "query_key": "query_critical_path",
+        "title": "Critical path",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "critical_path",
+          "critical_field": "critical",
+          "end_field": "end_at",
+          "start_field": "start_at",
+          "x_field": "task"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code event calendar visualization.",
+        "key": "event_calendar",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 148
+        },
+        "position": 75,
+        "query_key": "query_event_calendar",
+        "title": "Event calendar",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "event_calendar",
+          "x_field": "day"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code range area visualization.",
+        "key": "range_area",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 152
+        },
+        "position": 76,
+        "query_key": "query_range_area",
+        "title": "Range area",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "range_area",
+          "high_field": "high",
+          "low_field": "low",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code step visualization.",
+        "key": "step",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 152
+        },
+        "position": 77,
+        "query_key": "query_step",
+        "title": "Step chart",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "step",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code ohlc visualization.",
+        "key": "ohlc",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 156
+        },
+        "position": 78,
+        "query_key": "query_ohlc",
+        "title": "OHLC",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "ohlc",
+          "close_field": "close",
+          "high_field": "candle_high",
+          "low_field": "candle_low",
+          "open_field": "open",
+          "x_field": "period"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code volume candlestick visualization.",
+        "key": "volume_candlestick",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 156
+        },
+        "position": 79,
+        "query_key": "query_volume_candlestick",
+        "title": "Volume and candlestick",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "volume_candlestick",
+          "close_field": "close",
+          "high_field": "high",
+          "low_field": "low",
+          "open_field": "open",
+          "volume_field": "volume",
+          "x_field": "period"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code waterfall subtotals visualization.",
+        "key": "waterfall_subtotals",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 160
+        },
+        "position": 80,
+        "query_key": "query_waterfall_subtotals",
+        "title": "Waterfall with subtotals",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "waterfall_subtotals",
+          "subtotal_field": "subtotal",
+          "x_field": "category",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code funnel comparison visualization.",
+        "key": "funnel_comparison",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 160
+        },
+        "position": 81,
+        "query_key": "query_funnel_comparison",
+        "title": "Funnel comparison",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "funnel_comparison",
+          "series_field": "series",
+          "value_format": "integer",
+          "x_field": "stage",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code cohort triangle visualization.",
+        "key": "cohort_triangle",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 164
+        },
+        "position": 82,
+        "query_key": "query_cohort_triangle",
+        "title": "Cohort triangle",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "cohort_triangle",
+          "value_field": "value",
+          "x_field": "period",
+          "y_field": "cohort"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code survival curve visualization.",
+        "key": "survival_curve",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 164
+        },
+        "position": 83,
+        "query_key": "query_survival_curve",
+        "title": "Survival curve",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "survival_curve",
+          "series_field": "segment",
+          "value_format": "percent",
+          "x_field": "elapsed",
+          "y_field": "survival"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code kaplan meier visualization.",
+        "key": "kaplan_meier",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 168
+        },
+        "position": 84,
+        "query_key": "query_kaplan_meier",
+        "title": "Kaplan–Meier",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "kaplan_meier",
+          "series_field": "segment",
+          "value_format": "percent",
+          "x_field": "elapsed",
+          "y_field": "survival"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code cusum visualization.",
+        "key": "cusum",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 168
+        },
+        "position": 85,
+        "query_key": "query_cusum",
+        "title": "CUSUM",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "cusum",
+          "reference_line": 25,
+          "x_field": "period",
+          "y_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code geo cluster visualization.",
+        "key": "geo_cluster",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 172
+        },
+        "position": 86,
+        "query_key": "query_geo_cluster",
+        "title": "Geographic clusters",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "geo_cluster",
+          "cluster_radius": 34,
+          "latitude_field": "latitude",
+          "longitude_field": "longitude",
+          "map_fit": "data"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code geo density visualization.",
+        "key": "geo_density",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 172
+        },
+        "position": 87,
+        "query_key": "query_geo_density",
+        "title": "Geographic density",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "geo_density",
+          "density_bandwidth": 22,
+          "latitude_field": "latitude",
+          "longitude_field": "longitude",
+          "map_fit": "data"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code chord visualization.",
+        "key": "chord",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 176
+        },
+        "position": 88,
+        "query_key": "query_chord",
+        "title": "Chord diagram",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "chord",
+          "source_field": "source",
+          "target_field": "target",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code alluvial visualization.",
+        "key": "alluvial",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 6,
+          "y": 176
+        },
+        "position": 89,
+        "query_key": "query_alluvial",
+        "title": "Alluvial",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "alluvial",
+          "source_field": "source",
+          "target_field": "target",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      },
+      {
+        "content": {},
+        "description": "Low-code dependency graph visualization.",
+        "key": "dependency_graph",
+        "layout": {
+          "h": 4,
+          "w": 6,
+          "x": 0,
+          "y": 180
+        },
+        "position": 90,
+        "query_key": "query_dependency_graph",
+        "title": "Dependency graph",
+        "type": "query",
+        "visualization_config": {
+          "chart_type": "dependency_graph",
+          "source_field": "source",
+          "target_field": "target",
+          "value_field": "value"
+        },
+        "visualization_key": null
+      }
+    ],
+    "dashboard": {
+      "auto_refresh_seconds": null,
+      "description": "Every chart available through the portable low-code dashboard format.",
+      "name": "Visualization gallery",
+      "settings": {}
+    },
+    "filter_mappings": [],
+    "filters": [],
+    "format": "dash_dashboard",
+    "queries": [
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_kpi",
+        "name": "KPI data",
+        "search_path": null,
+        "statement": "SELECT 72.0 AS value, 8.4 AS comparison",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_trend",
+        "name": "Trend metric data",
+        "search_path": null,
+        "statement": "SELECT 72.0 AS value, 8.4 AS comparison",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_gauge",
+        "name": "Gauge data",
+        "search_path": null,
+        "statement": "SELECT 72.0 AS value, 8.4 AS comparison",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_progress",
+        "name": "Bullet progress data",
+        "search_path": null,
+        "statement": "SELECT 72.0 AS value, 8.4 AS comparison",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_sparkline",
+        "name": "Sparkline data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_bar",
+        "name": "Bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_horizontal_bar",
+        "name": "Horizontal bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_line",
+        "name": "Line data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_area",
+        "name": "Area data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_combo",
+        "name": "Combo data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_scatter",
+        "name": "Scatter data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_bubble",
+        "name": "Bubble data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Delhi',77.2090,28.6139,82.0,'North'),('Noida',77.3910,28.5355,68.0,'North'),('Gurugram',77.0266,28.4595,74.0,'North'),('Mumbai',72.8777,19.0760,71.0,'West'),('Navi Mumbai',73.0297,19.0330,63.0,'West'),('Bengaluru',77.5946,12.9716,66.0,'South'),('Kolkata',88.3639,22.5726,49.0,'East'),('Chennai',80.2707,13.0827,44.0,'South')) AS t(label,longitude,latitude,value,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_histogram",
+        "name": "Histogram data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_heatmap",
+        "name": "Heatmap data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('M1','C1',82.0),('M2','C1',71.0),('M3','C1',64.0),('M1','C2',76.0),('M2','C2',68.0),('M3','C2',59.0),('M1','C3',63.0),('M2','C3',57.0),('M3','C3',48.0)) AS t(period,cohort,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_pie",
+        "name": "Pie data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_donut",
+        "name": "Donut data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_funnel",
+        "name": "Funnel data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created',100.0),('Reviewed',76.0),('Approved',54.0),('Sanctioned',39.0),('Disbursed',31.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_waterfall",
+        "name": "Waterfall data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Opening',120.0),('New',48.0),('Closed',-32.0),('Write-off',-9.0),('Closing',26.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_grouped_bar",
+        "name": "Grouped bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_stacked_bar",
+        "name": "Stacked bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_normalized_bar",
+        "name": "100% stacked bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_stacked_area",
+        "name": "Stacked area data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_boxplot",
+        "name": "Box plot data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_cohort_heatmap",
+        "name": "Cohort heatmap data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('M1','C1',82.0),('M2','C1',71.0),('M3','C1',64.0),('M1','C2',76.0),('M2','C2',68.0),('M3','C2',59.0),('M1','C3',63.0),('M2','C3',57.0),('M3','C3',48.0)) AS t(period,cohort,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_calendar_heatmap",
+        "name": "Calendar heatmap data",
+        "search_path": null,
+        "statement": "SELECT d::date AS day, (extract(day from d)::int * 7 % 31) + 4 AS value FROM generate_series('2026-07-01'::date,'2026-08-31'::date,'1 day') d",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_gantt",
+        "name": "Gantt data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Discovery','2026-08-01'::date,'2026-08-05'::date,'Planning'),('Build','2026-08-04'::date,'2026-08-16'::date,'Delivery'),('Review','2026-08-14'::date,'2026-08-20'::date,'Delivery'),('Launch','2026-08-21'::date,'2026-08-24'::date,'Release')) AS t(task,start_at,end_at,phase)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_treemap",
+        "name": "Treemap data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('root',NULL,0.0,'Portfolio'),('lending','root',55.0,'Lending'),('payments','root',30.0,'Payments'),('risk','root',15.0,'Risk'),('secured','lending',30.0,'Secured'),('unsecured','lending',25.0,'Unsecured')) AS t(id,parent,value,label)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_sankey",
+        "name": "Sankey data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created','Review',100.0),('Review','Approved',68.0),('Review','Rejected',24.0),('Approved','Disbursed',51.0),('Approved','Pending',17.0)) AS t(source,target,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_map",
+        "name": "Symbol map data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Delhi',77.2090,28.6139,82.0,'North'),('Noida',77.3910,28.5355,68.0,'North'),('Gurugram',77.0266,28.4595,74.0,'North'),('Mumbai',72.8777,19.0760,71.0,'West'),('Navi Mumbai',73.0297,19.0330,63.0,'West'),('Bengaluru',77.5946,12.9716,66.0,'South'),('Kolkata',88.3639,22.5726,49.0,'East'),('Chennai',80.2707,13.0827,44.0,'South')) AS t(label,longitude,latitude,value,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_candlestick",
+        "name": "Candlestick data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_slope",
+        "name": "Slope data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_dumbbell",
+        "name": "Dumbbell data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_lollipop",
+        "name": "Lollipop data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_small_multiples",
+        "name": "Small multiples data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_error_bar",
+        "name": "Error bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_confidence_band",
+        "name": "Confidence band data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_pareto",
+        "name": "Pareto data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_range_bar",
+        "name": "Range bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_diverging_bar",
+        "name": "Diverging bar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Acquisition',32.0),('Retention',18.0),('Risk',-14.0),('Operations',9.0),('Churn',-22.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_population_pyramid",
+        "name": "Population pyramid data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('18–24','Women',24.0),('18–24','Men',-26.0),('25–34','Women',38.0),('25–34','Men',-35.0),('35–44','Women',31.0),('35–44','Men',-29.0),('45–54','Women',20.0),('45–54','Men',-22.0)) AS t(category,series,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_bump",
+        "name": "Bump chart data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',1.0),('2026-02-01'::date,'North',2.0),('2026-03-01'::date,'North',1.0),('2026-04-01'::date,'North',3.0),('2026-01-01'::date,'South',3.0),('2026-02-01'::date,'South',1.0),('2026-03-01'::date,'South',2.0),('2026-04-01'::date,'South',1.0),('2026-01-01'::date,'East',2.0),('2026-02-01'::date,'East',3.0),('2026-03-01'::date,'East',3.0),('2026-04-01'::date,'East',2.0)) AS t(period,series,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_streamgraph",
+        "name": "Streamgraph data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_violin",
+        "name": "Violin plot data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_strip_plot",
+        "name": "Strip plot data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_ecdf",
+        "name": "ECDF data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_regression_scatter",
+        "name": "Regression scatter data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_density_contour",
+        "name": "Density curve data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_radar",
+        "name": "Radar data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Speed','Current',72.0),('Quality','Current',84.0),('Cost','Current',61.0),('Reliability','Current',77.0),('Speed','Target',88.0),('Quality','Target',90.0),('Cost','Target',74.0),('Reliability','Target',86.0)) AS t(category,series,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_polar_area",
+        "name": "Polar area data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_timeline",
+        "name": "Timeline data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Application opened','2026-08-01'::date,'Customer'),('Documents received','2026-08-04'::date,'Customer'),('Credit reviewed','2026-08-07'::date,'Operations'),('Approved','2026-08-11'::date,'Decision'),('Disbursed','2026-08-14'::date,'Operations')) AS t(event,happened_at,lane)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_milestone",
+        "name": "Milestones data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Application opened','2026-08-01'::date,'Customer'),('Documents received','2026-08-04'::date,'Customer'),('Credit reviewed','2026-08-07'::date,'Operations'),('Approved','2026-08-11'::date,'Decision'),('Disbursed','2026-08-14'::date,'Operations')) AS t(event,happened_at,lane)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_control_chart",
+        "name": "Control chart data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('P1',21.0),('P2',27.0),('P3',23.0),('P4',36.0),('P5',29.0),('P6',24.0),('P7',13.0),('P8',22.0)) AS t(period,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_run_chart",
+        "name": "Run chart data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_retention_curve",
+        "name": "Retention curve data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('M0','2026-01',100.0),('M1','2026-01',78.0),('M2','2026-01',65.0),('M3','2026-01',57.0),('M0','2026-02',100.0),('M1','2026-02',82.0),('M2','2026-02',71.0),('M3','2026-02',62.0)) AS t(period,series,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_actual_vs_target",
+        "name": "Actual versus target data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_spark_bar",
+        "name": "Spark bars data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_bullet_kpi",
+        "name": "Bullet KPI data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_forecast",
+        "name": "Forecast data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_quadrant",
+        "name": "Quadrant data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('North',22.0,31.0,26.0),('South',14.0,27.0,21.0),('East',18.0,29.0,24.0),('West',25.0,38.0,32.0)) AS t(category,low,high,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_waterfall_variance",
+        "name": "Waterfall variance data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Opening',120.0),('New',48.0),('Closed',-32.0),('Write-off',-9.0),('Closing',26.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_sunburst",
+        "name": "Sunburst data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('root',NULL,0.0,'Portfolio'),('lending','root',55.0,'Lending'),('payments','root',30.0,'Payments'),('risk','root',15.0,'Risk'),('secured','lending',30.0,'Secured'),('unsecured','lending',25.0,'Unsecured')) AS t(id,parent,value,label)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_circle_pack",
+        "name": "Circle packing data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('root',NULL,0.0,'Portfolio'),('lending','root',55.0,'Lending'),('payments','root',30.0,'Payments'),('risk','root',15.0,'Risk'),('secured','lending',30.0,'Secured'),('unsecured','lending',25.0,'Unsecured')) AS t(id,parent,value,label)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_network",
+        "name": "Network data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created','Review',100.0),('Review','Approved',68.0),('Review','Rejected',24.0),('Approved','Disbursed',51.0),('Approved','Pending',17.0)) AS t(source,target,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_route_map",
+        "name": "Route map data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Delhi to Mumbai',77.2090,28.6139,72.8777,19.0760,82.0,'Primary'),('Mumbai to Bengaluru',72.8777,19.0760,77.5946,12.9716,64.0,'Primary'),('Delhi to Kolkata',77.2090,28.6139,88.3639,22.5726,47.0,'Secondary')) AS t(label,longitude,latitude,longitude2,latitude2,value,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_choropleth",
+        "name": "Choropleth data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('India','India',82.0),('Bangladesh','Bangladesh',61.0),('Sri Lanka','Sri Lanka',48.0),('Nepal','Nepal',54.0),('Pakistan','Pakistan',46.0)) AS t(label,country,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_hexbin",
+        "name": "Hexbin scatter data",
+        "search_path": null,
+        "statement": "SELECT i::float AS x, ((i * 17) % 43 + sin(i::float) * 8)::float AS y FROM generate_series(1,120) i",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_density_2d",
+        "name": "2D density contours data",
+        "search_path": null,
+        "statement": "SELECT i::float AS x, ((i * 17) % 43 + sin(i::float) * 8)::float AS y FROM generate_series(1,120) i",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_beeswarm",
+        "name": "Beeswarm data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_ridgeline",
+        "name": "Ridgeline data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',12.0),('A',16.0),('A',18.0),('A',21.0),('A',28.0),('B',19.0),('B',22.0),('B',27.0),('B',31.0),('B',39.0)) AS t(category,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_qq_plot",
+        "name": "QQ plot data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES (-1.64,-1.52,'Portfolio'),(-1.04,-0.97,'Portfolio'),(-0.67,-0.61,'Portfolio'),(-0.39,-0.31,'Portfolio'),(-0.13,-0.08,'Portfolio'),(0.13,0.18,'Portfolio'),(0.39,0.46,'Portfolio'),(0.67,0.72,'Portfolio'),(1.04,1.11,'Portfolio'),(1.64,1.73,'Portfolio')) AS t(theoretical,observed,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_correlation_matrix",
+        "name": "Correlation matrix data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Speed','Speed',1.0),('Speed','Quality',0.62),('Speed','Cost',-0.41),('Quality','Speed',0.62),('Quality','Quality',1.0),('Quality','Cost',-0.28),('Cost','Speed',-0.41),('Cost','Quality',-0.28),('Cost','Cost',1.0)) AS t(metric_x,metric_y,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_scatterplot_matrix",
+        "name": "Scatterplot matrix data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',72.0,84.0,61.0,'Core'),('B',66.0,78.0,55.0,'Core'),('C',88.0,70.0,74.0,'Growth'),('D',58.0,91.0,49.0,'Growth'),('E',79.0,82.0,68.0,'Core'),('F',63.0,74.0,81.0,'Growth')) AS t(item,speed,quality,cost,segment)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_parallel_coordinates",
+        "name": "Parallel coordinates data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('A',72.0,84.0,61.0,'Core'),('B',66.0,78.0,55.0,'Core'),('C',88.0,70.0,74.0,'Growth'),('D',58.0,91.0,49.0,'Growth'),('E',79.0,82.0,68.0,'Core'),('F',63.0,74.0,81.0,'Growth')) AS t(item,speed,quality,cost,segment)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_marimekko",
+        "name": "Marimekko data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Jan','North',34.0,28.0),('Jan','South',22.0,18.0),('Feb','North',42.0,31.0),('Feb','South',27.0,21.0),('Mar','North',38.0,35.0),('Mar','South',32.0,25.0),('Apr','North',51.0,39.0),('Apr','South',36.0,29.0)) AS t(category,series,value,value2)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_critical_path",
+        "name": "Critical path data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Discovery','2026-08-01'::date,'2026-08-05'::date,false),('Build','2026-08-04'::date,'2026-08-16'::date,true),('Review','2026-08-14'::date,'2026-08-20'::date,true),('Launch','2026-08-21'::date,'2026-08-24'::date,true)) AS t(task,start_at,end_at,critical)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_event_calendar",
+        "name": "Event calendar data",
+        "search_path": null,
+        "statement": "SELECT d::date AS day, (extract(day from d)::int * 7 % 31) + 4 AS value FROM generate_series('2026-07-01'::date,'2026-08-31'::date,'1 day') d",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_range_area",
+        "name": "Range area data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_step",
+        "name": "Step chart data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_ohlc",
+        "name": "OHLC data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-01-01'::date,'North',22.0,18.0,27.0,20.0,25.0,17.0,24.0),('2026-02-01'::date,'North',28.0,23.0,33.0,24.0,31.0,21.0,30.0),('2026-03-01'::date,'North',25.0,20.0,31.0,29.0,23.0,19.0,32.0),('2026-04-01'::date,'North',36.0,30.0,42.0,31.0,39.0,28.0,43.0),('2026-05-01'::date,'North',43.0,36.0,49.0,38.0,46.0,35.0,50.0),('2026-01-01'::date,'South',15.0,11.0,19.0,13.0,17.0,10.0,18.0),('2026-02-01'::date,'South',19.0,15.0,24.0,16.0,22.0,14.0,23.0),('2026-03-01'::date,'South',23.0,18.0,28.0,20.0,25.0,17.0,27.0),('2026-04-01'::date,'South',27.0,22.0,32.0,23.0,30.0,21.0,33.0),('2026-05-01'::date,'South',31.0,26.0,37.0,27.0,34.0,25.0,38.0)) AS t(period,series,value,low,high,open,close,candle_low,candle_high)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_volume_candlestick",
+        "name": "Volume and candlestick data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('2026-08-01'::date,31.0,38.0,28.0,36.0,1200.0),('2026-08-02'::date,36.0,41.0,33.0,35.0,980.0),('2026-08-03'::date,35.0,44.0,34.0,42.0,1560.0),('2026-08-04'::date,42.0,46.0,39.0,40.0,1100.0),('2026-08-05'::date,40.0,49.0,38.0,47.0,1720.0)) AS t(period,open,high,low,close,volume)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_waterfall_subtotals",
+        "name": "Waterfall with subtotals data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Opening',120.0,true),('New',48.0,false),('Closed',-32.0,false),('Operating subtotal',0.0,true),('Write-off',-9.0,false),('Closing',0.0,true)) AS t(category,value,subtotal)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_funnel_comparison",
+        "name": "Funnel comparison data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created','Current',100.0),('Reviewed','Current',76.0),('Approved','Current',54.0),('Disbursed','Current',31.0),('Created','Previous',100.0),('Reviewed','Previous',69.0),('Approved','Previous',47.0),('Disbursed','Previous',25.0)) AS t(stage,series,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_cohort_triangle",
+        "name": "Cohort triangle data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('M1','C1',82.0),('M2','C1',71.0),('M3','C1',64.0),('M1','C2',76.0),('M2','C2',68.0),('M1','C3',63.0)) AS t(period,cohort,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_survival_curve",
+        "name": "Survival curve data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES (0.0,'Secured',1.0),(1.0,'Secured',0.94),(2.0,'Secured',0.87),(3.0,'Secured',0.81),(4.0,'Secured',0.74),(0.0,'Unsecured',1.0),(1.0,'Unsecured',0.89),(2.0,'Unsecured',0.78),(3.0,'Unsecured',0.68),(4.0,'Unsecured',0.59)) AS t(elapsed,segment,survival)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_kaplan_meier",
+        "name": "Kaplan–Meier data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES (0.0,'Secured',1.0),(1.0,'Secured',0.94),(2.0,'Secured',0.87),(3.0,'Secured',0.81),(4.0,'Secured',0.74),(0.0,'Unsecured',1.0),(1.0,'Unsecured',0.89),(2.0,'Unsecured',0.78),(3.0,'Unsecured',0.68),(4.0,'Unsecured',0.59)) AS t(elapsed,segment,survival)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_cusum",
+        "name": "CUSUM data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('P1',21.0),('P2',27.0),('P3',23.0),('P4',36.0),('P5',29.0),('P6',24.0),('P7',13.0),('P8',22.0)) AS t(period,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_geo_cluster",
+        "name": "Geographic clusters data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Delhi',77.2090,28.6139,82.0,'North'),('Noida',77.3910,28.5355,68.0,'North'),('Gurugram',77.0266,28.4595,74.0,'North'),('Mumbai',72.8777,19.0760,71.0,'West'),('Navi Mumbai',73.0297,19.0330,63.0,'West'),('Bengaluru',77.5946,12.9716,66.0,'South'),('Kolkata',88.3639,22.5726,49.0,'East'),('Chennai',80.2707,13.0827,44.0,'South')) AS t(label,longitude,latitude,value,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_geo_density",
+        "name": "Geographic density data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Delhi',77.2090,28.6139,82.0,'North'),('Noida',77.3910,28.5355,68.0,'North'),('Gurugram',77.0266,28.4595,74.0,'North'),('Mumbai',72.8777,19.0760,71.0,'West'),('Navi Mumbai',73.0297,19.0330,63.0,'West'),('Bengaluru',77.5946,12.9716,66.0,'South'),('Kolkata',88.3639,22.5726,49.0,'East'),('Chennai',80.2707,13.0827,44.0,'South')) AS t(label,longitude,latitude,value,series)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_chord",
+        "name": "Chord diagram data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created','Review',100.0),('Review','Approved',68.0),('Review','Rejected',24.0),('Approved','Disbursed',51.0),('Approved','Pending',17.0)) AS t(source,target,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_alluvial",
+        "name": "Alluvial data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Created','Review',100.0),('Review','Approved',68.0),('Review','Rejected',24.0),('Approved','Disbursed',51.0),('Approved','Pending',17.0)) AS t(source,target,value)",
+        "variables": [],
+        "visualizations": []
+      },
+      {
+        "data_source": "dash",
+        "description": null,
+        "key": "query_dependency_graph",
+        "name": "Dependency graph data",
+        "search_path": null,
+        "statement": "SELECT * FROM (VALUES ('Schema','Queries',2.0),('Queries','API',3.0),('API','Dashboard',4.0),('Components','Dashboard',2.0),('Dashboard','Release',5.0)) AS t(source,target,value)",
+        "variables": [],
+        "visualizations": []
+      }
+    ],
+    "version": 1
+  },
+  "guidance": "Use this definition only for dashboard authoring. Action summaries use describe_summary_visualizations and its fixed helper set.",
+  "configured_chart_count": 91,
+  "expected_chart_count": 91,
+  "extra_chart_types": [],
+  "missing_chart_types": []
+}

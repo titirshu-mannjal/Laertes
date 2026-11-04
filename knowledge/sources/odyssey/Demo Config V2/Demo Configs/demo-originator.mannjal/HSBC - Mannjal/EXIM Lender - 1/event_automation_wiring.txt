@@ -1,0 +1,16 @@
+HSBC Mannjal — WSCFL-1 event automation wiring
+==============================================
+
+Register these in the product’s low-code event automation UI (or equivalent):
+
+1) INVOICE_CREATED
+   Script: Demo Configs/.../HSBC - Mannjal/WSCFL-1/invoice_raising.exs
+   Effect: Creates a “Record Disbursement • …” task per new invoice (stub record_disbursal_for_invoice_<invoice_id>).
+
+2) DISBURSAL_DETAILS_CREATED
+   Script: Demo Configs/.../HSBC - Mannjal/WSCFL-1/disbursal_details_created_repayment_task.exs
+   Effect: Creates “Create Repayments • …” when a disbursal row includes invoice_id (or udfd linked_invoice_id / invoice_id).
+
+Invoice ↔ disbursal: the DISBURSAL_DETAILS_CREATED script resolves invoice_id from the saved row/udfd, from info (task_id / task / inner_id), or from tasks on the application (single record_disbursal_for_invoice_* stub, or exactly one invoice in “has Record Disbursement task, no Create Repayments yet” state). Re-upload the script after changes.
+
+UDC: disbursal_details_ast in udc.exs compiles to disbursal_details_encoded — used on Policy data collation (“Transaction / Invoice”) and on the static “Invoice Financing and Disbursement” task (application-level table; no invoice_id in assigns). Per-invoice linkage uses invoice_raising.exs.

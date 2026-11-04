@@ -1,0 +1,330 @@
+{
+  "scope": "action_summaries_only",
+  "usage": "Pass a helper result to summary(info, title, :visualization, chart), or return it anywhere the generic recursive summary renderer accepts content.",
+  "verification": {
+    "runtime": "Exercise the owning stage or task action with representative application data and inspect the rendered summary.",
+    "diagnostics": "After reproducing a failure, call get_recent_logs with low_code_only=true and the relevant product, application, and action execution identifiers.",
+    "ingestion": "put_action stores source without executing it, so a successful write does not prove the chart works with application data."
+  },
+  "failures": [
+    "Tabular data must begin with a header row and every data row must provide the documented columns in the same order.",
+    "Measures, goals, comparisons, ranges, and distribution values must be numbers; Decimal values are supported.",
+    "Timeline and milestone dates must be Date, NaiveDateTime, DateTime, or ISO date/datetime values.",
+    "Normalize nil and optional collections before calling a helper; render a list or table empty state when there is no meaningful chart data.",
+    "Keep exact decisions, statuses, thresholds, and exceptions in checks, text, lists, or tables; a chart supplements them.",
+    "These helpers infer chart fields from headers. Do not pass dashboard visualization_config, x/y fields, card layout, or dashboard coordinates."
+  ],
+  "selection": {
+    "distribution": [
+      "histogram_chart",
+      "boxplot_chart"
+    ],
+    "composition": [
+      "pie_chart",
+      "donut_chart",
+      "stacked_bar_chart",
+      "normalized_bar_chart"
+    ],
+    "conversion": [
+      "funnel_chart"
+    ],
+    "category_comparison": [
+      "bar_chart",
+      "horizontal_bar_chart",
+      "grouped_bar_chart"
+    ],
+    "cross_tab": [
+      "heatmap_chart"
+    ],
+    "dated_events": [
+      "timeline_chart",
+      "milestone_chart"
+    ],
+    "headline_value": [
+      "metric"
+    ],
+    "ordered_trend": [
+      "line_chart",
+      "area_chart",
+      "sparkline_chart"
+    ],
+    "sequential_change": [
+      "waterfall_chart"
+    ],
+    "target_or_range": [
+      "target_chart",
+      "bullet_chart",
+      "range_chart"
+    ],
+    "value_against_goal": [
+      "meter",
+      "gauge"
+    ],
+    "value_change": [
+      "trend_metric"
+    ]
+  },
+  "visualizations": [
+    {
+      "columns": [],
+      "example": "metric(\"Approved amount\", approved_amount)",
+      "helper": "metric",
+      "purpose": "Show one headline value.",
+      "chart_type": "kpi",
+      "shape": "scalar"
+    },
+    {
+      "columns": [],
+      "example": "trend_metric(\"Monthly approvals\", current_approvals, previous_approvals)",
+      "helper": "trend_metric",
+      "purpose": "Compare a current value with its previous value.",
+      "chart_type": "trend",
+      "shape": "scalar"
+    },
+    {
+      "columns": [],
+      "example": "meter(\"FOIR utilization\", current_foir, policy_foir_limit)",
+      "helper": "meter",
+      "purpose": "Show one value against a meaningful maximum or policy limit.",
+      "chart_type": "progress",
+      "shape": "scalar"
+    },
+    {
+      "columns": [],
+      "example": "gauge(\"Completion\", completed_steps, total_steps)",
+      "helper": "gauge",
+      "purpose": "Show one value against a goal on a gauge.",
+      "chart_type": "gauge",
+      "shape": "scalar"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value"
+      ],
+      "example": "bar_chart(\"Applications by stage\", [[\"Stage\", \"Count\"], [\"Review\", 18], [\"Approval\", 7]])",
+      "helper": "bar_chart",
+      "purpose": "Compare numeric values across categories.",
+      "chart_type": "bar",
+      "shape": "two_column_table_or_key_value_items"
+    },
+    {
+      "columns": [
+        "ordered category or period",
+        "numeric value"
+      ],
+      "example": "line_chart(\"Monthly approvals\", [[\"Month\", \"Count\"], [\"2026-01\", 12], [\"2026-02\", 18]])",
+      "helper": "line_chart",
+      "purpose": "Show an ordered trend across categories or periods.",
+      "chart_type": "line",
+      "shape": "two_column_table_or_key_value_items"
+    },
+    {
+      "columns": [
+        "ordered category or period",
+        "numeric value"
+      ],
+      "example": "area_chart(\"Monthly disbursal\", [[\"Month\", \"Amount\"], [\"2026-01\", 120_000], [\"2026-02\", 175_000]])",
+      "helper": "area_chart",
+      "purpose": "Show the magnitude of an ordered trend.",
+      "chart_type": "area",
+      "shape": "two_column_table_or_key_value_items"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value"
+      ],
+      "example": "pie_chart(\"Portfolio mix\", [[\"Segment\", \"Count\"], [\"Retail\", 14], [\"Business\", 8]])",
+      "helper": "pie_chart",
+      "purpose": "Show part-to-whole composition for a small category set.",
+      "chart_type": "pie",
+      "shape": "two_column_table_or_key_value_items"
+    },
+    {
+      "columns": [
+        "ordered category or period",
+        "numeric value"
+      ],
+      "example": "sparkline_chart(\"Seven-day volume\", [[\"Day\", \"Count\"], [\"Mon\", 9], [\"Tue\", 13]])",
+      "helper": "sparkline_chart",
+      "purpose": "Show a compact ordered trend.",
+      "chart_type": "sparkline",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value"
+      ],
+      "example": "donut_chart(\"Decision mix\", [[\"Decision\", \"Count\"], [\"Approved\", 15], [\"Declined\", 4]])",
+      "helper": "donut_chart",
+      "purpose": "Show part-to-whole composition with a central total.",
+      "chart_type": "donut",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value"
+      ],
+      "example": "horizontal_bar_chart(\"Exceptions\", [[\"Reason\", \"Count\"], [\"Income document missing\", 6], [\"Address mismatch\", 3]])",
+      "helper": "horizontal_bar_chart",
+      "purpose": "Compare categories when labels are long.",
+      "chart_type": "horizontal_bar",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value",
+        "series"
+      ],
+      "example": "grouped_bar_chart(\"Applications\", [[\"Month\", \"Count\", \"Channel\"], [\"Jan\", 12, \"Branch\"], [\"Jan\", 8, \"Digital\"]])",
+      "helper": "grouped_bar_chart",
+      "purpose": "Compare multiple series within each category.",
+      "chart_type": "grouped_bar",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value",
+        "series"
+      ],
+      "example": "stacked_bar_chart(\"Stage workload\", [[\"Stage\", \"Count\", \"Priority\"], [\"Review\", 10, \"Normal\"], [\"Review\", 4, \"Urgent\"]])",
+      "helper": "stacked_bar_chart",
+      "purpose": "Compare totals and their series composition.",
+      "chart_type": "stacked_bar",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value",
+        "series"
+      ],
+      "example": "normalized_bar_chart(\"Channel mix\", [[\"Month\", \"Count\", \"Channel\"], [\"Jan\", 12, \"Branch\"], [\"Jan\", 8, \"Digital\"]])",
+      "helper": "normalized_bar_chart",
+      "purpose": "Compare percentage composition across categories.",
+      "chart_type": "normalized_bar",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "numeric value"
+      ],
+      "example": "histogram_chart(\"Processing time\", [[\"Hours\"], [12], [18], [9], [24]])",
+      "helper": "histogram_chart",
+      "purpose": "Show the distribution of one numeric measure.",
+      "chart_type": "histogram",
+      "shape": "one_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "numeric value"
+      ],
+      "example": "boxplot_chart(\"Turnaround time\", [[\"Stage\", \"Hours\"], [\"Review\", 12], [\"Review\", 18], [\"Approval\", 9]])",
+      "helper": "boxplot_chart",
+      "purpose": "Compare a numeric distribution across categories.",
+      "chart_type": "boxplot",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "x category",
+        "y category",
+        "numeric value"
+      ],
+      "example": "heatmap_chart(\"Risk matrix\", [[\"Likelihood\", \"Impact\", \"Count\"], [\"Low\", \"High\", 3], [\"High\", \"High\", 7]])",
+      "helper": "heatmap_chart",
+      "purpose": "Compare a numeric value across two categorical dimensions.",
+      "chart_type": "heatmap",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "ordered stage",
+        "numeric value"
+      ],
+      "example": "funnel_chart(\"Application funnel\", [[\"Stage\", \"Count\"], [\"Started\", 100], [\"Submitted\", 72], [\"Approved\", 31]])",
+      "helper": "funnel_chart",
+      "purpose": "Show counts or values through ordered conversion stages.",
+      "chart_type": "funnel",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "step",
+        "signed numeric change"
+      ],
+      "example": "waterfall_chart(\"Cash flow\", [[\"Item\", \"Amount\"], [\"Income\", 80_000], [\"Obligations\", -22_000], [\"Expenses\", -18_000]])",
+      "helper": "waterfall_chart",
+      "purpose": "Show sequential positive and negative contributions to a total.",
+      "chart_type": "waterfall",
+      "shape": "two_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "actual numeric value",
+        "target numeric value"
+      ],
+      "example": "target_chart(\"Branch performance\", [[\"Branch\", \"Actual\", \"Target\"], [\"North\", 82, 90], [\"West\", 76, 80]])",
+      "helper": "target_chart",
+      "purpose": "Compare actual and target values by category.",
+      "chart_type": "actual_vs_target",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "actual numeric value",
+        "target numeric value"
+      ],
+      "example": "bullet_chart(\"Policy targets\", [[\"Metric\", \"Actual\", \"Target\"], [\"Approval rate\", 68, 75]])",
+      "helper": "bullet_chart",
+      "purpose": "Show compact actual-versus-target values by category.",
+      "chart_type": "bullet_kpi",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "category",
+        "lower numeric bound",
+        "upper numeric bound"
+      ],
+      "example": "range_chart(\"Expected duration\", [[\"Stage\", \"Minimum\", \"Maximum\"], [\"Review\", 8, 18], [\"Approval\", 4, 10]])",
+      "helper": "range_chart",
+      "purpose": "Show a lower and upper bound for each category.",
+      "chart_type": "range_bar",
+      "shape": "three_column_table"
+    },
+    {
+      "columns": [
+        "ISO date or datetime",
+        "event label",
+        "optional lane"
+      ],
+      "example": "timeline_chart(\"Application history\", [[\"At\", \"Event\", \"Lane\"], [~D[2026-01-05], \"Submitted\", \"Application\"], [~D[2026-01-07], \"Reviewed\", \"Credit\"]])",
+      "helper": "timeline_chart",
+      "purpose": "Show dated events, optionally separated into lanes.",
+      "chart_type": "timeline",
+      "shape": "event_table"
+    },
+    {
+      "columns": [
+        "ISO date or datetime",
+        "milestone label",
+        "optional lane"
+      ],
+      "example": "milestone_chart(\"Decision milestones\", [[\"At\", \"Milestone\", \"Lane\"], [~D[2026-01-05], \"Submitted\", \"Application\"], [~D[2026-01-10], \"Decision due\", \"Credit\"]])",
+      "helper": "milestone_chart",
+      "purpose": "Show important dated decisions or deadlines, optionally separated into lanes.",
+      "chart_type": "milestone",
+      "shape": "event_table"
+    }
+  ],
+  "helper_count": 24
+}

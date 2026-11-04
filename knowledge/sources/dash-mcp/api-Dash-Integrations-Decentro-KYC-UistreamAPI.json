@@ -1,0 +1,124 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "classify_callback",
+      "signature": "classify_callback/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "status": "Use the function signature and documentation; this module does not declare a complete input-field contract."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "status": "The module does not document a precise return shape. Inspect its response handler before persisting or pattern matching on the result."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "generate_link",
+      "signature": "generate_link/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [],
+          "optional": [
+            "reference_id",
+            "callback_url",
+            "redirect_url",
+            "purpose",
+            "consent",
+            "uistream",
+            "skip_survey",
+            "language",
+            "pan_optional",
+            "enable_name_match",
+            "name_match_cutoff",
+            "disable_multiple_tabs",
+            "force_aadhaar",
+            "force_mobile",
+            "clear_cookies",
+            "additional_data"
+          ]
+        },
+        "note": "The module generates reference_id when omitted and applies its own session defaults."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, session_map}",
+        "failure": "{:error, string_keyed_error_map}",
+        "note": "Read the function documentation for the exact session fields and callback handling."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "generate_link",
+      "signature": "generate_link/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [],
+          "optional": [
+            "reference_id",
+            "callback_url",
+            "redirect_url",
+            "purpose",
+            "consent",
+            "uistream",
+            "skip_survey",
+            "language",
+            "pan_optional",
+            "enable_name_match",
+            "name_match_cutoff",
+            "disable_multiple_tabs",
+            "force_aadhaar",
+            "force_mobile",
+            "clear_cookies",
+            "additional_data"
+          ]
+        },
+        "note": "The module generates reference_id when omitted and applies its own session defaults."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, session_map}",
+        "failure": "{:error, string_keyed_error_map}",
+        "note": "Read the function documentation for the exact session fields and callback handling."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "normalize_callback",
+      "signature": "normalize_callback/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "status": "Use the function signature and documentation; this module does not declare a complete input-field contract."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "status": "The module does not document a precise return shape. Inspect its response handler before persisting or pattern matching on the result."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Decentro.KYC.UistreamAPI",
+  "topic": "api",
+  "provider": "decentro",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

@@ -1,0 +1,4117 @@
+{
+  "version": 1,
+  "format": "dash_dashboard",
+  "examples": {
+    "workflow": "Pass this definition to validate_dashboard, then execute_dashboard_definition before create_dashboard.",
+    "complete_gallery": "Call get_dashboard_visualization_gallery for one synthetic query and card per dashboard chart type.",
+    "geographic_dashboard": {
+      "cards": [
+        {
+          "content": {},
+          "description": null,
+          "key": "locations_card",
+          "layout": {
+            "h": 4,
+            "w": 6
+          },
+          "position": 0,
+          "query_key": "locations",
+          "title": "Locations",
+          "type": "query",
+          "visualization_config": {
+            "chart_type": "map",
+            "label_field": "label",
+            "latitude_field": "latitude",
+            "longitude_field": "longitude",
+            "map_fit": "data",
+            "series_field": "series",
+            "show_labels": true,
+            "value_field": "value"
+          },
+          "visualization_key": null
+        },
+        {
+          "content": {},
+          "description": null,
+          "key": "routes_card",
+          "layout": {
+            "h": 4,
+            "w": 6
+          },
+          "position": 6,
+          "query_key": "routes",
+          "title": "Routes",
+          "type": "query",
+          "visualization_config": {
+            "chart_type": "route_map",
+            "label_field": "label",
+            "latitude2_field": "latitude2",
+            "latitude_field": "latitude",
+            "longitude2_field": "longitude2",
+            "longitude_field": "longitude",
+            "map_fit": "data",
+            "series_field": "series",
+            "value_field": "value"
+          },
+          "visualization_key": null
+        },
+        {
+          "content": {},
+          "description": null,
+          "key": "countries_card",
+          "layout": {
+            "h": 4,
+            "w": 6
+          },
+          "position": 4,
+          "query_key": "countries",
+          "title": "Country values",
+          "type": "query",
+          "visualization_config": {
+            "boundary": "world_countries",
+            "boundary_key": "name",
+            "chart_type": "choropleth",
+            "label_field": "country",
+            "map_fit": "data",
+            "region_field": "country",
+            "value_field": "value"
+          },
+          "visualization_key": null
+        },
+        {
+          "content": {},
+          "description": null,
+          "key": "locations_card",
+          "layout": {
+            "h": 4,
+            "w": 6
+          },
+          "position": 10,
+          "query_key": "locations",
+          "title": "Location clusters",
+          "type": "query",
+          "visualization_config": {
+            "chart_type": "geo_cluster",
+            "cluster_radius": 34,
+            "label_field": "label",
+            "latitude_field": "latitude",
+            "longitude_field": "longitude",
+            "map_fit": "data"
+          },
+          "visualization_key": null
+        }
+      ],
+      "dashboard": {
+        "auto_refresh_seconds": null,
+        "description": "Data-fitted locations, routes, and country values.",
+        "name": "Geographic operations",
+        "settings": {}
+      },
+      "filter_mappings": [],
+      "filters": [],
+      "format": "dash_dashboard",
+      "queries": [
+        {
+          "data_source": "dash",
+          "description": null,
+          "key": "locations",
+          "name": "Locations",
+          "search_path": null,
+          "statement": "SELECT * FROM (VALUES ('Delhi',77.2090,28.6139,82.0,'North'),('Noida',77.3910,28.5355,68.0,'North'),('Gurugram',77.0266,28.4595,74.0,'North'),('Mumbai',72.8777,19.0760,71.0,'West'),('Navi Mumbai',73.0297,19.0330,63.0,'West'),('Bengaluru',77.5946,12.9716,66.0,'South')) AS t(label,longitude,latitude,value,series)",
+          "variables": [],
+          "visualizations": []
+        },
+        {
+          "data_source": "dash",
+          "description": null,
+          "key": "routes",
+          "name": "Routes",
+          "search_path": null,
+          "statement": "SELECT * FROM (VALUES ('Delhi to Mumbai',77.2090,28.6139,72.8777,19.0760,82.0,'Primary'),('Mumbai to Bengaluru',72.8777,19.0760,77.5946,12.9716,64.0,'Primary')) AS t(label,longitude,latitude,longitude2,latitude2,value,series)",
+          "variables": [],
+          "visualizations": []
+        },
+        {
+          "data_source": "dash",
+          "description": null,
+          "key": "countries",
+          "name": "Country values",
+          "search_path": null,
+          "statement": "SELECT * FROM (VALUES ('India',82.0),('Bangladesh',61.0),('Sri Lanka',48.0),('Nepal',54.0)) AS t(country,value)",
+          "variables": [],
+          "visualizations": []
+        }
+      ],
+      "version": 1
+    }
+  },
+  "workflow": [
+    "list_queryable_tables",
+    "get_dashboard_visualization_gallery",
+    "validate_dashboard",
+    "execute_dashboard_definition",
+    "create_dashboard",
+    "get_dashboard_preview",
+    "update_dashboard",
+    "export_dashboard"
+  ],
+  "limits": {
+    "filters": 50,
+    "queries": 100,
+    "cards": 100,
+    "table_page_size": 25,
+    "chart_data_policies": {
+      "qq_plot": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "ohlc": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "network": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "scatterplot_matrix": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "correlation_matrix": {
+        "strategy": "reject",
+        "limit": 2500
+      },
+      "funnel_comparison": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "stacked_area": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "parallel_coordinates": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "waterfall_subtotals": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "radar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "gauge": {
+        "strategy": "reject",
+        "limit": 2
+      },
+      "run_chart": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "pareto": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "donut": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "sparkline": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "grouped_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "line": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "scatter": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "trend": {
+        "strategy": "reject",
+        "limit": 2
+      },
+      "quadrant": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "bubble": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "gantt": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "kaplan_meier": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "kpi": {
+        "strategy": "reject",
+        "limit": 2
+      },
+      "beeswarm": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "alluvial": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "streamgraph": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "critical_path": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "dependency_graph": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "stacked_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "control_chart": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "survival_curve": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "geo_cluster": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "actual_vs_target": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "progress": {
+        "strategy": "reject",
+        "limit": 2
+      },
+      "candlestick": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "waterfall": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "polar_area": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "range_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "population_pyramid": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "funnel": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "error_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "retention_curve": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "range_area": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "area": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "small_multiples": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "forecast": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      },
+      "calendar_heatmap": {
+        "strategy": "reject",
+        "limit": 2500
+      },
+      "normalized_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "diverging_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "sankey": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "cusum": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "lollipop": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "timeline": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "regression_scatter": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "milestone": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "density_2d": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "cohort_heatmap": {
+        "strategy": "reject",
+        "limit": 2500
+      },
+      "cohort_triangle": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "sunburst": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "horizontal_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "geo_density": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "waterfall_variance": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "map": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "slope": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "boxplot": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "bump": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "hexbin": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "volume_candlestick": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "heatmap": {
+        "strategy": "reject",
+        "limit": 2500
+      },
+      "pie": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "violin": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "chord": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "strip_plot": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "circle_pack": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "spark_bar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "histogram": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "bullet_kpi": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "marimekko": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "dumbbell": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "choropleth": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "route_map": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "density_contour": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "combo": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "event_calendar": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "ecdf": {
+        "strategy": "sample",
+        "limit": 2000
+      },
+      "step": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "treemap": {
+        "strategy": "reject",
+        "limit": 500
+      },
+      "ridgeline": {
+        "strategy": "top_n",
+        "limit": 500
+      },
+      "confidence_band": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "package_bytes": 5000000,
+    "statement_bytes": 100000
+  },
+  "chart_types": [
+    "kpi",
+    "trend",
+    "gauge",
+    "progress",
+    "sparkline",
+    "bar",
+    "horizontal_bar",
+    "line",
+    "area",
+    "combo",
+    "scatter",
+    "bubble",
+    "histogram",
+    "heatmap",
+    "pie",
+    "donut",
+    "funnel",
+    "waterfall",
+    "grouped_bar",
+    "stacked_bar",
+    "normalized_bar",
+    "stacked_area",
+    "boxplot",
+    "cohort_heatmap",
+    "calendar_heatmap",
+    "gantt",
+    "treemap",
+    "sankey",
+    "map",
+    "candlestick",
+    "slope",
+    "dumbbell",
+    "lollipop",
+    "small_multiples",
+    "error_bar",
+    "confidence_band",
+    "pareto",
+    "range_bar",
+    "diverging_bar",
+    "population_pyramid",
+    "bump",
+    "streamgraph",
+    "violin",
+    "strip_plot",
+    "ecdf",
+    "regression_scatter",
+    "density_contour",
+    "radar",
+    "polar_area",
+    "timeline",
+    "milestone",
+    "control_chart",
+    "run_chart",
+    "retention_curve",
+    "actual_vs_target",
+    "spark_bar",
+    "bullet_kpi",
+    "forecast",
+    "quadrant",
+    "waterfall_variance",
+    "sunburst",
+    "circle_pack",
+    "network",
+    "route_map",
+    "choropleth",
+    "chord",
+    "alluvial",
+    "dependency_graph",
+    "hexbin",
+    "density_2d",
+    "beeswarm",
+    "ridgeline",
+    "qq_plot",
+    "correlation_matrix",
+    "scatterplot_matrix",
+    "parallel_coordinates",
+    "marimekko",
+    "critical_path",
+    "event_calendar",
+    "range_area",
+    "step",
+    "ohlc",
+    "volume_candlestick",
+    "waterfall_subtotals",
+    "funnel_comparison",
+    "cohort_triangle",
+    "survival_curve",
+    "kaplan_meier",
+    "cusum",
+    "geo_cluster",
+    "geo_density"
+  ],
+  "card_options": {
+    "description": "Optional one-line interpretation rendered below the card title",
+    "layout": {
+      "h": "Required positive initial height unit",
+      "w": "Required initial width from 1 through 12 columns",
+      "placement": "Cards are densely packed by the browser in definition order. Existing x and y values are accepted for compatibility but ignored.",
+      "resizing": "Chart-card resizing temporarily overrides w and h in the current browser and is not persisted to the dashboard definition."
+    }
+  },
+  "card_types": [
+    "query",
+    "text",
+    "link",
+    "heading"
+  ],
+  "chart_catalog": {
+    "qq_plot": {
+      "type": "qq_plot",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "ohlc": {
+      "type": "ohlc",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "close_field": "quantitative",
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "open_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "open_field",
+        "high_field",
+        "low_field",
+        "close_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "network": {
+      "type": "network",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "source_field": "categorical",
+        "target_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "source_field",
+        "target_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "scatterplot_matrix": {
+      "type": "scatterplot_matrix",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "dimension_fields": "quantitative_fields"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "dimension_fields"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "correlation_matrix": {
+      "type": "correlation_matrix",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2500
+      }
+    },
+    "funnel_comparison": {
+      "type": "funnel_comparison",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "stacked_area": {
+      "type": "stacked_area",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "parallel_coordinates": {
+      "type": "parallel_coordinates",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "dimension_fields": "quantitative_fields",
+        "id_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "id_field",
+        "dimension_fields"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "waterfall_subtotals": {
+      "type": "waterfall_subtotals",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "subtotal_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "subtotal_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "radar": {
+      "type": "radar",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "gauge": {
+      "type": "gauge",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2
+      }
+    },
+    "run_chart": {
+      "type": "run_chart",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "pareto": {
+      "type": "pareto",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "donut": {
+      "type": "donut",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "sparkline": {
+      "type": "sparkline",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "grouped_bar": {
+      "type": "grouped_bar",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "line": {
+      "type": "line",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "scatter": {
+      "type": "scatter",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "trend": {
+      "type": "trend",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "comparison_field": "quantitative",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "value_field",
+        "comparison_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2
+      }
+    },
+    "quadrant": {
+      "type": "quadrant",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "bubble": {
+      "type": "bubble",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "size_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "size_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "gantt": {
+      "type": "gantt",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "end_field": "temporal",
+        "start_field": "temporal",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "start_field",
+        "end_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "kaplan_meier": {
+      "type": "kaplan_meier",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "kpi": {
+      "type": "kpi",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2
+      }
+    },
+    "beeswarm": {
+      "type": "beeswarm",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "alluvial": {
+      "type": "alluvial",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "source_field": "categorical",
+        "target_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "source_field",
+        "target_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "streamgraph": {
+      "type": "streamgraph",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "critical_path": {
+      "type": "critical_path",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "critical_field": "categorical",
+        "end_field": "temporal",
+        "start_field": "temporal",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "start_field",
+        "end_field",
+        "critical_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "dependency_graph": {
+      "type": "dependency_graph",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "source_field": "categorical",
+        "target_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "source_field",
+        "target_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "stacked_bar": {
+      "type": "stacked_bar",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "control_chart": {
+      "type": "control_chart",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "survival_curve": {
+      "type": "survival_curve",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "geo_cluster": {
+      "type": "geo_cluster",
+      "family": "extended",
+      "defaults": {
+        "cluster_radius": 34,
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "map_fit": "data",
+        "map_padding": 24,
+        "projection": "mercator",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "latitude_field": "quantitative",
+        "longitude_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "longitude_field",
+        "latitude_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "actual_vs_target": {
+      "type": "actual_vs_target",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y2_field": "quantitative",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "y2_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "progress": {
+      "type": "progress",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2
+      }
+    },
+    "candlestick": {
+      "type": "candlestick",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "close_field": "quantitative",
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "open_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "open_field",
+        "high_field",
+        "low_field",
+        "close_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "waterfall": {
+      "type": "waterfall",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "polar_area": {
+      "type": "polar_area",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "range_bar": {
+      "type": "range_bar",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "population_pyramid": {
+      "type": "population_pyramid",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "funnel": {
+      "type": "funnel",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "error_bar": {
+      "type": "error_bar",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "retention_curve": {
+      "type": "retention_curve",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "range_area": {
+      "type": "range_area",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "area": {
+      "type": "area",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "small_multiples": {
+      "type": "small_multiples",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "facet_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "facet_field",
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "forecast": {
+      "type": "forecast",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "time_bucket",
+        "limit": 2000
+      }
+    },
+    "calendar_heatmap": {
+      "type": "calendar_heatmap",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2500
+      }
+    },
+    "normalized_bar": {
+      "type": "normalized_bar",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "diverging_bar": {
+      "type": "diverging_bar",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "sankey": {
+      "type": "sankey",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "source_field": "categorical",
+        "target_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "source_field",
+        "target_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "cusum": {
+      "type": "cusum",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "lollipop": {
+      "type": "lollipop",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "timeline": {
+      "type": "timeline",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "label_field": "categorical",
+        "start_field": "temporal"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "start_field",
+        "label_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "regression_scatter": {
+      "type": "regression_scatter",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "bar": {
+      "type": "bar",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "milestone": {
+      "type": "milestone",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "label_field": "categorical",
+        "start_field": "temporal"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "start_field",
+        "label_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "density_2d": {
+      "type": "density_2d",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "cohort_heatmap": {
+      "type": "cohort_heatmap",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2500
+      }
+    },
+    "cohort_triangle": {
+      "type": "cohort_triangle",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "sunburst": {
+      "type": "sunburst",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "id_field": "categorical",
+        "parent_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "id_field",
+        "parent_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "horizontal_bar": {
+      "type": "horizontal_bar",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "geo_density": {
+      "type": "geo_density",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "density_bandwidth": 22,
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "map_fit": "data",
+        "map_padding": 24,
+        "projection": "mercator",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "latitude_field": "quantitative",
+        "longitude_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "longitude_field",
+        "latitude_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "waterfall_variance": {
+      "type": "waterfall_variance",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "map": {
+      "type": "map",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "map_fit": "data",
+        "map_padding": 24,
+        "projection": "mercator",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "latitude_field": "quantitative",
+        "longitude_field": "quantitative",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "longitude_field",
+        "latitude_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "slope": {
+      "type": "slope",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "boxplot": {
+      "type": "boxplot",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "bump": {
+      "type": "bump",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "hexbin": {
+      "type": "hexbin",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "volume_candlestick": {
+      "type": "volume_candlestick",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "close_field": "quantitative",
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "open_field": "quantitative",
+        "volume_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "open_field",
+        "high_field",
+        "low_field",
+        "close_field",
+        "volume_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "heatmap": {
+      "type": "heatmap",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "value_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 2500
+      }
+    },
+    "pie": {
+      "type": "pie",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "violin": {
+      "type": "violin",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "chord": {
+      "type": "chord",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "source_field": "categorical",
+        "target_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "source_field",
+        "target_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "strip_plot": {
+      "type": "strip_plot",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "circle_pack": {
+      "type": "circle_pack",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "id_field": "categorical",
+        "parent_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "id_field",
+        "parent_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "spark_bar": {
+      "type": "spark_bar",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "histogram": {
+      "type": "histogram",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "bullet_kpi": {
+      "type": "bullet_kpi",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y2_field": "quantitative",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "y2_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "marimekko": {
+      "type": "marimekko",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "series_field": "categorical",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "series_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "dumbbell": {
+      "type": "dumbbell",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "choropleth": {
+      "type": "choropleth",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "map_fit": "data",
+        "map_padding": 24,
+        "projection": "mercator",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "label_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "value_field",
+        "label_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "route_map": {
+      "type": "route_map",
+      "family": "advanced",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "map_fit": "data",
+        "map_padding": 24,
+        "projection": "mercator",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "latitude2_field": "quantitative",
+        "latitude_field": "quantitative",
+        "longitude2_field": "quantitative",
+        "longitude_field": "quantitative",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "longitude_field",
+        "latitude_field",
+        "longitude2_field",
+        "latitude2_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdvancedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "density_contour": {
+      "type": "density_contour",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "combo": {
+      "type": "combo",
+      "family": "core",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y2_field": "quantitative",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "y2_field"
+      ],
+      "builder": "Dash.Dashboards.Vega",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "event_calendar": {
+      "type": "event_calendar",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "ecdf": {
+      "type": "ecdf",
+      "family": "preset",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.PresetCharts",
+      "data_policy": {
+        "strategy": "sample",
+        "limit": 2000
+      }
+    },
+    "step": {
+      "type": "step",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "treemap": {
+      "type": "treemap",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "id_field": "categorical",
+        "parent_field": "categorical",
+        "value_field": "quantitative"
+      },
+      "renderer": "vega",
+      "capabilities": {
+        "tooltip": true,
+        "brush": false,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": false
+      },
+      "required_fields": [
+        "id_field",
+        "parent_field",
+        "value_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "reject",
+        "limit": 500
+      }
+    },
+    "ridgeline": {
+      "type": "ridgeline",
+      "family": "extended",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.ExtendedCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    },
+    "confidence_band": {
+      "type": "confidence_band",
+      "family": "additional",
+      "defaults": {
+        "currency": "INR",
+        "export_scale": 2,
+        "labels": "auto",
+        "locale": "en-IN",
+        "timezone": "UTC",
+        "value_format": "auto"
+      },
+      "field_types": {
+        "high_field": "quantitative",
+        "low_field": "quantitative",
+        "x_field": "categorical",
+        "y_field": "quantitative"
+      },
+      "renderer": "vega_lite",
+      "capabilities": {
+        "tooltip": true,
+        "brush": true,
+        "click_filter": true,
+        "data_table": true,
+        "drilldown": true,
+        "png_export": true,
+        "svg_export": true,
+        "zoom": true
+      },
+      "required_fields": [
+        "x_field",
+        "y_field",
+        "low_field",
+        "high_field"
+      ],
+      "builder": "Dash.Dashboards.Vega.AdditionalCharts",
+      "data_policy": {
+        "strategy": "top_n",
+        "limit": 500
+      }
+    }
+  },
+  "chart_guidance": {
+    "compact": "kpi, trend, gauge, progress, sparkline, or spark_bar",
+    "target": "progress or gauge",
+    "relationship": "scatter or bubble",
+    "operations": "gantt, timeline, milestone, control_chart, or run_chart",
+    "distribution": "histogram",
+    "planning": "forecast, actual_vs_target, bullet_kpi, or quadrant",
+    "hierarchy": "treemap, sunburst, or circle_pack",
+    "time_series": "line, area, or sparkline",
+    "comparison": "bar or horizontal_bar",
+    "composition": "donut or pie",
+    "conversion": "funnel",
+    "flow_and_network": "sankey or network",
+    "geography": "map, route_map, choropleth, geo_cluster, or geo_density",
+    "matrix": "heatmap",
+    "ranking": "bump, slope, lollipop, or population_pyramid",
+    "statistical": "boxplot, violin, strip_plot, ecdf, density_contour, error_bar, confidence_band, or regression_scatter",
+    "variance": "pareto, diverging_bar, waterfall, waterfall_variance, range_bar, or dumbbell"
+  },
+  "dashboard_keys": [
+    "name",
+    "description",
+    "settings",
+    "auto_refresh_seconds"
+  ],
+  "filter_types": [
+    "text",
+    "number",
+    "date",
+    "date_range",
+    "select"
+  ],
+  "query_keys": [
+    "key",
+    "name",
+    "description",
+    "statement",
+    "data_source",
+    "search_path",
+    "variables",
+    "visualizations"
+  ],
+  "query_variables": "Use {{variable_name}} placeholders. Declare author-controlled variables in queries[].variables and connect filters through filter_mappings.",
+  "root_keys": [
+    "format",
+    "version",
+    "dashboard",
+    "queries",
+    "cards",
+    "filters",
+    "filter_mappings"
+  ],
+  "viewer_variables": {
+    "description": "Reserved variables are injected by Dash and cannot be supplied or overridden by dashboard filters.",
+    "names": [
+      "current_user_id",
+      "current_user_name",
+      "current_user_email",
+      "current_user_admin",
+      "current_user_super_user",
+      "current_user_organisation_id",
+      "current_user_role_ids",
+      "current_user_role_names",
+      "current_user_roles_json"
+    ]
+  },
+  "visualization_options": {
+    "labels": "auto (default), always, or never; direct labels are added when they remain readable",
+    "drilldown": "When a mark represents a navigable record, set an application-relative drilldown_path; :field placeholders are replaced from the clicked datum and must name query-result fields",
+    "interaction": "Prefer one meaningful interaction per chart: click to filter related cards, brush an ordered range, or drill into the represented record. Do not add interaction without a useful outcome. zoom enables brush/pan with reset; chart cards provide PNG, SVG, and CSV export",
+    "value_format": "auto (default), number, integer, currency, or percent",
+    "geography": {
+      "boundary": "world_countries joins query rows to the bundled country atlas",
+      "cluster_radius": "Geographic cluster radius from 16 through 96 pixels; default 34. Clusters recalculate with zoom and selecting a multi-point cluster zooms into its members.",
+      "custom_geometry": "Choropleths may provide GeoJSON Feature or geometry objects through geojson_field",
+      "density_bandwidth": "Geographic density smoothing from 4 through 80 pixels; default 22",
+      "map_fit": "data (default) fits the query coordinates or regions; world keeps the complete atlas visible",
+      "map_padding": "Inner map padding in pixels from 8 through 80; default 24",
+      "region_join": "Set region_field to the query column and boundary_key to name for country joins",
+      "show_labels": "Show point labels on symbol maps"
+    },
+    "analysis": "calculation supports cumulative and moving_average with window_size; reference_line and reference bands add benchmarks",
+    "axes": "x_title, y_title, x_scale and y_scale configure axes; color_domain and color_range provide explicit category mappings",
+    "brush_to_filter": "For useful time-range exploration, set brush_filter_name and brush_field; the named dashboard filter must be declared and connected through filter_mappings",
+    "click_to_filter": "When selecting a category is a useful next step, set filter_name and filter_field to apply a declared dashboard filter from a clicked chart mark; connect that filter through filter_mappings",
+    "color_mode": "auto (default) and categorical use the theme's distinct category colors; primary intentionally repeats the primary color; status maps recognized status labels to semantic success, warning, error, and info colors with a neutral fallback; sequential uses an ordered light-to-dark scale",
+    "donut_summary": "Donuts show their summed value in the centre; center_label changes the supporting label",
+    "kpi_context": "Use comparison_field with optional comparison_label and comparison_format; trend_field plus trend_value_field adds a sparkline",
+    "locale_formatting": "value_format also supports date, datetime, and duration; locale, currency, and timezone override en-IN, INR, and UTC defaults"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "runtime": "Source must set orchestrator and workflow_config = [executor_module, encoded_execute_function].",
+  "files": "Exactly one UTF-8 Elixir file. encoded_execute_function must be a string.",
+  "summary": "A product workflow source selects an orchestrator and encoded executor function.",
+  "example": "orchestrator = MyApp.WorkflowOrchestrator\nworkflow_config = [MyApp.WorkflowExecutor, encoded_execute_function]",
+  "ownership": "product"
+}

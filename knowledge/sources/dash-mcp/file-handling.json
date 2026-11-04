@@ -1,0 +1,94 @@
+{
+  "functions": [
+    {
+      "input": "{:get, url}, {:get, url, headers}, or {method, url, headers, body}",
+      "name": "download_file_api/1",
+      "output": "Finch.Response; raises when the request fails",
+      "effect": "makes an HTTP request"
+    },
+    {
+      "input": "map containing binary content",
+      "name": "encrypt_content/1",
+      "output": "the map with encrypted content and base64 iv",
+      "effect": "none"
+    },
+    {
+      "input": "map containing content and content_type",
+      "name": "write_to_file/1",
+      "output": "the map with file_name and file_path",
+      "effect": "writes a temporary file"
+    },
+    {
+      "input": "map containing file_path and file_name",
+      "name": "upload_to_s3/1",
+      "output": "the map with s3_key and aws_attachment_key",
+      "effect": "uploads the file to S3"
+    },
+    {
+      "input": "uploaded file map with s3_key, content_type, content_length, file_name, aws_attachment_key, and iv",
+      "name": "make_attachments_map/1",
+      "output": "encrypted S3 attachment map keyed by aws_attachment_key",
+      "effect": "none"
+    },
+    {
+      "input": "binary content, client_name, optional content_type",
+      "name": "upload_content_attachment/3",
+      "output": "encrypted S3 attachment map keyed by aws_attachment_key",
+      "effect": "writes encrypted content to S3 and schedules temporary-file cleanup"
+    },
+    {
+      "input": "Finch.Response or {:ok, Finch.Response}, optional client_name",
+      "name": "upload_response_attachment/2",
+      "output": "encrypted S3 attachment map keyed by aws_attachment_key",
+      "effect": "stores the raw response body"
+    },
+    {
+      "input": "HTTP method, URL, request body map, client_name",
+      "name": "upload_request_attachment/4",
+      "output": "encrypted S3 attachment map keyed by aws_attachment_key",
+      "effect": "stores request method, URL, and body without headers"
+    },
+    {
+      "input": "attachment map",
+      "name": "get_file_urls/1",
+      "output": "list of tokenized file API URLs",
+      "effect": "creates file access tokens"
+    },
+    {
+      "input": "attachment map and optional filename_in_query/token_in_path keyword options",
+      "name": "get_file_urls_with_file_name/2",
+      "output": "list of tokenized file API URLs with filenames",
+      "effect": "creates file access tokens"
+    },
+    {
+      "input": "one attachment metadata map with s3_path, iv, client_name",
+      "name": "download_s3_file/1",
+      "output": "{:file, tmp_path} for multipart upload; invalid metadata returns \"\"",
+      "effect": "decrypts S3 content to a temporary file"
+    },
+    {
+      "input": "Finch.Response",
+      "name": "parse_response/1",
+      "output": "%{content_length: integer, content_type: string, content: binary}",
+      "effect": "none"
+    },
+    {
+      "input": "file map with file_path; optional cleanup timeout for remove_file/2",
+      "name": "remove_file/1",
+      "output": "the same file map",
+      "effect": "schedules temporary-file deletion"
+    }
+  ],
+  "module": "Dash.Integrations.Utils.FileUtils",
+  "topic": "file_handling",
+  "attachment_metadata": {
+    "rule": "Return the attachment delta separately from the JSON-safe business result.",
+    "shape": "%{aws_attachment_key => %{\"s3_path\" => s3_path, \"iv\" => iv, \"client_name\" => name, \"client_type\" => mime_type, \"client_size\" => byte_count, \"client_last_modified\" => timestamp}}",
+    "workflow_delta": "%{add: attachments_map, delete: [s3_path]}"
+  },
+  "document_converter": {
+    "functions": [],
+    "module": "Dash.Integrations.DocumentConverter",
+    "note": "These functions work with local paths or HTML and return conversion results; they do not produce encrypted attachment metadata."
+  }
+}

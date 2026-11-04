@@ -1,0 +1,19 @@
+target_path,source_sheet,source_cell
+sole_proprietorships[0].applicant_type,cam,A11
+sole_proprietorships[0].name,cam,B11
+sole_proprietorships[0].sole_proprietorship_credit_info[0].credit_bureau,cam,B116
+sole_proprietorships[0].sole_proprietorship_credit_info[0].credit_score,cam,C116
+sole_proprietorships[0].sole_proprietorship_credit_info[0].scored_score_date,cam,D116
+sole_proprietorships[1].applicant_type,cam,A12
+sole_proprietorships[1].name,cam,B12
+sole_proprietorships[1].mobile_number,cam,D104
+sole_proprietorships[1].sole_proprietorship_kyc_info[0].document_type,cam,A109
+sole_proprietorships[1].sole_proprietorship_kyc_info[1].document_type,cam,A110
+sole_proprietorships[1].sole_proprietorship_kyc_info[2].document_type,cam,A111
+sole_proprietorships[1].sole_proprietorship_kyc_info[3].document_type,cam,A112
+sole_proprietorships[1].sole_proprietorship_credit_info[0].credit_bureau,cam,B117
+sole_proprietorships[1].sole_proprietorship_credit_info[0].credit_score,cam,C117
+sole_proprietorships[1].sole_proprietorship_credit_info[0].scored_score_date,cam,D117
+property_info[0].udfd.Gold Item Reference*,Gold Items,A5
+property_info[1].udfd.Gold Item Reference*,Gold Items,A6
+property_info[2].udfd.Gold Item Reference*,Gold Items,A7

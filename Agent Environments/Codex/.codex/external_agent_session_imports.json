@@ -1,0 +1,41 @@
+{
+  "records": [
+    {
+      "source_path": "/home/mannjal/.claude/projects/-home-mannjal/1cc9fed2-782e-4eb8-87b8-10701bf750b0.jsonl",
+      "content_sha256": "a7f40537b0dca34ec2e6c17e70ae4058449bb75be81479ac500834e2682ee05a",
+      "imported_thread_id": "01a09bbc-cc48-7d32-9d48-13fab89317cb",
+      "imported_at": 1789319236,
+      "source_modified_at": 1787617638000000000,
+      "connector_names": [],
+      "title": "/plugin marketplace add DietrichGebert/ponytail"
+    },
+    {
+      "source_path": "/home/mannjal/.claude/projects/-home-mannjal/a49cc646-b778-4a4a-a784-678e7e9282b0.jsonl",
+      "content_sha256": "3721a2523c4ae4ce22de04a18ed72b4cc4e3f7435daa696db811d4dcdf8f17c2",
+      "imported_thread_id": "01a09bbc-cc49-76f3-aae9-b98eeed76b49",
+      "imported_at": 1789319236,
+      "source_modified_at": 1787623746000000000,
+      "connector_names": [],
+      "title": "Using Claude"
+    },
+    {
+      "source_path": "/home/mannjal/.claude/projects/-home-mannjal-Downloads/f5bce269-807d-4f92-9ed5-ad4e9ef436ee.jsonl",
+      "content_sha256": "aaae1291b2a0331da7c782dab57637a4ec2722ce78435c60309a73ab1ff4bb90",
+      "imported_thread_id": "01a09bbc-cc5c-74d0-abf1-235d4bd153c8",
+      "imported_at": 1789319236,
+      "source_modified_at": 1786961120000000000,
+      "connector_names": [],
+      "title": "Certificate of assay form not saving"
+    },
+    {
+      "source_path": "/home/mannjal/.claude/projects/-home-mannjal-Downloads/90496944-9714-4105-9098-597928f33d6f.jsonl",
+      "content_sha256": "ab61c862038a857bf4ad259b9fdcea9b74fa70bbb8f3acf6b54c6a069b3de01f",
+      "imported_thread_id": "01a09bbc-cc5a-7282-bff8-ce9850f00df3",
+      "imported_at": 1789319236,
+      "source_modified_at": 1788226058000000000,
+      "connector_names": [],
+      "title": "Certificate of assay form not saving"
+    }
+  ],
+  "detected_connector_records": []
+}

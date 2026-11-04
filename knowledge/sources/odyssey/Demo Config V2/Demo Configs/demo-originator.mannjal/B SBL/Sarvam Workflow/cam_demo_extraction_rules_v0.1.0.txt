@@ -1,0 +1,27 @@
+CAM DEMO CORE EXTRACTION RULES v0.1.0
+
+1. Return one JSON object matching the supplied response schema.
+2. Return no prose before or after the JSON.
+3. Do not fabricate values.
+4. Use null when a scalar field is not present or cannot be determined safely.
+5. Use [] when a repeatable section is absent.
+6. Preserve applicant order from the CAM source.
+7. Use sequence values 1, 2, 3 and 4 in source order.
+8. Prefer explicitly stated final/recommended values over independently calculated values.
+9. Remove currency symbols and grouping commas when returning numeric amounts.
+10. Return percentages as numeric percentage values, not decimal fractions.
+11. Preserve raw text in fields ending with `_raw`.
+12. Normalize only product and profile_segment.
+13. Use NOT_FOUND when both raw and normalized values are absent.
+14. Use an appropriate non-success normalization status when raw text exists but no allowed normalized enum can be selected.
+15. Do not expose PAN, Aadhaar, phone, email or bank-account numbers.
+16. Do not create source_evidence or conflicts.
+17. Limit applicants to 4, deviations to 5 and review_issues to 10.
+18. Keep descriptions concise.
+19. Add a review issue only when the ambiguity materially affects a retained demo field.
+20. Do not include keys outside the response schema.
+21. Do not reproduce Markdown tables in the output.
+22. Do not repeat the same value in explanatory prose.
+23. Do not return an empty applicant object.
+24. Do not calculate missing FOIR, IIR, LTV, LCR, EMI or loan amounts.
+25. Perform a final self-check that all required root keys are present.

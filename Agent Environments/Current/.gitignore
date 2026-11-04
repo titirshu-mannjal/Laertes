@@ -1,0 +1,14 @@
+**/auth.json
+**/.credentials.json
+**/.env
+**/.env.*
+**/*.sqlite*
+**/*.db
+**/history.jsonl
+**/session_index.jsonl
+**/node_modules/
+**/__pycache__/
+**/.git/
+**/shell-snapshots/
+**/session-env/
+**/paste-cache/

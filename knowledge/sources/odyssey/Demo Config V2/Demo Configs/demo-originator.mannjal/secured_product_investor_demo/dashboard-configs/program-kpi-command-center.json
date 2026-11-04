@@ -1,0 +1,431 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Program KPI Command Center",
+    "description": "Read-only executive monitoring for one lending program using the dashboard reporting layer.",
+    "auto_refresh_seconds": 300,
+    "settings": {
+      "locale": "en-IN",
+      "currency": "INR",
+      "timezone": "Asia/Kolkata"
+    }
+  },
+  "queries": [
+    {
+      "key": "status_mix",
+      "name": "Applications by status",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(a.status,'Unknown') AS status, COUNT(*)::numeric AS application_count FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "stage_mix",
+      "name": "Applications by completed stage",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(NULLIF(a.completed_stage,''),'Not started') AS stage, COUNT(*)::numeric AS application_count FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "monthly_intake",
+      "name": "Monthly application intake",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT date_trunc('month',a.inserted_at)::date AS month, COUNT(*)::numeric AS application_count, 100::numeric AS target FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 1",
+      "visualizations": []
+    },
+    {
+      "key": "monthly_amount",
+      "name": "Requested loan amount by month",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT date_trunc('month',a.inserted_at)::date AS month, COALESCE(SUM(lr.applied_loan_amount),0)::numeric AS requested_amount FROM applications a LEFT JOIN loan_requirements lr ON lr.application_id=a.id WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 1",
+      "visualizations": []
+    },
+    {
+      "key": "branch_volume",
+      "name": "Application volume by branch",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(a.branch_name,'Unassigned') AS branch, COUNT(*)::numeric AS application_count FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "branch_status",
+      "name": "Applications by branch and status",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(a.branch_name,'Unassigned') AS branch, COALESCE(a.status,'Unknown') AS status, COUNT(*)::numeric AS application_count FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1,2 ORDER BY 1,3 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "branch_performance",
+      "name": "Branch performance comparison",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(a.branch_name,'Unassigned') AS branch, COUNT(*)::numeric AS application_volume, 100.0*COUNT(*) FILTER (WHERE lower(a.status) IN ('approved','completed'))/NULLIF(COUNT(*),0) AS approval_rate FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "amount_time",
+      "name": "Application amount versus processing time",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT a.id::text AS application_id, COALESCE(lr.applied_loan_amount,0)::numeric AS requested_amount, EXTRACT(EPOCH FROM (a.updated_at-a.inserted_at))/86400.0 AS processing_days FROM applications a LEFT JOIN loan_requirements lr ON lr.application_id=a.id WHERE COALESCE(a.archived,false)=false ORDER BY 2 DESC LIMIT 500",
+      "visualizations": []
+    },
+    {
+      "key": "check_quality",
+      "name": "Check concentration",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(c.stage,'Unknown') AS stage, CASE WHEN c.checks IS NULL OR c.checks='{}'::jsonb THEN 'No recorded checks' ELSE 'Recorded checks' END AS check_state, COUNT(*)::numeric AS check_count FROM checks c GROUP BY 1,2 ORDER BY 1,3 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "contributors",
+      "name": "Positive and negative KPI contributors",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(a.branch_name,'Unassigned') AS contributor, (COUNT(*) FILTER (WHERE lower(a.status) IN ('approved','completed'))-COUNT(*) FILTER (WHERE lower(a.status) IN ('rejected','cancelled')))::numeric AS variance FROM applications a WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC",
+      "visualizations": []
+    },
+    {
+      "key": "top_contributors",
+      "name": "Top contributors",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT COALESCE(u.name,'Unassigned') AS owner, COUNT(*)::numeric AS application_count FROM applications a LEFT JOIN users u ON u.id=a.assigned_to_id WHERE COALESCE(a.archived,false)=false GROUP BY 1 ORDER BY 2 DESC LIMIT 20",
+      "visualizations": []
+    },
+    {
+      "key": "detail",
+      "name": "Application detail",
+      "description": null,
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "statement": "SELECT a.mannjal_id AS application_id, p.name AS program, a.status, a.completed_stage AS stage, a.branch_name AS branch, u.name AS assigned_owner, lr.applied_loan_amount/10000000.0 AS requested_amount_crore, a.inserted_at AS created_date, a.updated_at AS updated_date, EXTRACT(EPOCH FROM (a.updated_at-a.inserted_at))/86400.0 AS processing_days FROM applications a LEFT JOIN products p ON p.id=a.product_id LEFT JOIN users u ON u.id=a.assigned_to_id LEFT JOIN loan_requirements lr ON lr.application_id=a.id WHERE COALESCE(a.archived,false)=false ORDER BY a.updated_at DESC LIMIT 500",
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "status_mix_card",
+      "type": "query",
+      "title": "Applications by status",
+      "description": null,
+      "query_key": "status_mix",
+      "visualization_config": {
+        "chart_type": "donut",
+        "x_field": "status",
+        "y_field": "application_count",
+        "color_mode": "status",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 7,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "stage_mix_card",
+      "type": "query",
+      "title": "Completed stage distribution",
+      "description": null,
+      "query_key": "stage_mix",
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "stage",
+        "y_field": "application_count",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 8,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "intake_card",
+      "type": "query",
+      "title": "Monthly application intake",
+      "description": null,
+      "query_key": "monthly_intake",
+      "visualization_config": {
+        "chart_type": "line",
+        "x_field": "month",
+        "y_field": "application_count",
+        "reference_line": 100,
+        "reference_label": "Target",
+        "value_format": "integer",
+        "zoom": true
+      },
+      "content": {},
+      "position": 9,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "amount_card",
+      "type": "query",
+      "title": "Requested loan amount by month",
+      "description": null,
+      "query_key": "monthly_amount",
+      "visualization_config": {
+        "chart_type": "area",
+        "x_field": "month",
+        "y_field": "requested_amount",
+        "value_format": "currency"
+      },
+      "content": {},
+      "position": 10,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "branch_volume_card",
+      "type": "query",
+      "title": "Application volume by branch",
+      "description": null,
+      "query_key": "branch_volume",
+      "visualization_config": {
+        "chart_type": "bar",
+        "x_field": "branch",
+        "y_field": "application_count",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 11,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "branch_status_card",
+      "type": "query",
+      "title": "Branch and status",
+      "description": null,
+      "query_key": "branch_status",
+      "visualization_config": {
+        "chart_type": "stacked_bar",
+        "x_field": "branch",
+        "y_field": "application_count",
+        "series_field": "status",
+        "color_mode": "status",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 12,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "branch_perf_card",
+      "type": "query",
+      "title": "Branch performance comparison",
+      "description": null,
+      "query_key": "branch_performance",
+      "visualization_config": {
+        "chart_type": "grouped_bar",
+        "x_field": "branch",
+        "y_field": "application_volume",
+        "series_field": "approval_rate",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 13,
+      "layout": {
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "key": "amount_time_card",
+      "type": "query",
+      "title": "Amount versus processing time",
+      "description": null,
+      "query_key": "amount_time",
+      "visualization_config": {
+        "chart_type": "scatter",
+        "x_field": "requested_amount",
+        "y_field": "processing_days",
+        "value_format": "auto"
+      },
+      "content": {},
+      "position": 16,
+      "layout": {
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "key": "check_quality_card",
+      "type": "query",
+      "title": "Check concentration",
+      "description": null,
+      "query_key": "check_quality",
+      "visualization_config": {
+        "chart_type": "heatmap",
+        "x_field": "check_state",
+        "y_field": "stage",
+        "value_field": "check_count",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 17,
+      "layout": {
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "key": "contributors_card",
+      "type": "query",
+      "title": "Positive and negative contributors",
+      "description": null,
+      "query_key": "contributors",
+      "visualization_config": {
+        "chart_type": "waterfall_variance",
+        "x_field": "contributor",
+        "y_field": "variance",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 18,
+      "layout": {
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "key": "top_contributors_card",
+      "type": "query",
+      "title": "Top contributors",
+      "description": null,
+      "query_key": "top_contributors",
+      "visualization_config": {
+        "chart_type": "pareto",
+        "x_field": "owner",
+        "y_field": "application_count",
+        "value_format": "integer"
+      },
+      "content": {},
+      "position": 19,
+      "layout": {
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "key": "detail_card",
+      "type": "query",
+      "title": "Application detail (₹ Cr)",
+      "description": "Application detail with requested amounts converted from INR to crores (₹ Cr).",
+      "query_key": "detail",
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "status",
+        "y_field": "requested_amount_crore",
+        "value_format": "currency"
+      },
+      "content": {},
+      "position": 20,
+      "layout": {
+        "w": 12,
+        "h": 8
+      }
+    }
+  ],
+  "filters": [
+    {
+      "name": "program",
+      "label": "Program / product",
+      "type": "select",
+      "config": {},
+      "position": 0,
+      "key": "program",
+      "widget": "select"
+    },
+    {
+      "name": "reporting_period",
+      "label": "Reporting period",
+      "type": "date_range",
+      "config": {},
+      "position": 1,
+      "key": "reporting_period",
+      "widget": "input"
+    },
+    {
+      "name": "branch",
+      "label": "Branch",
+      "type": "select",
+      "config": {},
+      "position": 2,
+      "key": "branch",
+      "widget": "select"
+    },
+    {
+      "name": "status",
+      "label": "Application status",
+      "type": "select",
+      "config": {},
+      "position": 3,
+      "key": "status",
+      "widget": "select"
+    },
+    {
+      "name": "owner",
+      "label": "Assigned owner",
+      "type": "select",
+      "config": {},
+      "position": 4,
+      "key": "owner",
+      "widget": "select"
+    },
+    {
+      "name": "priority",
+      "label": "Priority",
+      "type": "select",
+      "config": {},
+      "position": 5,
+      "key": "priority",
+      "widget": "select"
+    }
+  ],
+  "filter_mappings": []
+}

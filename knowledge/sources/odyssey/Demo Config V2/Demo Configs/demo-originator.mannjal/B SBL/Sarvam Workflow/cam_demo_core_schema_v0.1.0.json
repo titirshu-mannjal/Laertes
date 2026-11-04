@@ -1,0 +1,674 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CAM Demo Core Extraction v0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_overview",
+    "loan_request",
+    "applicants",
+    "property",
+    "eligibility",
+    "recommendation",
+    "deviations",
+    "review_issues"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "case_overview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "application_number",
+        "report_date",
+        "login_date",
+        "sanction_date",
+        "source_name"
+      ],
+      "properties": {
+        "application_number": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report_date": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "login_date": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sanction_date": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_name": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "loan_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "loan_purpose_raw",
+        "requested_loan_amount",
+        "case_income_scheme_raw"
+      ],
+      "properties": {
+        "product": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raw",
+            "normalized",
+            "normalization_status"
+          ],
+          "properties": {
+            "raw": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "normalized": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "Home",
+                    "LAP",
+                    "BL",
+                    "PL"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "normalization_status": {
+              "type": "string",
+              "enum": [
+                "MAPPED",
+                "EXACT",
+                "UNMAPPED_ENUM",
+                "NOT_APPLICABLE",
+                "NOT_FOUND",
+                "AMBIGUOUS",
+                "PLACEHOLDER_VALUE",
+                "SOURCE_CONFLICT"
+              ]
+            }
+          }
+        },
+        "loan_purpose_raw": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requested_loan_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "case_income_scheme_raw": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "applicants": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "source_name",
+          "source_role",
+          "relationship_with_primary_applicant",
+          "age_years",
+          "profile_segment",
+          "occupation_or_business_name",
+          "designation",
+          "total_experience_years",
+          "declared_monthly_income",
+          "assessed_monthly_income"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_name": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_role": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationship_with_primary_applicant": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "age_years": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_segment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "raw",
+              "normalized",
+              "normalization_status"
+            ],
+            "properties": {
+              "raw": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "normalized": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Employed Formal",
+                      "Employed Informal",
+                      "Self Employed",
+                      "Not Working"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "normalization_status": {
+                "type": "string",
+                "enum": [
+                  "MAPPED",
+                  "EXACT",
+                  "UNMAPPED_ENUM",
+                  "NOT_APPLICABLE",
+                  "NOT_FOUND",
+                  "AMBIGUOUS",
+                  "PLACEHOLDER_VALUE",
+                  "SOURCE_CONFLICT"
+                ]
+              }
+            }
+          },
+          "occupation_or_business_name": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designation": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_experience_years": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "declared_monthly_income": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assessed_monthly_income": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_address",
+        "property_type_raw",
+        "stage_of_construction_percent",
+        "agreement_value",
+        "market_value",
+        "end_use_raw"
+      ],
+      "properties": {
+        "raw_address": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "property_type_raw": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage_of_construction_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agreement_value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_use_raw": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved_loan_amount_excluding_pending_fee",
+        "final_loan_amount",
+        "final_emi",
+        "final_foir_percent",
+        "final_iir_percent",
+        "final_ltv_percent",
+        "final_lcr_percent"
+      ],
+      "properties": {
+        "approved_loan_amount_excluding_pending_fee": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_loan_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_emi": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_foir_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_iir_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_ltv_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_lcr_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_loan_amount",
+        "general_insurance_amount",
+        "life_insurance_amount",
+        "pending_processing_fee",
+        "final_loan_amount",
+        "interest_rate_percent",
+        "tenure_months",
+        "emi"
+      ],
+      "properties": {
+        "base_loan_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "general_insurance_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "life_insurance_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pending_processing_fee": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_loan_amount": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interest_rate_percent": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tenure_months": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "emi": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "deviations": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "description",
+          "mitigant"
+        ],
+        "properties": {
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mitigant": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "review_issues": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_path",
+          "description",
+          "review_required"
+        ],
+        "properties": {
+          "field_path": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_required": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

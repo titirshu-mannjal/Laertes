@@ -1,0 +1,26 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/home/mannjal/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-10-14T08:27:05.329Z"
+  },
+  "ponytail": {
+    "source": {
+      "source": "github",
+      "repo": "DietrichGebert/ponytail"
+    },
+    "installLocation": "/home/mannjal/.claude/plugins/marketplaces/ponytail",
+    "lastUpdated": "2026-08-25T05:58:38.226Z"
+  },
+  "ui-ux-pro-max-skill": {
+    "source": {
+      "source": "github",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+    },
+    "installLocation": "/home/mannjal/.claude/plugins/marketplaces/ui-ux-pro-max-skill",
+    "lastUpdated": "2026-10-14T08:15:04.509Z"
+  }
+}

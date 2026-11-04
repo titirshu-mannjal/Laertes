@@ -1,0 +1,1528 @@
+# FOS product workflow — upload via Product → Workflows with stub: "fos-udyam-extraction"
+# Product ID: 5560461f-6d69-48c3-b8b7-e2ef6df625ab (see FOS/fos.exs)
+# Install: mix run "Demo Configs/demo-originator.mannjal/FOS/install_workflows.exs"
+#
+# Udyam extraction workflow (sole proprietorship) — parent/child variant.
+#
+# ONE workflow, ONE step list. The DAG always contains both the child steps
+# (form → api → validate → save) and the parent attempt_i steps; every step
+# checks the "child_of" input in its OWN eligibility function, so only one
+# half of the DAG is ever eligible for a given run:
+#
+#   PARENT (no "child_of" — what tasks/UDC trigger): a chain of attempt_i steps.
+#   attempt_i spawns a CHILD run of THIS SAME workflow with inputs +
+#   {"child_of" => parent run id, "notify_step_id" => "attempt_i"}, parks on
+#   "message" and embeds the child run's full workflow UI in its step UI.
+#   Child completed → parent completes; child failed/cancelled → the DAG
+#   regenerates with attempt_{i+1}, which spawns a FRESH child run. The child
+#   notifies the parent on every terminal condition via a scheduled message
+#   (now+2s); a 300s self-poll remains as a dead-man's switch.
+#
+#   CHILD ("child_of" set — internal only): single pass, no retries:
+#     • form     — show the existing KYC/KYB record in EDIT mode. On submit,
+#                  require document_type in ["Udyam", "Udhyam"] and at least
+#                  one attachment. document_uid is NOT required.
+#     • api      — calls UdyamAPI, validates, then writes flat udyam_* fields,
+#                  document_uid and encrypted provider artifacts to the KYC
+#                  record before returning status-only workflow state. It also
+#                  performs blank-only Business Info autofill (non-fatal).
+#     • validate — confirms the API step recorded a valid, persisted result.
+#     • save     — emits the final status and KYC summary descriptor; it does
+#                  not carry or re-persist provider data.
+#   Any failure notifies the parent and returns {:failed, …} — the child RUN
+#   fails; retrying is the parent's job, in a new child run.
+#
+# API module: Dash.Integrations.Signzy.KYB.Extraction.UdyamAPI —
+# call_api/1 (creds, document URLs, HTTP; stores request/response as encrypted
+# S3 attachments and returns {:ok, body, attachments}), parse/1 (flat udyam_*
+# fields), valid?/1 and to_kyc_info_attrs/2.
+#
+# render_component audit cards on all automated steps.
+# All automated steps emit :logger.info lines tagged [udyam-extraction].
+#
+# INPUT: create the run with the target record's id, e.g.
+#   Orchestrator.create_workflow_run(%{
+#     workflow_stub: "muthoot-hf-udyam-extraction",
+#     application_id: application_id,
+#     stub: "udyam-extr-" <> kyc_info_id,
+#     inputs: %{"sole_prop_kyc_info_id" => kyc_info_id}
+#   }, orchestrator: Dash.Automation.Workflows.Orchestrator)
+#
+# NOTE: this is a SCRIPT (.exs). It binds `workflow_config` and `orchestrator` at
+# the top level for the workflow uploader to capture.
+# Workflow stub for upload: "muthoot-hf-udyam-extraction"
+
+kyc_summary_action_ast =
+  quote do
+    fn data, application, current_user ->
+      try do
+        application_id = Map.get(application || %{}, :id) || Map.get(application || %{}, "id")
+        user_id = Map.get(current_user || %{}, :id) || Map.get(current_user || %{}, "id")
+        kyc_info_id = Map.get(data || %{}, "kyc_info_id")
+
+        policy =
+          [
+            "application",
+            ["sole_proprietorships", "read", ["sole_proprietorship_kyc_info", "read"]]
+          ]
+
+        with false <- is_nil(application_id) or is_nil(user_id) or is_nil(kyc_info_id),
+             {:ok, _authorization} <-
+               Dash.Authorization.Application.authorize(user_id, application_id, policy) do
+          kyc_info = Dash.SoleProprietorships.get_kyc_info!(kyc_info_id)
+
+          sole_prop =
+            Dash.SoleProprietorships.get_sole_proprietorship!(
+              kyc_info.sole_proprietorship_id
+            )
+
+          if to_string(Map.get(sole_prop, :application_id)) == to_string(application_id) do
+            normalized =
+              kyc_info.document_uid
+              |> to_string()
+              |> String.trim()
+              |> String.replace(~r/[^[:alnum:]]/u, "")
+
+            masked =
+              if String.length(normalized) < 8,
+                do: "••••",
+                else: "••••••" <> String.slice(normalized, -4, 4)
+
+            {:ok,
+             "#{kyc_info.document_type || "KYC"}: #{masked} · Verification: #{kyc_info.verification_status || "Not recorded"} · Workflow: #{Map.get(data, "status") || "completed"}"}
+          else
+            {:error, "KYC summary is unavailable"}
+          end
+        else
+          _ -> {:error, "KYC summary is unavailable"}
+        end
+      rescue
+        _ -> {:error, "KYC summary is unavailable"}
+      end
+    end
+  end
+
+kyc_summary_action_encoded =
+  kyc_summary_action_ast |> :erlang.term_to_binary() |> Base.encode64()
+
+# ── Udyam document form (5-arg form fn, evaluated by DagExecutorComponent) ─────
+udyam_form_ast =
+  quote do
+    fn workflow_inputs, _step_results, current_user, saved_item, ctx ->
+      kyc_info_id = Map.get(workflow_inputs, "sole_prop_kyc_info_id")
+
+      load_authorized_target = fn ->
+        try do
+          application = Map.get(ctx, :application) || Map.get(ctx, "application")
+          application_id = Map.get(application || %{}, :id) || Map.get(application || %{}, "id")
+          user_id = Map.get(current_user || %{}, :id) || Map.get(current_user || %{}, "id")
+
+          policy =
+            [
+              "application",
+              ["sole_proprietorships", "read", ["sole_proprietorship_kyc_info", "read"]]
+            ]
+
+          with false <- is_nil(application_id) or is_nil(user_id) or is_nil(kyc_info_id),
+               {:ok, _authorization} <-
+                 Dash.Authorization.Application.authorize(user_id, application_id, policy) do
+            kyc_info = Dash.SoleProprietorships.get_kyc_info!(kyc_info_id)
+
+            sole_prop =
+              Dash.SoleProprietorships.get_sole_proprietorship!(
+                kyc_info.sole_proprietorship_id
+              )
+              |> Dash.Repo.preload(:sole_proprietorship_business_info)
+
+            owner_application_id = Map.get(sole_prop, :application_id)
+
+            if to_string(owner_application_id) == to_string(application_id) do
+              {:ok, kyc_info, sole_prop, application, user_id}
+            else
+              {:error, :unavailable}
+            end
+          else
+            _ -> {:error, :unavailable}
+          end
+        rescue
+          _ -> {:error, :unavailable}
+        end
+      end
+
+      udyam_type? = fn dt -> to_string(dt || "") in ["Udyam", "Udhyam"] end
+
+      blank_name? = fn value ->
+        case value do
+          nil -> true
+          "" -> true
+          v when is_binary(v) -> String.trim(v) == ""
+          _ -> false
+        end
+      end
+
+      first_business_info = fn sole_prop ->
+        case sole_prop.sole_proprietorship_business_info do
+          [first | _] -> first
+          [] -> nil
+          other when is_map(other) -> other
+          _ -> nil
+        end
+      end
+
+      # form_i advances only when BOTH are ready (either save just parks + reloads).
+      bi_ready? = fn sole_prop ->
+        bi = first_business_info.(sole_prop)
+
+        not is_nil(bi) and not is_nil(Map.get(bi, :id)) and
+          not blank_name?.(Map.get(bi, :business_name) || Map.get(bi, "business_name"))
+      end
+
+      kyc_ready? = fn kyc_info ->
+        document_type = kyc_info && kyc_info.document_type
+        attachments = (kyc_info && (kyc_info.attachments || %{})) || %{}
+
+        udyam_type?.(document_type) and is_map(attachments) and map_size(attachments) > 0
+      end
+
+      form_status_text = fn bi_ok?, doc_ok? ->
+        cond do
+          bi_ok? and doc_ok? ->
+            "Ready — Business Name and Udyam document are saved. Extraction will continue."
+
+          bi_ok? and not doc_ok? ->
+            "Business Name saved. Still needed: upload/save the Udyam document below, then Save on the document form."
+
+          not bi_ok? and doc_ok? ->
+            "Udyam document saved. Still needed: enter Business Name above and Save on the Business Info form."
+
+          true ->
+            "Save both before continuing: (1) Business Name on Business Info, (2) Udyam document on the KYC form. Extraction starts only after both are done."
+        end
+      end
+
+      render_form = fn kyc_info, sole_prop, application ->
+        application = Dash.Repo.preload(application, product: :application_requirements)
+
+        business_info = first_business_info.(sole_prop)
+        bi_ok? = bi_ready?.(sole_prop)
+        doc_ok? = kyc_ready?.(kyc_info)
+
+        bi_layout = [["business_name", "Business Name", "string"]]
+
+        bi_form =
+          if is_nil(business_info) or is_nil(Map.get(business_info, :id)) do
+            [
+              "live_component",
+              %{
+                module: DashWeb.SoleProprietorship.BusinessInfoLive.FormComponent,
+                id: "udyam-bi-new-" <> to_string(sole_prop.id),
+                action: :new,
+                application_id: application.id,
+                product_id: application.product_id,
+                sole_proprietorship_id: sole_prop.id,
+                sole_proprietorship_name: sole_prop.name,
+                user_layout: bi_layout,
+                udf: []
+              }
+            ]
+          else
+            [
+              "live_component",
+              %{
+                module: DashWeb.SoleProprietorship.BusinessInfoLive.FormComponent,
+                id: Map.get(business_info, :id) || Map.get(business_info, "id"),
+                action: :edit,
+                business_info: business_info,
+                application_id: application.id,
+                product_id: application.product_id,
+                sole_proprietorship_id: sole_prop.id,
+                sole_proprietorship_name: sole_prop.name,
+                user_layout: bi_layout,
+                udf: []
+              }
+            ]
+          end
+
+        upload_layout = [["attachments", "Document", "files"]]
+
+        kyc_form = [
+          "live_component",
+          %{
+            module: DashWeb.SoleProprietorship.KycInfoLive.FormComponent,
+            id: kyc_info.id || :new,
+            action: :edit,
+            kyc_info: kyc_info,
+            application_id: application.id,
+            product_id: application.product_id,
+            sole_proprietorship_id: kyc_info.sole_proprietorship_id,
+            sole_proprietorship_name: sole_prop.name,
+            user_layout: upload_layout,
+            udf: []
+          }
+        ]
+
+        status_class =
+          if bi_ok? and doc_ok?,
+            do: "text-xs text-green-700 font-medium pb-2",
+            else: "text-xs text-amber-700 font-medium pb-2"
+
+        [
+          "multi",
+          [
+            ["text", form_status_text.(bi_ok?, doc_ok?), [class: status_class]],
+            bi_form,
+            kyc_form
+          ]
+        ]
+      end
+
+      case load_authorized_target.() do
+        {:ok, kyc_info, sole_prop, application, user_id} ->
+          case saved_item do
+            nil ->
+              {:waiting, render_form.(kyc_info, sole_prop, application), %{}}
+
+            %{} = _item ->
+              bi_ok? = bi_ready?.(sole_prop)
+              doc_ok? = kyc_ready?.(kyc_info)
+
+              if bi_ok? and doc_ok? do
+                {:completed,
+                 %{"kyc_info_id" => kyc_info.id, "authorized_user_id" => user_id}}
+              else
+                {:waiting, render_form.(kyc_info, sole_prop, application), %{}}
+              end
+          end
+
+        {:error, _reason} ->
+          {:error, "KYC record is unavailable"}
+      end
+    end
+  end
+
+udyam_form_encoded = udyam_form_ast |> :erlang.term_to_binary() |> Base.encode64()
+
+# ── The DAG config function (re-resolved on every spawn from workflow_state) ────
+dag_executor_config_fn_ast =
+  quote do
+    fn workflow_inputs, workflow_state, application ->
+      parent_run_id = Map.get(workflow_inputs, "child_of")
+      notify_step_id = Map.get(workflow_inputs, "notify_step_id")
+
+      # Mode is decided per step by its eligibility fn, not by branching here.
+      child_mode? = fn inputs -> not is_nil(Map.get(inputs, "child_of")) end
+      parent_mode? = fn inputs -> is_nil(Map.get(inputs, "child_of")) end
+
+      # ── Child → parent notification ────────────────────────────────────────
+      # Scheduled +2s so this run's terminal status is persisted before the
+      # parent wakes and reads it (the Poller delivers once due). Only ever
+      # called from child steps; guarded anyway.
+      notify_parent = fn ctx ->
+        if parent_run_id do
+          try do
+            Dash.Automation.Workflows.DAGExecutor.create_message(
+              parent_run_id,
+              %{"step_id" => notify_step_id, "child_run_id" => ctx.run_id},
+              type: "scheduled_message",
+              deliver_at: DateTime.add(DateTime.utc_now(), 2, :second),
+              orchestrator: ctx.orchestrator
+            )
+          rescue
+            _ -> :ok
+          end
+        end
+
+        :ok
+      end
+
+      udyam_aliases = ["Udyam", "Udhyam"]
+
+      udyam_type? = fn dt -> to_string(dt || "") in udyam_aliases end
+
+      # ── Small shared helpers ───────────────────────────────────────────────
+      norm_string = fn
+        nil -> ""
+        v when is_binary(v) -> String.trim(v)
+        v -> v |> to_string() |> String.trim()
+      end
+
+      authorize_target = fn inputs, requested_kyc_info_id, user_id ->
+        try do
+          application_id = Map.get(application || %{}, :id) || Map.get(application || %{}, "id")
+          input_kyc_info_id = Map.get(inputs, "sole_prop_kyc_info_id")
+
+          same_reference? =
+            not is_nil(input_kyc_info_id) and
+              to_string(input_kyc_info_id) == to_string(requested_kyc_info_id)
+
+          policy =
+            [
+              "application",
+              ["sole_proprietorships", "read", ["sole_proprietorship_kyc_info", "read"]]
+            ]
+
+          with true <- same_reference?,
+               false <- is_nil(application_id) or is_nil(user_id),
+               {:ok, _authorization} <-
+                 Dash.Authorization.Application.authorize(user_id, application_id, policy) do
+            kyc_info = Dash.SoleProprietorships.get_kyc_info!(input_kyc_info_id)
+
+            sole_prop =
+              Dash.SoleProprietorships.get_sole_proprietorship!(
+                kyc_info.sole_proprietorship_id
+              )
+
+            owner_application_id = Map.get(sole_prop, :application_id)
+
+            if to_string(owner_application_id) == to_string(application_id) do
+              {:ok,
+               %{
+                 kyc_info: kyc_info,
+                 kyc_info_id: input_kyc_info_id,
+                 entity: sole_prop,
+                 entity_key: "sole_proprietorship_kyc_info"
+               }}
+            else
+              {:error, "kyc_access_denied"}
+            end
+          else
+            _ -> {:error, "kyc_access_denied"}
+          end
+        rescue
+          _ -> {:error, "kyc_access_denied"}
+        end
+      end
+
+      # ── Signzy Udyam extraction via the integration module ─────────────────
+      # call_api/1 handles creds, document URLs, HTTP and the request/response
+      # S3 attachments; parse/1 and valid?/1 do the extraction/acceptance.
+      api_module = Dash.Integrations.Signzy.KYB.Extraction.UdyamAPI
+
+      # Downstream steps (renders, BI autofill suggestions) use the Signzy
+      # camelCase field names — map them from the module's flat parse/1 output.
+      extract_udyam_fields = fn response ->
+        parsed = api_module.parse(response)
+
+        %{
+          "udyamRegistrationNumber" => Map.get(parsed, "udyam_registration_number"),
+          "enterpriseName" => Map.get(parsed, "udyam_enterprise_name"),
+          "ownerName" => Map.get(parsed, "udyam_owner_name"),
+          "panNumber" => Map.get(parsed, "udyam_pan_number"),
+          "gstinStatus" => Map.get(parsed, "udyam_gstin_status"),
+          "mobileNumber" => Map.get(parsed, "udyam_mobile_number"),
+          "emailId" => Map.get(parsed, "udyam_email_id"),
+          "enterpriseType" => Map.get(parsed, "udyam_enterprise_type"),
+          "majorActivity" => Map.get(parsed, "udyam_major_activity"),
+          "officialAddress" => Map.get(parsed, "udyam_official_address"),
+          "dateOfIncorporation" => Map.get(parsed, "udyam_date_of_incorporation"),
+          "dateOfCommencement" => Map.get(parsed, "udyam_date_of_commencement"),
+          "organizationType" => Map.get(parsed, "udyam_organization_type"),
+          "bankName" => Map.get(parsed, "udyam_bank_name"),
+          "bankAccountNumber" => Map.get(parsed, "udyam_bank_account_number"),
+          "ifscCode" => Map.get(parsed, "udyam_ifsc_code")
+        }
+      end
+
+      parse_udyam_success? = fn response, _extracted_fields ->
+        api_module.valid?(response)
+      end
+
+      # ── Step audit (UI cards + server logs) ────────────────────────────────
+      workflow_log = fn step_id, event, details ->
+        try do
+          detail_str =
+            (details || %{})
+            |> Map.take(["status", "failure_type", "valid", "persisted", "autofill_stored", "warning_count"])
+            |> Enum.map(fn {k, v} -> "#{k}=#{inspect(v)}" end)
+            |> Enum.join(" ")
+
+          :logger.info("[udyam-extraction] #{step_id} #{event} #{detail_str}")
+        rescue
+          _ -> :ok
+        end
+      end
+
+      status_render = fn title, status ->
+        ["list", [title, [["Status", status]]]]
+      end
+
+      kyc_summary_render = fn ctx, step, kyc_info_id, workflow_status ->
+        [
+          "action_button",
+          "View verified KYC summary",
+          %{
+            "id" => "workflow-kyc-summary-#{ctx.run_id}-#{step}",
+            "kyc_info_id" => kyc_info_id,
+            "entity_kind" => "sole_proprietorship",
+            "status" => workflow_status
+          },
+          unquote(kyc_summary_action_encoded)
+        ]
+      end
+
+      # ── Save plumbing ──────────────────────────────────────────────────────
+      # Persist provider artifacts and parsed fields before returning from the
+      # API step so raw provider data never enters durable workflow state.
+      persist_udyam_extraction = fn ctx, inputs, validate_result, user_id ->
+        kyc_info_id = Map.get(validate_result, "kyc_info_id")
+        document_uid = Map.get(validate_result, "document_uid")
+        response_body = Map.get(validate_result, "response") || %{}
+        attachments = Map.get(validate_result, "attachments") || %{}
+
+        with {:ok, target} <- authorize_target.(inputs, kyc_info_id, user_id) do
+          kyc_info = target.kyc_info
+          verified_attrs = api_module.to_kyc_info_attrs(response_body, kyc_info.udfd)
+
+          # The validated (normalized) registration number wins for document_uid.
+          verified_attrs =
+            if document_uid in [nil, ""] do
+              verified_attrs
+            else
+              Map.put(verified_attrs, "document_uid", to_string(document_uid))
+            end
+
+          case DashWeb.Automation.ExecutorUtils.update(
+                 ctx,
+                 target.entity_key,
+                 kyc_info,
+                 verified_attrs,
+                 %{},
+                 %{"new_files" => attachments, "delete_files" => []}
+               ) do
+            {:ok, _saved} -> {:ok, true}
+            _other -> {:error, "kyc_update_failed"}
+          end
+        end
+      end
+
+      persist_provider_artifacts = fn ctx, inputs, kyc_info_id, user_id, attachments ->
+        attachments = if is_map(attachments), do: attachments, else: %{}
+
+        if map_size(attachments) == 0 do
+          {:ok, true}
+        else
+          with {:ok, target} <- authorize_target.(inputs, kyc_info_id, user_id) do
+            case DashWeb.Automation.ExecutorUtils.update(
+                   ctx,
+                   target.entity_key,
+                   target.kyc_info,
+                   %{},
+                   %{},
+                   %{"new_files" => attachments, "delete_files" => []}
+                 ) do
+              {:ok, _saved} -> {:ok, true}
+              _other -> {:error, "provider_artifact_storage_failed"}
+            end
+          end
+        end
+      end
+
+      blank_field? = fn value ->
+        case value do
+          nil -> true
+          "" -> true
+          %Date{} -> false
+          v when is_binary(v) -> String.trim(v) == ""
+          _ -> false
+        end
+      end
+
+      usable_extracted = fn value ->
+        v = norm_string.(value)
+        if v in ["", "NA", "N/A"], do: nil, else: v
+      end
+
+      parse_udyam_date = fn value ->
+        case value do
+          %Date{} = d ->
+            {:ok, d}
+
+          v when is_binary(v) ->
+            trimmed = String.trim(v)
+
+            cond do
+              trimmed == "" ->
+                {:error, :invalid}
+
+              match = Regex.run(~r/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, trimmed) ->
+                [_, d, m, y] = match
+
+                case Date.new(String.to_integer(y), String.to_integer(m), String.to_integer(d)) do
+                  {:ok, date} -> {:ok, date}
+                  _ -> {:error, :invalid}
+                end
+
+              match = Regex.run(~r/^(\d{4})-(\d{2})-(\d{2})$/, trimmed) ->
+                [_, y, m, d] = match
+
+                case Date.new(String.to_integer(y), String.to_integer(m), String.to_integer(d)) do
+                  {:ok, date} -> {:ok, date}
+                  _ -> {:error, :invalid}
+                end
+
+              true ->
+                {:error, :invalid}
+            end
+
+          _ ->
+            {:error, :invalid}
+        end
+      end
+
+      # Nature of Business is free text in FOS UDC — write Signzy majorActivity as-is.
+      # Returns {:ok, text} or {:skip, :no_usable_value}.
+      normalize_udyam_nature_of_business = fn major_activity ->
+        trimmed =
+          major_activity
+          |> to_string()
+          |> String.trim()
+
+        key = String.upcase(trimmed)
+
+        if key in ["", "NA", "N/A", "OTHERS", "OTHER"] do
+          {:skip, :no_usable_value}
+        else
+          {:ok, trimmed}
+        end
+      end
+
+      nature_of_business_status_label = fn
+        "Yes" -> "Yes"
+        "Skipped existing value" -> "Skipped existing value"
+        "No usable value" -> "No usable value"
+        _ -> "No"
+      end
+
+      build_udyam_business_comparison = fn business_info, suggestions ->
+        suggestions = suggestions || %{}
+
+        get_field = fn rec, key ->
+          Map.get(rec, key) || Map.get(rec, to_string(key))
+        end
+
+        display_value = fn
+          nil -> "—"
+          "" -> "—"
+          %Date{} = d -> Date.to_iso8601(d)
+          v -> to_string(v)
+        end
+
+        to_stored_iso = fn value ->
+          case value do
+            %Date{} = d ->
+              Date.to_iso8601(d)
+
+            v when is_binary(v) ->
+              case parse_udyam_date.(v) do
+                {:ok, d} -> Date.to_iso8601(d)
+                _ -> String.trim(v)
+              end
+
+            _ ->
+              ""
+          end
+        end
+
+        compare_business_name = fn stored, fetched ->
+          stored_s = stored |> to_string() |> String.trim()
+          fetched_s = fetched |> to_string() |> String.trim()
+
+          stored_blank = stored in [nil, ""] or stored_s == ""
+          fetched_blank = fetched in [nil, ""] or fetched_s == ""
+
+          cond do
+            stored_blank and fetched_blank -> "Not comparable"
+            stored_blank -> "Missing stored value"
+            fetched_blank -> "Missing fetched value"
+            String.downcase(stored_s) == String.downcase(fetched_s) -> "Match"
+            true -> "Mismatch"
+          end
+        end
+
+        nature_fetched_display = fn raw ->
+          case raw do
+            nil ->
+              "—"
+
+            v ->
+              trimmed = String.trim(to_string(v))
+
+              if trimmed == "" do
+                "—"
+              else
+                case normalize_udyam_nature_of_business.(trimmed) do
+                  {:ok, label} -> label
+                  {:skip, _} -> "—"
+                end
+              end
+          end
+        end
+
+        compare_nature = fn stored, raw_fetched ->
+          raw =
+            case raw_fetched do
+              nil -> ""
+              v -> String.trim(to_string(v))
+            end
+
+          stored_s =
+            case stored do
+              nil -> ""
+              v -> String.trim(to_string(v))
+            end
+
+          stored_blank = stored_s == ""
+          fetched_blank = raw == "" or raw in ["NA", "N/A"]
+
+          cond do
+            stored_blank and fetched_blank ->
+              "Not comparable"
+
+            stored_blank ->
+              "Missing stored value"
+
+            fetched_blank ->
+              "Missing fetched value"
+
+            String.downcase(stored_s) == String.downcase(raw) ->
+              "Match"
+
+            true ->
+              "Mismatch"
+          end
+        end
+
+        compare_date = fn stored, raw_fetched ->
+          stored_iso = to_stored_iso.(stored)
+          stored_blank = stored_iso == ""
+
+          raw =
+            case raw_fetched do
+              nil -> ""
+              v -> String.trim(to_string(v))
+            end
+
+          fetched_blank = raw == "" or raw in ["NA", "N/A"]
+
+          cond do
+            stored_blank and fetched_blank ->
+              "Not comparable"
+
+            stored_blank ->
+              "Missing stored value"
+
+            fetched_blank ->
+              "Missing fetched value"
+
+            true ->
+              case parse_udyam_date.(raw) do
+                {:ok, fetched_date} ->
+                  fetched_iso = Date.to_iso8601(fetched_date)
+
+                  if stored_iso == fetched_iso do
+                    stored_display = display_value.(stored)
+
+                    if stored_display != "—" and raw != "" and to_string(stored_display) != raw do
+                      "Match after normalization"
+                    else
+                      "Match"
+                    end
+                  else
+                    "Mismatch"
+                  end
+
+                {:error, _} ->
+                  "Not comparable"
+              end
+          end
+        end
+
+        stored_name = get_field.(business_info, :business_name)
+        stored_nature = get_field.(business_info, :nature_of_business)
+        stored_date = get_field.(business_info, :date_of_incorporation)
+
+        fetched_name = Map.get(suggestions, "enterpriseName")
+        fetched_nature = Map.get(suggestions, "majorActivity")
+        fetched_date = Map.get(suggestions, "dateOfIncorporation")
+
+        stored_date_display =
+          case parse_udyam_date.(stored_date || "") do
+            {:ok, d} ->
+              stored_disp = display_value.(stored_date)
+              iso = Date.to_iso8601(d)
+
+              if stored_disp != "—" and stored_disp != iso,
+                do: "#{stored_disp} → #{iso}",
+                else: iso
+
+            _ ->
+              display_value.(stored_date)
+          end
+
+        fetched_date_display =
+          case parse_udyam_date.(fetched_date || "") do
+            {:ok, d} ->
+              fetched_disp = display_value.(fetched_date)
+              iso = Date.to_iso8601(d)
+
+              if fetched_disp != "—" and fetched_disp != iso,
+                do: "#{fetched_disp} → #{iso}",
+                else: iso
+
+            _ ->
+              display_value.(fetched_date)
+          end
+
+        rows = [
+          %{
+            "field" => "Business Name",
+            "stored" => display_value.(stored_name),
+            "fetched" => display_value.(fetched_name),
+            "result" => compare_business_name.(stored_name, fetched_name)
+          },
+          %{
+            "field" => "Nature of Business",
+            "stored" => display_value.(stored_nature),
+            "fetched" => nature_fetched_display.(fetched_nature),
+            "result" => compare_nature.(stored_nature, fetched_nature)
+          },
+          %{
+            "field" => "Incorporation Date",
+            "stored" => stored_date_display,
+            "fetched" => fetched_date_display,
+            "result" => compare_date.(stored_date, fetched_date)
+          }
+        ]
+
+        table_rows = Enum.map(rows, fn row ->
+          [row["field"], row["stored"], row["fetched"], row["result"]]
+        end)
+
+        %{
+          "rows" => rows,
+          "table" => [
+            "table",
+            [
+              "Business Info Comparison — Stored vs Udyam",
+              [["Field", "Stored Data", "Udyam Response", "Result"] | table_rows]
+            ]
+          ]
+        }
+      end
+
+      apply_udyam_business_suggestions = fn ctx, inputs, validate_result, user_id ->
+        try do
+          extracted_fields = Map.get(validate_result, "extracted_fields") || %{}
+          kyc_info_id = Map.get(validate_result, "kyc_info_id")
+
+          suggestion_keys = [
+            "enterpriseName",
+            "majorActivity",
+            "dateOfIncorporation",
+            "dateOfCommencement",
+            "officialAddress",
+            "organizationType"
+          ]
+
+          suggestions =
+            Map.new(suggestion_keys, fn key ->
+              raw = Map.get(extracted_fields, key)
+              {key, if(raw in [nil, ""], do: nil, else: to_string(raw))}
+            end)
+
+          base_result = %{
+            "stored" => false,
+            "business_name" => "No",
+            "nature_of_business" => "No",
+            "date_of_incorporation" => "No"
+          }
+
+          {:ok, target} = authorize_target.(inputs, kyc_info_id, user_id)
+          sole_prop = Dash.Repo.preload(target.entity, :sole_proprietorship_business_info)
+
+          business_info =
+            case sole_prop.sole_proprietorship_business_info do
+              [first | _] -> first
+              [] -> nil
+              other when is_map(other) -> other
+              _ -> nil
+            end
+
+          # BI create is via form_i Business Info FormComponent / UDC — workflow only blank-fills.
+          if is_nil(business_info) or is_nil(Map.get(business_info, :id)) do
+            {:ok,
+             Map.put(
+               base_result,
+               "warning",
+               "No Business Info row yet — set Business Name on the Udyam form (or create BI in UDC). Extraction is stored on KYC."
+             )}
+          else
+            attrs = %{}
+            autofill_notes = %{}
+
+            field_status = %{
+              "business_name" => "No",
+              "nature_of_business" => "No",
+              "date_of_incorporation" => "No"
+            }
+
+            {attrs, field_status} =
+              case usable_extracted.(Map.get(suggestions, "enterpriseName")) do
+                nil ->
+                  {attrs, field_status}
+
+                enterprise_name ->
+                  current = Map.get(business_info, :business_name)
+
+                  if blank_field?.(current) do
+                    {Map.put(attrs, "business_name", enterprise_name),
+                     Map.put(field_status, "business_name", "Yes")}
+                  else
+                    {attrs, Map.put(field_status, "business_name", "Skipped existing value")}
+                  end
+              end
+
+            {attrs, field_status, autofill_notes} =
+              case Map.get(suggestions, "majorActivity") do
+                nil ->
+                  {attrs,
+                   Map.put(field_status, "nature_of_business", "No usable value"), autofill_notes}
+
+                raw_major_activity ->
+                  current = Map.get(business_info, :nature_of_business)
+
+                  if blank_field?.(current) do
+                    case normalize_udyam_nature_of_business.(raw_major_activity) do
+                      {:ok, nature_text} ->
+                        {Map.put(attrs, "nature_of_business", nature_text),
+                         Map.put(field_status, "nature_of_business", "Yes"), autofill_notes}
+
+                      {:skip, :no_usable_value} ->
+                        {attrs,
+                         Map.put(field_status, "nature_of_business", "No usable value"),
+                         autofill_notes}
+
+                      {:skip, _} ->
+                        {attrs,
+                         Map.put(field_status, "nature_of_business", "No usable value"),
+                         autofill_notes}
+                    end
+                  else
+                    {attrs,
+                     Map.put(field_status, "nature_of_business", "Skipped existing value"),
+                     autofill_notes}
+                  end
+              end
+
+            {attrs, field_status} =
+              case usable_extracted.(Map.get(suggestions, "dateOfIncorporation")) do
+                nil ->
+                  {attrs, field_status}
+
+                raw_date ->
+                  current = Map.get(business_info, :date_of_incorporation)
+
+                  cond do
+                    not blank_field?.(current) ->
+                      {attrs, Map.put(field_status, "date_of_incorporation", "Skipped existing value")}
+
+                    true ->
+                      case parse_udyam_date.(raw_date) do
+                        {:ok, %Date{} = date} ->
+                          {Map.put(attrs, "date_of_incorporation", Date.to_iso8601(date)),
+                           Map.put(field_status, "date_of_incorporation", "Yes")}
+
+                        {:error, _} ->
+                          {attrs, Map.put(field_status, "date_of_incorporation", "Invalid date")}
+                      end
+                  end
+              end
+
+            existing_udfd = Map.get(business_info, :udfd) || %{}
+            existing_notes = Map.get(existing_udfd, "udyam_autofill_notes") || %{}
+
+            udfd_updates =
+              %{"udyam_autofill_suggestions" => suggestions}
+              |> then(fn udfd ->
+                if map_size(autofill_notes) > 0 do
+                  Map.put(udfd, "udyam_autofill_notes", Map.merge(existing_notes, autofill_notes))
+                else
+                  udfd
+                end
+              end)
+
+            business_attrs =
+              attrs
+              |> Map.put("udfd", Map.merge(existing_udfd, udfd_updates))
+
+            effective_business_info = %{
+              business_name: Map.get(attrs, "business_name") || Map.get(business_info, :business_name),
+              nature_of_business:
+                Map.get(attrs, "nature_of_business") || Map.get(business_info, :nature_of_business),
+              date_of_incorporation:
+                Map.get(attrs, "date_of_incorporation") || Map.get(business_info, :date_of_incorporation)
+            }
+
+            business_info_comparison =
+              build_udyam_business_comparison.(effective_business_info, suggestions)
+
+            update_outcome =
+              with {:ok, _fresh_target} <-
+                     authorize_target.(inputs, kyc_info_id, user_id) do
+                DashWeb.Automation.ExecutorUtils.update(
+                  ctx,
+                  "sole_proprietorship_business_info",
+                  business_info,
+                  business_attrs,
+                  %{},
+                  %{"new_files" => %{}, "delete_files" => []}
+                )
+              end
+
+            case update_outcome do
+              {:ok, _saved} ->
+                {:ok,
+                 %{
+                   "stored" => true,
+                   "business_name" => Map.get(field_status, "business_name"),
+                   "nature_of_business" =>
+                     nature_of_business_status_label.(Map.get(field_status, "nature_of_business")),
+                   "date_of_incorporation" => Map.get(field_status, "date_of_incorporation"),
+                   "business_info_comparison" => business_info_comparison
+                 }}
+
+              other ->
+                {:ok,
+                 Map.merge(base_result, field_status)
+                 |> Map.update!("nature_of_business", &nature_of_business_status_label.(&1))
+                 |> Map.put("business_info_comparison", business_info_comparison)
+                 |> Map.put(
+                   "warning",
+                   "Business Info suggestion update failed: update returned #{inspect(other)}"
+                 )}
+            end
+          end
+        rescue
+          exception ->
+            {:ok,
+             %{
+               "stored" => false,
+               "business_name" => "No",
+               "nature_of_business" => "No",
+               "date_of_incorporation" => "No",
+               "warning" => "Business Info suggestion update failed: #{Exception.message(exception)}"
+             }}
+        end
+      end
+
+      with_retries = fn fun ->
+        Enum.reduce_while(0..2, {:error, "not attempted"}, fn attempt, _acc ->
+          if attempt > 0, do: Process.sleep(attempt * 1000)
+
+          outcome =
+            try do
+              fun.()
+            rescue
+              e -> {:error, Exception.message(e)}
+            end
+
+          case outcome do
+            {:ok, _} = ok -> {:halt, ok}
+            {:error, _} = err -> if attempt >= 2, do: {:halt, err}, else: {:cont, err}
+          end
+        end)
+      end
+
+      invalid_reg? = fn reg ->
+        reg in [nil, "", "NA", "N/A"]
+      end
+
+      enterprise_name_warning? = fn name ->
+        name in [nil, "", "NA", "N/A"]
+      end
+
+      # ── Child steps (single pass, no retries — the parent respawns) ────────
+      form_step = [
+        "form",
+        "Review Udyam Certificate",
+        [[], fn inputs, _sr, _ctx -> child_mode?.(inputs) end],
+        fn _wi, _sr, message, _ctx ->
+          case message do
+            nil -> {:waiting, ["form", unquote(udyam_form_encoded)], %{}}
+            msg ->
+              {:ok,
+               (msg["form_result"] || %{})
+               |> Map.take(["kyc_info_id", "authorized_user_id"])}
+          end
+        end
+      ]
+
+      udyam_api_step =
+        [
+          "api",
+          "Extract Udyam Certificate Data",
+          [["form"], fn inputs, _sr, _ctx -> child_mode?.(inputs) end],
+          fn inputs, step_results, _message, ctx ->
+            form_result = Map.get(step_results, "form", %{})
+
+            kyc_info_id =
+              Map.get(form_result, "kyc_info_id") ||
+                Map.get(inputs, "sole_prop_kyc_info_id")
+
+            user_id = Map.get(form_result, "authorized_user_id")
+
+            fail = fn reason_code, failure_type ->
+              failure_type = failure_type || "provider_error"
+              workflow_log.("api", "failed", %{"failure_type" => failure_type})
+
+              notify_parent.(ctx)
+
+              {:failed,
+               %{
+                 "status" => "failed",
+                 "kyc_info_id" => kyc_info_id,
+                 "reason" => reason_code,
+                 "failure_type" => failure_type,
+                 "render_component" => status_render.("Udyam Extraction", "Failed")
+               }}
+            end
+
+            try do
+              case authorize_target.(inputs, kyc_info_id, user_id) do
+                {:ok, target} ->
+                  kyc_info = target.kyc_info
+
+                  unless udyam_type?.(kyc_info.document_type) do
+                    fail.("invalid_document_type", "user_fixable")
+                  else
+                    attachments = kyc_info.attachments || %{}
+
+                    if map_size(attachments) == 0 do
+                      fail.("missing_attachment", "user_fixable")
+                    else
+                      case api_module.call_api(attachments) do
+                        {:ok, response_body, api_attachments} ->
+                          extracted_fields = extract_udyam_fields.(response_body)
+
+                          if parse_udyam_success?.(response_body, extracted_fields) do
+                            reg_no =
+                              norm_string.(Map.get(extracted_fields, "udyamRegistrationNumber"))
+
+                            persist_input = %{
+                              "kyc_info_id" => kyc_info_id,
+                              "document_uid" => reg_no,
+                              "response" => response_body,
+                              "attachments" => api_attachments,
+                              "extracted_fields" => extracted_fields
+                            }
+
+                            case with_retries.(fn ->
+                                   persist_udyam_extraction.(
+                                     ctx,
+                                     inputs,
+                                     persist_input,
+                                     user_id
+                                   )
+                                 end) do
+                              {:ok, _} ->
+                                autofill =
+                                  case apply_udyam_business_suggestions.(
+                                         ctx,
+                                         inputs,
+                                         persist_input,
+                                         user_id
+                                       ) do
+                                    {:ok, map} when is_map(map) -> map
+                                    _ -> %{"stored" => false, "warning" => "autofill_failed"}
+                                  end
+
+                            autofill_stored = Map.get(autofill, "stored") == true
+
+                            warning_count =
+                              [
+                                enterprise_name_warning?.(
+                                  norm_string.(Map.get(extracted_fields, "enterpriseName"))
+                                ),
+                                Map.get(autofill, "warning") not in [nil, ""]
+                              ]
+                              |> Enum.count(&(&1 == true))
+
+                            workflow_log.("api", "ok", %{
+                              "valid" => true,
+                              "persisted" => true,
+                              "autofill_stored" => autofill_stored,
+                              "warning_count" => warning_count
+                            })
+
+                            {:ok,
+                             %{
+                               "status" => "ok",
+                               "kyc_info_id" => kyc_info_id,
+                               "entity_kind" => "sole_proprietorship",
+                               "valid" => true,
+                               "persisted" => true,
+                               "autofill_stored" => autofill_stored,
+                               "warning_count" => warning_count,
+                               "render_component" =>
+                                 kyc_summary_render.(ctx, "api", kyc_info_id, "verified")
+                             }}
+
+                              {:error, "kyc_access_denied"} ->
+                                fail.("kyc_access_denied", "authorization_error")
+
+                              {:error, _reason} ->
+                                fail.("kyc_update_failed", "provider_error")
+                            end
+                          else
+                            case with_retries.(fn ->
+                                   persist_provider_artifacts.(
+                                     ctx,
+                                     inputs,
+                                     target.kyc_info_id,
+                                     user_id,
+                                     api_attachments
+                                   )
+                                 end) do
+                              {:ok, _} ->
+                                fail.("invalid_registration_number", "user_fixable")
+
+                              {:error, "kyc_access_denied"} ->
+                                fail.("kyc_access_denied", "authorization_error")
+
+                              {:error, _reason} ->
+                                fail.("provider_artifact_storage_failed", "storage_error")
+                            end
+                          end
+
+                        {:error, _reason} ->
+                          fail.("provider_call_failed", "provider_error")
+                      end
+                    end
+                  end
+
+                {:error, _reason} ->
+                  fail.("kyc_access_denied", "authorization_error")
+              end
+            rescue
+              _exception ->
+                fail.("unexpected_error", "provider_error")
+            end
+          end
+        ]
+
+      validate_step =
+        [
+          "validate",
+          "Review Extracted Udyam Data",
+          [
+            ["api"],
+            fn inputs, step_results, _ctx ->
+              child_mode?.(inputs) and get_in(step_results, ["api", "status"]) == "ok"
+            end
+          ],
+          fn _wi, step_results, _message, ctx ->
+            api_result = Map.get(step_results, "api", %{})
+            kyc_info_id = Map.get(api_result, "kyc_info_id")
+
+            try do
+              if Map.get(api_result, "valid") == true and Map.get(api_result, "persisted") == true do
+                workflow_log.("validate", "passed", %{"valid" => true, "persisted" => true})
+
+                {:ok,
+                 %{
+                   "valid" => true,
+                   "persisted" => true,
+                   "kyc_info_id" => kyc_info_id,
+                   "entity_kind" => "sole_proprietorship",
+                   "autofill_stored" => Map.get(api_result, "autofill_stored") == true,
+                   "warning_count" => Map.get(api_result, "warning_count") || 0,
+                   "render_component" =>
+                     kyc_summary_render.(ctx, "validate", kyc_info_id, "verified")
+                 }}
+              else
+                workflow_log.("validate", "failed", %{"valid" => false, "persisted" => false})
+                notify_parent.(ctx)
+
+                {:failed,
+                 %{
+                   "valid" => false,
+                   "kyc_info_id" => kyc_info_id,
+                   "reason" => "udyam_validation_failed",
+                   "render_component" => status_render.("Udyam Validation", "Failed")
+                 }}
+              end
+            rescue
+              _exception ->
+                workflow_log.("validate", "failed", %{"status" => "errored"})
+                notify_parent.(ctx)
+
+                {:failed,
+                 %{
+                   "valid" => false,
+                   "kyc_info_id" => kyc_info_id,
+                   "reason" => "udyam_validation_error",
+                   "render_component" => status_render.("Udyam Validation", "Errored")
+                 }}
+            end
+          end
+        ]
+
+      save_step =
+        [
+          "save",
+          "Save Verified Udyam Details",
+          [
+            ["validate"],
+            fn inputs, step_results, _ctx ->
+              child_mode?.(inputs) and get_in(step_results, ["validate", "valid"]) == true
+            end
+          ],
+          fn _wi, step_results, _message, ctx ->
+            try do
+              validate_result = Map.get(step_results, "validate", %{})
+              kyc_info_id = Map.get(validate_result, "kyc_info_id")
+
+              if Map.get(validate_result, "persisted") == true do
+                workflow_log.("save", "verified", %{
+                  "status" => "completed",
+                  "persisted" => true,
+                  "autofill_stored" => Map.get(validate_result, "autofill_stored") == true,
+                  "warning_count" => Map.get(validate_result, "warning_count") || 0
+                })
+
+                notify_parent.(ctx)
+
+                {:completed,
+                 %{
+                   "status" => "completed",
+                   "kyc_info_id" => kyc_info_id,
+                   "entity_kind" => "sole_proprietorship",
+                   "verification_status" => "Yes",
+                   "persisted" => true,
+                   "autofill_stored" => Map.get(validate_result, "autofill_stored") == true,
+                   "warning_count" => Map.get(validate_result, "warning_count") || 0,
+                   "render_component" =>
+                     kyc_summary_render.(ctx, "save", kyc_info_id, "completed")
+                 }}
+              else
+                workflow_log.("save", "failed", %{"status" => "failed", "persisted" => false})
+                notify_parent.(ctx)
+
+                {:failed,
+                 %{
+                   "status" => "failed",
+                   "kyc_info_id" => kyc_info_id,
+                   "reason" => "udyam_save_failed",
+                   "render_component" => status_render.("Udyam Save", "Failed")
+                 }}
+              end
+            rescue
+              _exception ->
+                workflow_log.("save", "failed", %{"status" => "failed"})
+                notify_parent.(ctx)
+
+                {:failed,
+                 %{
+                   "status" => "failed",
+                   "reason" => "udyam_save_failed",
+                   "render_component" => status_render.("Udyam Save", "Failed")
+                 }}
+            catch
+              _kind, _reason ->
+                workflow_log.("save", "failed", %{"status" => "failed"})
+                notify_parent.(ctx)
+
+                {:failed,
+                 %{
+                   "status" => "failed",
+                   "reason" => "udyam_save_failed",
+                   "render_component" => status_render.("Udyam Save", "Failed")
+                 }}
+            end
+          end
+        ]
+
+      # ── Parent steps: attempt_i spawns a child run and parks until it ends ──
+      steps = Map.get(workflow_state, "steps", %{})
+
+      attempt_index = fn id ->
+        if is_binary(id) and String.starts_with?(id, "attempt_") do
+          case Integer.parse(String.replace_prefix(id, "attempt_", "")) do
+            {n, ""} -> n
+            _ -> nil
+          end
+        end
+      end
+
+      last_failed_attempt =
+        Enum.reduce(steps, -1, fn {id, entry}, acc ->
+          n = attempt_index.(id)
+
+          if n && get_in(entry, ["result", "child_status"]) == "failed",
+            do: max(acc, n),
+            else: acc
+        end)
+
+      max_attempt = last_failed_attempt + 1
+
+      child_embed = fn child_run_id, i ->
+        [
+          "live_component",
+          %{
+            module: DashWeb.WorkflowsLive.DagExecutorComponent,
+            id: "udyam-child-#{child_run_id}",
+            workflow_run_id: child_run_id,
+            orchestrator: Dash.Automation.Workflows.Orchestrator,
+            workflow_name: "Udyam Extraction — attempt #{i + 1}",
+            mobile: true,
+            presentation: :timeline,
+            show_workflow_title: false,
+            hide_step_numbers: true
+          }
+        ]
+      end
+
+      schedule_wakeup = fn ctx, step_id, seconds ->
+        Dash.Automation.Workflows.DAGExecutor.create_message(
+          ctx.run_id,
+          %{"step_id" => step_id},
+          type: "scheduled_message",
+          deliver_at: DateTime.add(DateTime.utc_now(), seconds, :second),
+          orchestrator: ctx.orchestrator
+        )
+      end
+
+      child_status = fn child_run_id, ctx ->
+        case Dash.Automation.Workflows.Orchestrator.get_status(child_run_id, %{
+               application: ctx.application,
+               orchestrator: ctx.orchestrator
+             }) do
+          %{status: status} -> status
+          _ -> nil
+        end
+      end
+
+      attempt_step = fn i ->
+        step_id = "attempt_#{i}"
+
+        gate =
+          if i == 0 do
+            [[], fn inputs, _sr, _ctx -> parent_mode?.(inputs) end]
+          else
+            prev = "attempt_#{i - 1}"
+
+            [
+              [prev],
+              fn inputs, step_results, _ctx ->
+                parent_mode?.(inputs) and
+                  get_in(step_results, [prev, "child_status"]) == "failed"
+              end
+            ]
+          end
+
+        [
+          step_id,
+          "Process Udyam Certificate — Attempt #{i + 1}",
+          gate,
+          fn inputs, step_results, _message, ctx ->
+            prior = Map.get(step_results, step_id) || %{}
+
+            case Map.get(prior, "child_run_id") do
+              nil ->
+                # First run of this attempt: spawn a child run of this same
+                # workflow. "child_of" selects the child half of the DAG;
+                # "notify_step_id" routes the child's terminal notification
+                # back to this step.
+                child_inputs =
+                  inputs
+                  |> Map.drop(["child_of", "notify_step_id"])
+                  |> Map.merge(%{
+                    "child_of" => ctx.run_id,
+                    "notify_step_id" => step_id
+                  })
+
+                case Dash.Automation.Workflows.Orchestrator.create_workflow_run(
+                       %{
+                         workflow_stub: ctx.workflow_stub,
+                         application_id: ctx.application && ctx.application.id,
+                         stub: "#{ctx.run_stub || ctx.run_id}-attempt-#{i}",
+                         instance: Dash.Automation.Workflows.Orchestrator.local_instance_id(),
+                         inputs: child_inputs
+                       },
+                       orchestrator: ctx.orchestrator
+                     ) do
+                  {:ok, child_run} ->
+                    # Dead-man's switch only — the child's own terminal
+                    # notification (+2s) is the normal wakeup.
+                    schedule_wakeup.(ctx, step_id, 300)
+
+                    {:waiting, "message",
+                     %{
+                       "child_run_id" => child_run.id,
+                       "child_status" => "running",
+                       "render_component" => child_embed.(child_run.id, i)
+                     }}
+
+                  _other ->
+                    {:failed,
+                     %{
+                       "reason" => "Unable to start the extraction run",
+                       "failure_code" => "child_start_failed",
+                       "render_component" => [
+                         "list",
+                         [
+                           "Udyam Extraction",
+                           [
+                             ["Status", "Failed"],
+                             ["Reason", "Unable to start the extraction run"],
+                             ["Error Code", "child_start_failed"]
+                           ]
+                         ]
+                       ]
+                     }}
+                end
+
+              child_run_id ->
+                # Woken by the child's terminal notification (or the fallback
+                # poll) — the child status is authoritative either way.
+                case child_status.(child_run_id, ctx) do
+                  "completed" ->
+                    {:completed,
+                     %{
+                       "child_run_id" => child_run_id,
+                       "child_status" => "completed",
+                       "render_component" => child_embed.(child_run_id, i)
+                     }}
+
+                  status when status in ["failed", "cancelled"] ->
+                    # Step finishes; the regenerated DAG adds attempt_{i+1},
+                    # which spawns a fresh child run in a new step.
+                    {:ok,
+                     %{
+                       "child_run_id" => child_run_id,
+                       "child_status" => "failed",
+                       "child_run_status" => status,
+                       "render_component" => child_embed.(child_run_id, i)
+                     }}
+
+                  _still_running ->
+                    schedule_wakeup.(ctx, step_id, 300)
+                    {:waiting, "message", prior}
+                end
+            end
+          end
+        ]
+      end
+
+      attempt_steps = Enum.map(0..max_attempt, attempt_step)
+
+      [[form_step, udyam_api_step, validate_step, save_step] ++ attempt_steps, %{}]
+    end
+  end
+
+workflow_config = [
+  Dash.Automation.Workflows.DAGExecutor,
+  dag_executor_config_fn_ast |> :erlang.term_to_binary() |> Base.encode64()
+]
+
+orchestrator = Dash.Automation.Workflows.Orchestrator

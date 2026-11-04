@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "arity": 3,
+      "name": "make_request",
+      "signature": "make_request/3",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "note": "The module builds the provider request from these values.",
+        "positional_arguments": [
+          "sole_proprietorship: map with dob, mobile_number, name, current_address",
+          "pan_kyc_info: map with document_uid",
+          "creds: Signzy credential map; required argument"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, Finch.Response.t()} from HttpUtils.post/3",
+        "failure": "{:error, reason}",
+        "note": "This module does not decode the bureau response; use its response handler separately."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Signzy.Bureau.EquifaxLite.API",
+  "topic": "api",
+  "provider": "signzy",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

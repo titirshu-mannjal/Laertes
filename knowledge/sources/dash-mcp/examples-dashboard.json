@@ -1,0 +1,44 @@
+{
+  "family": "dashboard",
+  "query": "dashboard chart",
+  "results": [
+    {
+      "id": "dashboard-sales-line",
+      "family": "dashboard",
+      "title": "Create a sales time-series dashboard",
+      "source": "{\"format\":\"dash_dashboard\",\"version\":1,\"dashboard\":{\"name\":\"Sales trend\",\"description\":null,\"settings\":{},\"auto_refresh_seconds\":null},\"queries\":[{\"key\":\"sales\",\"name\":\"Sales\",\"description\":null,\"statement\":\"SELECT CURRENT_DATE AS day, 0 AS amount\",\"data_source\":\"dash\",\"search_path\":null,\"variables\":[],\"visualizations\":[]}],\"cards\":[{\"key\":\"sales_card\",\"type\":\"query\",\"title\":\"Sales\",\"description\":null,\"query_key\":\"sales\",\"visualization_key\":null,\"visualization_config\":{\"chart_type\":\"line\",\"x_field\":\"day\",\"y_field\":\"amount\"},\"content\":{},\"position\":0,\"layout\":{\"w\":12,\"h\":4}}],\"filters\":[],\"filter_mappings\":[]}\n",
+      "score": 26,
+      "guidance": "Validate this portable JSON with validate_dashboard before saving it.",
+      "caveat": "Dashboard JSON retains explicit validation. Replace the illustrative query with the intended configured data source query.",
+      "write_tool": "create_dashboard"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "dashboard"
+    }
+  },
+  "possible_families": [
+    "dashboard"
+  ],
+  "inferred_family": "dashboard",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

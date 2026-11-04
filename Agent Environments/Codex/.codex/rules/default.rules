@@ -1,0 +1,3 @@
+prefix_rule(pattern=["codex", "plugin", "add", "ponytail@ponytail", "--json"], decision="allow")
+prefix_rule(pattern=["codex", "--no-alt-screen", "-C", "/home/mannjal"], decision="allow")
+prefix_rule(pattern=["cp", "/home/mannjal/Downloads/Thinkpad/New folder/config.toml", "/home/mannjal/.codex/restored-backup.config.toml"], decision="allow")

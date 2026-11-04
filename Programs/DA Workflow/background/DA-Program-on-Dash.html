@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DA Program on Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column (~72ch) with full-bleed figure panels; a sticky stage index on wide screens.
+   Palette: ledger paper + deal-stamp teal; red/amber/indigo/green carry rule semantics only. */
+:root{
+  --bg:#f4f6f4; --surface:#ffffff; --surface-2:#eaeeeb; --ink:#16201c; --muted:#5a6661; --line:#d2d9d5;
+  --accent:#0d6a58; --accent-soft:#dcefe9;
+  --hard:#b2372b; --hard-soft:#f7e2de;
+  --soft:#9a5d07; --soft-soft:#f6ebd6;
+  --data:#4357a3; --data-soft:#e3e7f6;
+  --ok:#2c7539; --ok-soft:#e0efe2;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101513; --surface:#171e1b; --surface-2:#1f2824; --ink:#e2e9e5; --muted:#98a59f; --line:#2d3833;
+    --accent:#52c2a7; --accent-soft:#163029;
+    --hard:#f0857a; --hard-soft:#3a1f1b;
+    --soft:#e3ab55; --soft-soft:#362913;
+    --data:#9aabf0; --data-soft:#1f2542;
+    --ok:#7cc78a; --ok-soft:#1a2e1e;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101513; --surface:#171e1b; --surface-2:#1f2824; --ink:#e2e9e5; --muted:#98a59f; --line:#2d3833;
+  --accent:#52c2a7; --accent-soft:#163029;
+  --hard:#f0857a; --hard-soft:#3a1f1b;
+  --soft:#e3ab55; --soft-soft:#362913;
+  --data:#9aabf0; --data-soft:#1f2542;
+  --ok:#7cc78a; --ok-soft:#1a2e1e;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);padding-inline:20px;padding-block:0 64px}
+.wrap{max-width:1120px;margin-inline:auto}
+.col{max-width:74ch}
+h1,h2,h3{font-family:var(--f-display);font-stretch:85%;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3.1rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.65rem;font-weight:750}
+h3{font-size:1.12rem;font-weight:700;font-stretch:90%}
+p{margin:0}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+.eyebrow{font:600 .72rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* header */
+header.top{padding-block:40px 28px;border-bottom:1px solid var(--line);display:grid;gap:14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .74rem/1 var(--f-mono);padding:6px 9px;border-radius:4px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.chip.st{background:var(--soft-soft);color:var(--soft);border-color:transparent}
+.lede{font-size:1.08rem;max-width:68ch;color:var(--ink)}
+.note{font-size:.84rem;color:var(--muted)}
+
+/* nav */
+nav.idx{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-20px;padding-inline:20px;overflow-x:auto}
+nav.idx ol{list-style:none;display:flex;gap:4px;margin:0 auto;padding:10px 0;max-width:1120px;white-space:nowrap}
+nav.idx a{display:block;text-decoration:none;color:var(--muted);font:500 .8rem/1 var(--f-body);padding:7px 10px;border-radius:4px}
+nav.idx a:hover{background:var(--surface-2);color:var(--ink)}
+
+section{padding-block:44px 8px;display:grid;gap:18px;scroll-margin-top:56px}
+section > .head{display:grid;gap:8px}
+section > .head p{color:var(--muted);max-width:72ch}
+
+/* figures */
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 18px 14px;display:grid;gap:10px;min-width:0}
+.fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig-scroll svg{display:block;width:100%;height:auto}
+.fig-scroll.wide svg{min-width:880px}
+.fig-scroll.mid svg{min-width:680px}
+figcaption{font-size:.86rem;color:var(--muted);max-width:90ch}
+figcaption b{color:var(--ink);font-weight:600}
+
+/* svg vocabulary */
+.d text{fill:var(--ink);font-family:var(--f-body);font-size:12px}
+.d .t-s{font-size:11px}
+.d .t-m{fill:var(--muted)}
+.d .t-b{font-weight:600}
+.d .t-h{font-family:var(--f-display);font-stretch:85%;font-weight:700;font-size:13px}
+.d .t-mono{font-family:var(--f-mono);font-size:11px}
+.d .ln{stroke:var(--muted);stroke-width:1.4;fill:none}
+.d .ln-a{stroke:var(--accent);stroke-width:1.6;fill:none}
+.d .ln-h{stroke:var(--hard);stroke-width:1.5;fill:none}
+.d .dash{stroke-dasharray:5 4}
+.d .lane{fill:var(--surface-2)}
+.d .lane2{fill:var(--surface)}
+.d .b{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.d .b-sys{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.3}
+.d .b-orig{fill:var(--data-soft);stroke:var(--data);stroke-width:1.3}
+.d .b-buy{fill:var(--surface);stroke:var(--ink);stroke-width:1.2}
+.d .b-chk{fill:var(--surface);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2}
+.d .b-hard{fill:var(--hard-soft);stroke:var(--hard);stroke-width:1.3}
+.d .b-soft{fill:var(--soft-soft);stroke:var(--soft);stroke-width:1.3}
+.d .b-data{fill:var(--data-soft);stroke:var(--data);stroke-width:1.3}
+.d .b-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.3}
+.d .b-grey{fill:var(--surface-2);stroke:var(--muted);stroke-width:1.2}
+.d .f-acc{fill:var(--accent)} .d .f-hard{fill:var(--hard)} .d .f-ok{fill:var(--ok)} .d .f-muted{fill:var(--muted)} .d .f-line{fill:var(--line)} .d .f-soft{fill:var(--soft)}
+.d .grid{stroke:var(--line);stroke-width:1}
+.d .bound{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:6 5}
+.ah{fill:var(--muted)} .ah-a{fill:var(--accent)} .ah-h{fill:var(--hard)}
+
+/* stage cards */
+.stages{display:grid;gap:12px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:64px 1fr;min-width:0}
+.stage .num{font:800 1.6rem/1 var(--f-display);font-stretch:80%;color:var(--accent);padding:18px 0 0 18px}
+.stage .body{padding:16px 18px 16px 0;display:grid;gap:10px;min-width:0}
+.stage .body > p{max-width:80ch}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px;font-size:.86rem}
+.kv div{display:grid;gap:3px;align-content:start;min-width:0}
+.kv dt{font:600 .68rem/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kv dd{margin:0}
+.gate{font-size:.84rem;padding:8px 10px;border-radius:5px;background:var(--surface-2)}
+.gate b{font-weight:600}
+@media (max-width:820px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.kv{grid-template-columns:1fr}.stage{grid-template-columns:1fr}.stage .num{padding:16px 18px 0}.stage .body{padding:8px 18px 16px}}
+
+/* tables */
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .7rem/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.pill{display:inline-block;font:600 .7rem/1 var(--f-mono);padding:4px 7px;border-radius:3px;letter-spacing:.04em;white-space:nowrap}
+.p-hard{background:var(--hard-soft);color:var(--hard)}
+.p-soft{background:var(--soft-soft);color:var(--soft)}
+.p-data{background:var(--data-soft);color:var(--data)}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-acc{background:var(--accent-soft);color:var(--accent)}
+.p-grey{background:var(--surface-2);color:var(--muted)}
+.matrix td{text-align:center}
+.matrix td:first-child{text-align:left;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.dot.o{background:transparent;border:1.5px solid var(--accent)}
+
+/* explorer mock */
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.mock .bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.mock .bar strong{font-family:var(--f-display);font-stretch:85%;font-size:1.05rem}
+.mock .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.tab{font:500 .8rem/1 var(--f-body);padding:8px 10px;border:1px solid var(--line);border-bottom:0;border-radius:5px 5px 0 0;color:var(--muted);background:var(--surface-2)}
+.tab.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+.mock .crit{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;border-top:1px solid var(--line);align-items:end}
+.fld{display:grid;gap:4px;font-size:.74rem;color:var(--muted)}
+.fld input,.fld select{font:500 .86rem/1.2 var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);width:140px}
+.mock .res{padding:0 16px 14px;display:grid;gap:10px}
+.impact{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.88rem;padding:10px 12px;background:var(--accent-soft);border-radius:5px}
+.impact b{font-variant-numeric:tabular-nums}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;color:var(--muted);align-items:center}
+.btn{font:600 .86rem/1 var(--f-body);padding:10px 14px;border-radius:5px;border:0;background:var(--accent);color:var(--surface);cursor:default;justify-self:start}
+.mock-note{font-size:.78rem;color:var(--muted);padding:0 16px 12px}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.callout{border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:80ch}
+ul.tight{margin:0;padding-left:1.1em;display:grid;gap:4px}
+ol.phases{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:ph}
+ol.phases li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.phases li::before{counter-increment:ph;content:counter(ph,decimal-leading-zero);font:500 .8rem/1 var(--f-mono);color:var(--muted)}
+ol.phases li span:first-child{min-width:0}
+@media (max-width:560px){ol.phases li{grid-template-columns:36px 1fr}ol.phases li .pill{grid-column:2;justify-self:start}}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted);display:grid;gap:6px}
+</style>
+</head>
+<body>
+<!-- shared arrowheads -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-a" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ar-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-h" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">Mannjal · Program design · v6 · first DA program on Dash</span>
+  <h1>Direct Assignment on Dash</h1>
+  <p class="lede">The DA demo, step by step, from the buyer bank's side: originator onboarding, pool tape, screening, document dump, review with queries, approval, agreement, disbursal with UTR, and the LMS export that hands the pool to the bank's own LMS/CBS, plus audit support and the exposure view. Each step names the Dash block that runs it and the evidence that the block exists.</p>
+  <div class="meta">
+    <span class="chip st">DRAFT · aligned to "DA Demo Commented"</span>
+    <span class="chip">5 Oct 2026</span>
+    <span class="chip">Every demo line and all 9 comments mapped</span>
+    <span class="chip">Straight-through: system proposes, people approve</span><span class="chip">Ends with an LMS export CSV</span><span class="chip">15 tests to run on target Dash</span><span class="chip">4 adversarial review rounds</span>
+  </div>
+  <p class="note"><b>Redaction note:</b> sensitive or personally identifiable information has been replaced with generic placeholders ([Lender X], [Originator Y], [Loan-00001]). Figures are illustrative.</p>
+  <p class="note">Build from <code>DA-Build-Plan.md</code> (step-by-step, evidence-backed). Background: <code>DA-Workflow-Spec-and-Evidence.md</code> in this folder. It holds the full field list, the review findings (F1–F19, A1–A20, B1–B15, C1–C13) and the source citations.</p>
+</header>
+</div>
+
+<nav class="idx" aria-label="Sections">
+  <ol>
+    <li><a href="#picture">The deal</a></li>
+    <li><a href="#stp">Straight-through</a></li>
+    <li><a href="#coverage">Demo map</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#stages">Stage by stage</a></li>
+    <li><a href="#rules">Rules</a></li>
+    <li><a href="#decide">Decisions</a></li>
+    <li><a href="#money">Consideration</a></li>
+    <li><a href="#servicing">LMS handoff</a></li>
+    <li><a href="#bi">Exposure BI</a></li>
+    <li><a href="#market">Yubi · Knight</a></li>
+    <li><a href="#build">Dash build</a></li>
+    <li><a href="#proof">Proof</a></li>
+    <li><a href="#questions">Open questions</a></li>
+    <li><a href="#risk">Controls</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ PICTURE ============ -->
+<section id="picture">
+  <div class="head">
+    <span class="eyebrow">The deal in one picture</span>
+    <h2>Who sits where</h2>
+    <p>[Originator Y] sells a pool of existing loans to [Lender X] (the bank) for cash and usually keeps servicing them. The demo is shown from the bank's side. The originator appears only to upload files and answer queries. Dash is the bank's workflow layer. It runs the bank's rules and records the bank's decisions. Mannjal acts as an outsourcing service provider and makes no credit decision.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll mid">
+    <svg class="d" viewBox="0 0 900 380" role="img" aria-labelledby="pic-t pic-d">
+      <title id="pic-t">Parties and systems in the DA demo</title>
+      <desc id="pic-d">The originator uploads information, tapes and documents into the bank's Dash instance and answers queries. The bank's users review and decide in Dash. Booking, accounting and GL posting run in the LMS and CBS. The agreement, the consideration and the monthly payout move directly between the two parties.</desc>
+      <rect class="b-orig" x="10" y="40" width="200" height="170" rx="6"/>
+      <text class="t-h" x="24" y="64">[Originator Y]</text>
+      <text class="t-s t-m" x="24" y="82">NBFC · seller and servicer</text>
+      <text class="t-s" x="24" y="106">• Originator information</text>
+      <text class="t-s" x="24" y="124">• Pool tape (CSV)</text>
+      <text class="t-s" x="24" y="142">• Document ZIP per Loan ID</text>
+      <text class="t-s" x="24" y="160">• Answers queries</text>
+      <text class="t-s" x="24" y="178">• Keeps servicing (in LMS)</text>
+      <rect class="bound" x="260" y="20" width="380" height="210" rx="8"/>
+      <text class="t-mono t-m" x="276" y="40">[LENDER X] DASH INSTANCE</text>
+      <rect class="b-sys" x="280" y="54" width="160" height="70" rx="5"/>
+      <text class="t-b" x="292" y="76">DA Deal</text>
+      <text class="t-s t-m" x="292" y="94">one record per deal</text>
+      <text class="t-s t-m" x="292" y="110">originator · approvals</text>
+      <rect class="b-sys" x="460" y="54" width="160" height="70" rx="5"/>
+      <text class="t-b" x="472" y="76">DA Pool Loan</text>
+      <text class="t-s t-m" x="472" y="94">one record per loan</text>
+      <text class="t-s t-m" x="472" y="110">checks · docs · queries</text>
+      <rect class="b" x="280" y="138" width="340" height="76" rx="5"/>
+      <text class="t-s" x="292" y="158">MetaFlows: tape, documents, decision, schedule, collections</text>
+      <text class="t-s" x="292" y="176">Actions: originator limits · loan rules · reconciliations</text>
+      <text class="t-s" x="292" y="194">Queries · maker-checker tasks · dashboards · ZIP exports</text>
+      <rect class="b-buy" x="690" y="40" width="200" height="170" rx="6"/>
+      <text class="t-h" x="704" y="64">[Lender X]</text>
+      <text class="t-s t-m" x="704" y="82">Bank · buyer (assignee)</text>
+      <text class="t-s" x="704" y="106">• Sets limits and rules</text>
+      <text class="t-s" x="704" y="124">• Maker reviews, checker approves</text>
+      <text class="t-s" x="704" y="142">• Raises queries</text>
+      <text class="t-s" x="704" y="160">• Pays 90% × POS at cut-off</text>
+      <text class="t-s" x="704" y="178">• Books loans in its LMS</text>
+      <line class="ln" x1="210" y1="110" x2="276" y2="110" marker-end="url(#ar)"/>
+      <line class="ln" x1="688" y1="110" x2="624" y2="110" marker-end="url(#ar)"/>
+      <rect class="b-grey" x="260" y="256" width="380" height="50" rx="6"/>
+      <text class="t-b" x="276" y="278">Bank LMS / CBS (outside the Dash configuration)</text>
+      <text class="t-s t-m" x="276" y="296">booking · accounting basis · GL posting · old screens in the demo</text>
+      <line class="ln dash" x1="450" y1="232" x2="450" y2="252" marker-end="url(#ar)"/>
+      <text class="t-s t-m" x="458" y="247">LMS export (CSV)</text>
+      <path class="ln dash" d="M110,212 V350 H786" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <path class="ln dash" d="M790,212 V350"/>
+      <text class="t-s t-m" x="236" y="342">DA agreement · cash consideration · monthly payout: directly between the parties</text>
+    </svg>
+    </div>
+    <figcaption><b>Dashed lines</b> carry money, legal documents and accounting. Dash records their references (UTR, agreement copy, LMS booking reference) but never holds funds, signs the deed or posts to the GL.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ STP ============ -->
+<section id="stp">
+  <div class="head">
+    <span class="eyebrow">Straight-through by default</span>
+    <h2>The system proposes; people approve and handle exceptions</h2>
+    <p>This is the first DA program on Dash, so it is built around one idea: nobody should have to prepare a spreadsheet or hunt for information in the normal case. Dash screens every loan on arrival and proposes the shortlist and the final pool. It computes the consideration, checks the payment, and writes the file the bank loads into its LMS. The bank's maker reviews what Dash proposes. Each proposal comes with its own approval task, so the checker approves exactly the list they reviewed. If anything changes afterwards, Dash refuses to apply it and asks for a new proposal.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>#</th><th>Who</th><th>Does</th><th>Dash does for them</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Bank maker</td><td>Creates the deal and checks the pre-filled limits</td><td>Pre-fills the limits from the last approved deal</td></tr>
+        <tr><td>2</td><td>Bank checker</td><td>Approves the limits</td><td>Locks them for this deal</td></tr>
+        <tr><td>3</td><td>Originator</td><td>Fills its 8 figures; attaches financials, KYC, GST, MIS</td><td>Shows what is still missing</td></tr>
+        <tr><td>4–5</td><td>Maker → checker</td><td>Reads O1–O8; approves the originator</td><td>Runs O1–O8 with reasons. If the originator is unrated, opens a short pre-filled deviation form.</td></tr>
+        <tr><td>6</td><td>Originator</td><td>Uploads the tape (CSV) with its row count and total POS</td><td>Checks totals and data, then screens every loan</td></tr>
+        <tr><td>7–9</td><td>Maker → checker → maker</td><td>Preview shortlist, approve its task, apply</td><td>Proposes all Eligible loans; sets Shortlisted / Not selected</td></tr>
+        <tr><td>10</td><td>Originator</td><td>Uploads ZIP(s), one folder per Loan ID</td><td>Files every document on its loan; lists anything it could not match</td></tr>
+        <tr><td>11–12</td><td>Maker ↔ originator</td><td>Reviews loans; raises and answers queries</td><td>Puts documents, screening result and queries together on each loan</td></tr>
+        <tr><td>13–15</td><td>Maker → checker → maker</td><td>Preview final, approve its task, apply</td><td>Proposes shortlisted loans that have documents and no open query; checks retention; computes the consideration</td></tr>
+        <tr><td>16–17</td><td>Bank ops → checker</td><td>Agreement (with the accounting basis), then payment and UTR</td><td>Checks: agreement = consideration; paid = consideration</td></tr>
+        <tr><td>18</td><td>Bank maker</td><td>Clicks Assign</td><td>Marks the loans Assigned; splits the consideration per loan; writes the LMS export CSV</td></tr>
+        <tr><td>19</td><td>Bank ops → checker</td><td>Downloads the export, loads it into the bank's LMS/CBS, enters the LMS reference</td><td>Checks the rows and POS loaded against the export. The deal is complete; the LMS takes over.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <figure>
+      <figcaption><b>Effort in the normal case, one deal of 1,000 loans</b></figcaption>
+      <div class="tbl"><table>
+        <thead><tr><th>Actor</th><th>Actions</th><th>What they type</th></tr></thead>
+        <tbody>
+          <tr><td>Originator</td><td>4 kinds</td><td>8 figures; otherwise only uploads and query answers</td></tr>
+          <tr><td>Bank maker</td><td>8 stage moves, 5 decision runs, review and queries</td><td>Nothing in bulk</td></tr>
+          <tr><td>Bank ops</td><td>3 forms and 1 LMS upload</td><td>About 15 fields (agreement, accounting basis, payment, LMS reference)</td></tr>
+          <tr><td>Bank checker</td><td>7 approvals (8 with a deviation)</td><td>Nothing</td></tr>
+          <tr><td>Spreadsheets</td><td>0 per deal</td><td>One-time: map the originator's LOS export to Dash's tape template, and set the LMS export to the bank's upload template. Exceptions only: Loan ID, decision, reason.</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+    <figure>
+      <figcaption><b>When something is wrong, the next step is always named</b></figcaption>
+      <ul class="tight">
+        <li>Tape totals don't match: nothing is created, and the run shows the gap in rows and ₹.</li>
+        <li>Data error or missing input: the loan is set to <i>Data missing</i> with the field named. The maker raises a query, and the originator re-runs only that row.</li>
+        <li>A rule fails: the loan is <i>Not eligible</i> with a plain reason. It can still be shortlisted, but only with a reason that the checker sees.</li>
+        <li>A document folder matches no loan: it is listed, and the maker attaches it by hand.</li>
+        <li>Data changed after approval: Apply refuses. The maker previews again, which creates a fresh approval task.</li>
+        <li>The LMS accepts fewer rows or less POS than were exported: the handoff check fails, showing the gap, and the checker can't approve.</li>
+      </ul>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ COVERAGE ============ -->
+<section id="coverage">
+  <div class="head">
+    <span class="eyebrow">Demo map</span>
+    <h2>Every line of the demo document, and where it runs</h2>
+    <p>Rows follow the order of the demo document. Labels:</p>
+    <ul class="tight">
+      <li><span class="pill p-ok">PRECEDENT</span> a production Dash configuration already uses this mechanism.</li>
+      <li><span class="pill p-acc">DOCUMENTED</span> the Dash contract describes it, but no configuration uses it yet.</li>
+      <li><span class="pill p-soft">PROVE</span> built from documented parts, but must pass a test on the target Dash before the demo (see <a href="#proof">Proof</a>).</li>
+      <li><span class="pill p-grey">OUTSIDE DASH</span> marks the program boundary.</li>
+    </ul>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Demo item</th><th>Stage</th><th>Dash block</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td>Originator information: last 3 years' financial statements, directors' KYC, GST, MIS</td><td>1</td><td>DA Deal: company, directors, KYC and GST records, plus attachments</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Comment 0: originator limits, and the bank can change them</td><td>1–2</td><td>The limits are fields on the deal: the bank's maker proposes them and its checker approves them. The "Originator Limits" action shows O1–O8 with reasons.</td><td><span class="pill p-ok">PRECEDENT</span> checks · <span class="pill p-soft">PROVE</span> P-07</td></tr>
+        <tr><td>Comment 0: unrated originator needs a deviation sign-off</td><td>2</td><td>A deviation record creates an approval task for the checker</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Pool details / ledger details (Excel) upload</td><td>3</td><td>MF1 DA Tape Intake: one loan record per row. CSV is proven; Excel is claimed but untested (P-15).</td><td><span class="pill p-ok">PRECEDENT</span> CSV</td></tr>
+        <tr><td>Limited BREs: holding period, bounces, DPD, bureau, LTV (comments 2, 3)</td><td>3</td><td>MF1 loads the deal's approved limits and applies I1–I6 and R1–R6 at intake, writing the result and reasons onto each loan</td><td><span class="pill p-ok">PRECEDENT</span> · <span class="pill p-soft">PROVE</span> P-01</td></tr>
+        <tr><td>"Dash / Halo?"</td><td>3</td><td>The rules run inside Dash. Halo, the AI assistant, can refresh checks and read summaries, but never decides.</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Shortlisted / prima-facie cases</td><td>4</td><td>Dash previews all Eligible loans and creates an approval task for that list → the checker approves → Apply sets <code>Shortlisted</code></td><td><span class="pill p-soft">PROVE</span> P-03</td></tr>
+        <tr><td>Document dump (CAM or LOS extract, agreement, supporting and property documents). Comment 1: shortlisted loans only, one folder per Loan ID</td><td>5</td><td>MF2 DA Document Intake: each folder matched to its loan; unmatched files listed for manual mapping</td><td><span class="pill p-soft">PROVE</span> P-04</td></tr>
+        <tr><td>Review / audit: deep dive, queries raised to the originator and resolved by the originator (Dash query flow)</td><td>6</td><td>Native Dash queries on each loan record</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Selected loans approved</td><td>6</td><td>Dash previews the shortlisted loans that have documents and no open query, with its own approval task → the checker approves → Apply sets <code>Selected</code></td><td><span class="pill p-soft">PROVE</span> P-03</td></tr>
+        <tr><td>Loans not selected "purged" (comment 4: keep them instead)</td><td>4, 6</td><td>Status <code>Not selected</code>. The record is kept. A re-offer creates a new record in a later deal.</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>DA agreement signed / executed</td><td>7</td><td>Agreement task (maker → checker): executed copy, date, stamp reference, amount</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Loan booking (LMS): originator accounting basis (Act/Act, PIC, charges split). Comment 5: old screens</td><td>7, 9</td><td>Recorded in the agreement form and written into the LMS export. Booking runs in the bank's LMS.</td><td><span class="pill p-acc">DOCUMENTED</span> export · <span class="pill p-grey">OUTSIDE DASH</span> booking</td></tr>
+        <tr><td>One-time ledger upload of customer balances</td><td>9</td><td><b>The LMS export is this file</b>: one row per assigned loan with cut-off POS and bank share. The handoff check matches what the LMS loaded.</td><td><span class="pill p-soft">PROVE</span> P-10</td></tr>
+        <tr><td>Disbursal amount reconciled to loan balances and the DA agreement. Comment 6: 90% × POS at cut-off</td><td>8</td><td>Check: paid = consideration = agreement amount (± ₹1)</td><td><span class="pill p-ok">PRECEDENT</span> check · <span class="pill p-soft">PROVE</span> totals</td></tr>
+        <tr><td>UTR of disbursal recorded</td><td>8</td><td>UTR entered in the payment task form, which cannot be saved without it; maker → checker</td><td><span class="pill p-ok">PRECEDENT</span> · <span class="pill p-soft">PROVE</span> P-13</td></tr>
+        <tr><td>Daily collection and repayment reports from the originator</td><td>—</td><td>In the bank's LMS, after handoff</td><td><span class="pill p-grey">OUTSIDE DASH</span></td></tr>
+        <tr><td>Demand report by due date (similar to co-lending)</td><td>—</td><td>In the bank's LMS, after handoff</td><td><span class="pill p-grey">OUTSIDE DASH</span></td></tr>
+        <tr><td>Loan update from collection and repayment reports</td><td>—</td><td>In the bank's LMS, after handoff</td><td><span class="pill p-grey">OUTSIDE DASH</span></td></tr>
+        <tr><td>Daily / weekly / monthly posting to GL/CBS</td><td>—</td><td>Bank's LMS/CBS, fed by the LMS export</td><td><span class="pill p-grey">OUTSIDE DASH</span></td></tr>
+        <tr><td>Audit support: statutory, internal, RBI, SDG, others</td><td>11</td><td>Read-only auditor role, audit-log download, loan and deal ZIP packs, record timelines</td><td><span class="pill p-ok">PRECEDENT</span></td></tr>
+        <tr><td>Every loan query raised and answered, tracked over the life of the loan or pool</td><td>11</td><td>DB2 Query Register</td><td><span class="pill p-acc">DOCUMENTED</span></td></tr>
+        <tr><td>BI (Polaris): Maharashtra exposure (comment 8: filter by state and district, type districts by hand)</td><td>BI</td><td>DB4: state filter, typed district list, POS at cut-off (Q13 asks whether this should be a Dash dashboard or Polaris)</td><td><span class="pill p-acc">DOCUMENTED</span> · <span class="pill p-soft">PROVE</span> P-09</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ JOURNEY ============ -->
+<section id="journey">
+  <div class="head">
+    <span class="eyebrow">The journey</span>
+    <h2>Nine deal stages, five lanes</h2>
+    <p>Read left to right. Each box is one piece of work, placed in the lane of whoever does it. Every buyer task has a maker and a different checker. A rating deviation is decided by the checker alone.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll wide">
+    <svg class="d" viewBox="0 0 1200 400" role="img" aria-labelledby="j-t j-d">
+      <title id="j-t">DA demo swimlane</title>
+      <desc id="j-d">Ten stages across the originator, Dash, buyer maker or ops, buyer checker and the LMS/CBS lanes, from originator onboarding to audit and exposure views.</desc>
+      <rect class="lane" x="0" y="40" width="1200" height="66"/>
+      <rect class="lane2" x="0" y="106" width="1200" height="66"/>
+      <rect class="lane" x="0" y="172" width="1200" height="66"/>
+      <rect class="lane2" x="0" y="238" width="1200" height="66"/>
+      <rect class="lane" x="0" y="304" width="1200" height="66"/>
+      <text class="t-b" x="8" y="70">Originator</text><text class="t-s t-m" x="8" y="86">uploads · answers</text>
+      <text class="t-b" x="8" y="136">Dash</text><text class="t-s t-m" x="8" y="152">automatic</text>
+      <text class="t-b" x="8" y="202">Buyer maker</text><text class="t-s t-m" x="8" y="218">credit · ops</text>
+      <text class="t-b" x="8" y="268">Buyer checker</text><text class="t-s t-m" x="8" y="284">approver · auditor</text>
+      <text class="t-b" x="8" y="334">LMS / CBS</text><text class="t-s t-m" x="8" y="350">outside Dash</text>
+      <g class="t-mono t-m">
+        <text x="140" y="26">1–2 Onboard</text><text x="245" y="26">3 Tape</text><text x="345" y="26">4 Shortlist</text><text x="445" y="26">5 Docs</text><text x="545" y="26">6 Review</text><text x="645" y="26">7 Agree</text><text x="745" y="26">8 Disburse</text><text x="845" y="26">9 LMS handoff</text><text x="945" y="26">After (bank LMS)</text><text x="1060" y="26">Audit · BI</text>
+      </g>
+      <!-- col 1 -->
+      <rect class="b-orig" x="130" y="50" width="92" height="46" rx="4"/><text class="t-s" x="138" y="69">Originator</text><text class="t-s" x="138" y="85">info upload</text>
+      <rect class="b-sys" x="130" y="116" width="92" height="46" rx="4"/><text class="t-s" x="138" y="135">Limits</text><text class="t-s" x="138" y="151">O1–O8</text>
+      <rect class="b-buy" x="130" y="182" width="92" height="46" rx="4"/><text class="t-s" x="138" y="201">Limits, review</text><text class="t-s" x="138" y="217">originator</text>
+      <rect class="b-chk" x="130" y="248" width="92" height="46" rx="4"/><text class="t-s" x="138" y="267">Approve</text><text class="t-s" x="138" y="283">(+ deviation)</text>
+      <!-- col 2 -->
+      <rect class="b-orig" x="232" y="50" width="92" height="46" rx="4"/><text class="t-s" x="240" y="69">Pool tape</text><text class="t-s" x="240" y="85">CSV + totals</text>
+      <rect class="b-sys" x="232" y="116" width="92" height="46" rx="4"/><text class="t-s" x="240" y="135">MF1 creates</text><text class="t-s" x="240" y="151">and screens</text>
+      <!-- col 3 -->
+      <rect class="b-sys" x="334" y="116" width="92" height="46" rx="4"/><text class="t-s" x="342" y="135">Proposes all</text><text class="t-s" x="342" y="151">Eligible loans</text>
+      <rect class="b-buy" x="334" y="182" width="92" height="46" rx="4"/><text class="t-s" x="342" y="201">Preview,</text><text class="t-s" x="342" y="217">then apply</text>
+      <rect class="b-chk" x="334" y="248" width="92" height="46" rx="4"/><text class="t-s" x="342" y="267">Approve</text><text class="t-s" x="342" y="283">preview task</text>
+      <!-- col 4 -->
+      <rect class="b-orig" x="436" y="50" width="92" height="46" rx="4"/><text class="t-s" x="444" y="69">ZIP, folder</text><text class="t-s" x="444" y="85">per Loan ID</text>
+      <rect class="b-sys" x="436" y="116" width="92" height="46" rx="4"/><text class="t-s" x="444" y="135">MF2 matches</text><text class="t-s" x="444" y="151">docs to loans</text>
+      <!-- col 5 -->
+      <rect class="b-orig" x="538" y="50" width="92" height="46" rx="4"/><text class="t-s" x="546" y="69">Answer</text><text class="t-s" x="546" y="85">queries</text>
+      <rect class="b-buy" x="538" y="182" width="92" height="46" rx="4"/><text class="t-s" x="546" y="201">Queries,</text><text class="t-s" x="546" y="217">preview, apply</text>
+      <rect class="b-chk" x="538" y="248" width="92" height="46" rx="4"/><text class="t-s" x="546" y="267">Approve final</text><text class="t-s" x="546" y="283">preview task</text>
+      <rect class="b-sys" x="538" y="116" width="92" height="46" rx="4"/><text class="t-s" x="546" y="135">Proposes</text><text class="t-s" x="546" y="151">final pool</text>
+      <!-- col 6 -->
+      <rect class="b-buy" x="640" y="182" width="92" height="46" rx="4"/><text class="t-s" x="648" y="201">Executed DA,</text><text class="t-s" x="648" y="217">acctg. basis</text>
+      <rect class="b-chk" x="640" y="248" width="92" height="46" rx="4"/><text class="t-s" x="648" y="267">Verify</text><text class="t-s" x="648" y="283">agreement</text>
+      <!-- col 7: 8 Disburse -->
+      <rect class="b-sys" x="742" y="116" width="92" height="46" rx="4"/><text class="t-s" x="750" y="135">Amount</text><text class="t-s" x="750" y="151">= 90% × POS</text>
+      <rect class="b-buy" x="742" y="182" width="92" height="46" rx="4"/><text class="t-s" x="750" y="201">Record</text><text class="t-s" x="750" y="217">payment, UTR</text>
+      <rect class="b-chk" x="742" y="248" width="92" height="46" rx="4"/><text class="t-s" x="750" y="267">Verify</text><text class="t-s" x="750" y="283">disbursal</text>
+      <rect class="b-grey" x="742" y="314" width="92" height="46" rx="4"/><text class="t-s" x="750" y="333">Bank pays</text><text class="t-s" x="750" y="349">consideration</text>
+      <!-- col 8: 9 LMS handoff -->
+      <rect class="b-sys" x="844" y="116" width="92" height="46" rx="4"/><text class="t-s" x="852" y="135">Writes LMS</text><text class="t-s" x="852" y="151">export CSV</text>
+      <rect class="b-buy" x="844" y="182" width="92" height="46" rx="4"/><text class="t-s" x="852" y="201">Download,</text><text class="t-s" x="852" y="217">load in LMS</text>
+      <rect class="b-chk" x="844" y="248" width="92" height="46" rx="4"/><text class="t-s" x="852" y="267">Verify rows</text><text class="t-s" x="852" y="283">and POS</text>
+      <rect class="b-grey" x="844" y="314" width="92" height="46" rx="4"/><text class="t-s" x="852" y="333">LMS loads</text><text class="t-s" x="852" y="349">the pool</text>
+      <!-- col 9: after handoff -->
+      <rect class="b-grey" x="946" y="314" width="92" height="46" rx="4"/><text class="t-s" x="954" y="333">Collections,</text><text class="t-s" x="954" y="349">payouts, GL</text>
+      <!-- col 10 -->
+      <rect class="b-sys" x="1060" y="116" width="120" height="46" rx="4"/><text class="t-s" x="1068" y="135">Query register,</text><text class="t-s" x="1068" y="151">exposure view</text>
+      <rect class="b-chk" x="1060" y="248" width="120" height="46" rx="4"/><text class="t-s" x="1068" y="267">Auditor: read,</text><text class="t-s" x="1068" y="283">logs, ZIP pack</text>
+    </svg>
+    </div>
+    <figcaption><b>Box styles:</b> indigo = originator, teal = Dash automatic, solid = buyer maker, dashed = buyer checker, grey = outside Dash. Queries can be raised at any stage. Most queries are raised in stage 6.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ STAGES ============ -->
+<section id="stages">
+  <div class="head">
+    <span class="eyebrow">Stage by stage</span>
+    <h2>What happens, who does it, what Dash uses, what must be true to move on</h2>
+    <p>Stages 1–9 are the exact stage names of the DA Deal product. Every entry a person makes is a form inside a task, with a maker and a checker. The same fields cannot be edited anywhere else. Each loan is a DA Pool Loan record with one stage, "Pool". Its status shows where it stands, and no one edits loan data by hand.</p>
+  </div>
+  <div class="stages">
+    <article class="stage"><div class="num">1</div><div class="body">
+      <h3>Deal Setup</h3>
+      <p>The bank maker creates the deal. When the deal is copied from the last approved deal, the originator and loan limits arrive pre-filled. The maker adds the cut-off date, the 90% share and the due-diligence route. The checker approves, and the limits are locked for this deal. The originator fills in its eight figures and attaches three years of financial statements, directors' KYC, GST details and MIS.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker → buyer checker; originator user</dd></div><div><dt>Dash</dt><dd>Tasks <code>policy_limits**</code>, <code>originator_information**</code>; company, director, KYC and GST records</dd></div><div><dt>Output</dt><dd>Approved limits; originator file</dd></div><div><dt>Copying a deal</dt><dd>Approvals, totals, agreement, payment and deviations are cleared (P-16)</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">2</div><div class="body">
+      <h3>Originator Review</h3>
+      <p>When the deal enters this stage, Dash runs O1–O8 against the approved limits and shows each result with its reason. If the originator is unrated, the maker fills a short pre-filled form, "Raise rating deviation". The form can only create a new, pending deviation, so the maker cannot approve it. Saving the form creates an approval task for the checker, and O8 stays failed until the checker approves.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker → buyer checker</dd></div><div><dt>Dash</dt><dd>Action on stage entry; deviation event; task <code>originator_review**</code></dd></div><div><dt>Output</dt><dd>Approved originator</dd></div><div><dt>Rules</dt><dd>O1–O8 (<a href="#rules">Rules</a>)</dd></div></dl>
+      <p class="gate"><b>Gate (checker's control):</b> the checker approves only when O1–O8 all pass. A maker cannot check their own task.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">3</div><div class="body">
+      <h3>Pool Intake</h3>
+      <p>The originator uploads the pool tape (CSV), stating the row count and total POS. Dash loads the deal's approved limits; the originator cannot type them. Dash checks the totals, then checks each row's data (I1–I6) and rules (R1–R6). It creates one DA Pool Loan record per row with status Eligible, Not eligible or Data missing, the reasons in plain words, and the limits that were applied.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Originator user</dd></div><div><dt>Dash</dt><dd>MF1 DA Tape Intake (one per originator)</dd></div><div><dt>Output</dt><dd>1,000 screened loan records; run summary</dd></div><div><dt>Key</dt><dd>originator + deal + Loan ID</dd></div></dl>
+      <p class="gate"><b>Gate (system):</b> nothing is created unless the row count and Σ POS match. A Loan ID repeated in the file is refused. So is a Loan ID that is already shortlisted, selected or assigned in another deal, so the same loan cannot be sold twice. The tape carries no PAN, Aadhaar or phone numbers. A Data missing row is fixed by re-uploading only the corrected row. This works until the shortlist is applied, and the old and new records stay linked so no query is lost.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">4</div><div class="body">
+      <h3>Screening and Shortlist</h3>
+      <p>The maker opens the Pool Explorer to see counts and POS by status and by failed rule, then runs <b>Preview shortlist</b>. Dash proposes every Eligible loan, shows the count and POS, attaches the list to the deal, and creates an approval task for that exact list. The maker attaches an exceptions file only to add a Not eligible loan or to drop an Eligible one, each with a reason. Dash stores the file on the deal. The checker opens the task, reviews the list and approves it. The maker then runs <b>Apply shortlist</b>.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker → buyer checker</dd></div><div><dt>Dash</dt><dd>DB1; MF3 Preview and Apply; task <code>shortlist_approval_&lt;code&gt;</code> created by the preview</dd></div><div><dt>Output</dt><dd>Shortlisted / Not selected, with batch and reason on each loan</dd></div><div><dt>Kept</dt><dd>Not selected loans stay for audit</dd></div></dl>
+      <p class="gate"><b>Gate (system):</b> Apply rebuilds the list from current data and the stored exceptions. It applies the list only if a matching preview task has been approved by someone other than its maker. If anything has changed, no approved task matches, and the maker simply previews again.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">5</div><div class="body">
+      <h3>Document Collection</h3>
+      <p>The originator uploads one or more ZIP files, each up to 200 MB, with one folder per Loan ID. Each folder holds the CAM or LOS extract, the loan agreement, supporting documents and property documents. Dash files each document on its shortlisted loan, typed by its file name. It skips files already filed, carries on past bad files, and lists anything it could not match. The maker attaches those by hand.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Originator user; buyer maker for manual fixes</dd></div><div><dt>Dash</dt><dd>MF2 DA Document Intake; task <code>loan_documents_upload**</code></dd></div><div><dt>Output</dt><dd>Documents on every shortlisted loan</dd></div><div><dt>Limit</dt><dd>200 MB per file (capability document)</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">6</div><div class="body">
+      <h3>Review and Final Approval</h3>
+      <p>Bank staff review each shortlisted loan, with its documents, screening result and queries on one record. Any question becomes a Dash query on that loan for the originator's team. The originator replies; only the bank can close the query. When the review is done, the maker runs <b>Preview final</b>. Dash proposes the shortlisted loans that have documents and no open query, checks the retention rule, and computes the consideration. The checker approves that preview's task, and the maker runs <b>Apply final</b>, which writes the assignment schedule.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer maker, originator user, buyer checker</dd></div><div><dt>Dash</dt><dd>Native queries; MF3; task <code>final_approval_&lt;code&gt;</code> created by the preview</dd></div><div><dt>Output</dt><dd>Selected / Not selected; deal totals; final list file</dd></div><div><dt>Rule</dt><dd>Due diligence is done by the bank's own staff</dd></div></dl>
+      <p class="gate"><b>Gate (system):</b> no loan with an open query can be selected. If the bank does loan-level due diligence on only one-third of the pool, the originator must retain at least 10%. If the bank asks (Q3), the RBI holding period is also checked on the planned transfer date.</p>
+    </div></article>
+
+    <article class="stage"><div class="num">7</div><div class="body">
+      <h3>Agreement</h3>
+      <p>Bank ops records the signed and stamped DA agreement in the task form: copy, date, stamp reference and amount. In the same form, ops records the originator's accounting basis: day count (Act/Act, Act/365, 30/360), appropriation order (PIC, IPC, CIP) and charges split. That basis travels in the LMS export, so the bank's LMS can replicate it. Dash checks that the agreement amount equals the consideration, and the checker approves.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer ops → buyer checker</dd></div><div><dt>Dash</dt><dd>Task form <code>da_agreement_executed**</code>; Agreement Check</dd></div><div><dt>Output</dt><dd>Executed agreement; accounting basis</dd></div><div><dt>Check</dt><dd>Agreement amount = consideration</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">8</div><div class="body">
+      <h3>Disbursal</h3>
+      <p>The deal shows the consideration: 90% of the cut-off POS of the selected loans. Finance pays from the bank's own systems, then records the amount, date, debit account and UTR in the payment task form. The form cannot be saved without a UTR. Dash checks that paid = consideration = agreement amount, and the checker approves. The maker clicks <b>Assign</b>. Dash re-checks the payment and marks the loans Assigned. It splits the consideration across the loans so the per-loan amounts add up exactly to what was paid, then writes the LMS export.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer ops → buyer checker; buyer maker</dd></div><div><dt>Dash</dt><dd>Task form <code>consideration_payment**</code>; UTR validation; MF3 Assign</dd></div><div><dt>Output</dt><dd>Paid, reconciled, loans Assigned, LMS export written</dd></div><div><dt>Rule</dt><dd>Collections after the cut-off date are settled in the first payout, in the LMS</dd></div></dl>
+    </div></article>
+
+    <article class="stage"><div class="num">9</div><div class="body">
+      <h3>LMS Handoff (the end of the Dash process)</h3>
+      <p>Dash has written the <b>LMS export</b> onto the deal. It is one CSV row per assigned loan with everything the bank's LMS/CBS needs to book it: loan terms, cut-off POS, the bank's 90% share, each loan's share of the consideration, next due date, the accounting basis, the deal code and the UTR. Bank ops downloads it and loads it into the bank's LMS/CBS, then enters the LMS batch reference and the rows and POS the LMS accepted. Dash checks these against the export totals, and the checker approves. This file also serves as the demo's "one-time ledger upload of customer balances".</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Buyer ops → buyer checker</dd></div><div><dt>Dash</dt><dd>Task <code>lms_handoff**</code>; LMS Handoff Check; Re-export if the template changes</dd></div><div><dt>Output</dt><dd>Pool booked in the bank's LMS; deal complete in Dash</dd></div><div><dt>Check</dt><dd>Rows and POS loaded = export totals</dd></div></dl>
+      <p class="gate"><b>After this point</b>, collections, demand reports, payouts, NPA tracking and GL/CBS posting run in the bank's LMS/CBS. Dash keeps the loan records, documents, queries and audit trail for audit.</p>
+    </div></article>
+
+        <article class="stage"><div class="num">10</div><div class="body">
+      <h3>Audit support (at any time; not a stage)</h3>
+      <p>Statutory, internal, RBI and other auditors get a read-only role. They can open any loan or deal, read every query and reply, download the audit log, and export a loan or deal pack as a ZIP. The pack holds forms, documents, queries, messages and workflow details. The Query Register lists every query over the life of the loan and the pool. P-14 confirms that automated changes appear in the audit trail under the user who ran them.</p>
+      <dl class="kv"><div><dt>Who</dt><dd>Auditor; bank compliance</dd></div><div><dt>Dash</dt><dd>Auditor role; audit-log download; export tasks; DB2</dd></div><div><dt>Output</dt><dd>Audit pack per loan or deal</dd></div><div><dt>Open</dt><dd>Audit checklist; meaning of "SDG" (Q6)</dd></div></dl>
+    </div></article>
+  </div>
+</section>
+
+<!-- ============ RULES ============ -->
+<section id="rules">
+  <div class="head">
+    <span class="eyebrow">Stages 2 and 3 · Rules</span>
+    <h2>Three rule sets, each with a plain reason</h2>
+    <p>All limits are fields on the deal. The bank's maker proposes them, its checker approves them, and they lock for the deal. The values below are the sample limits from the comments. Dash copies the limits onto every loan it screens, so each loan shows the limits it was judged against. Mannjal never sets or changes a limit. Missing or inconsistent data sets <i>Data missing</i>, not a failure, because the next step is a query.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Code</th><th>Originator limit (comment 0)</th><th>Passes when</th><th>Reviewer reads on failure</th></tr></thead>
+      <tbody>
+        <tr><td>O1</td><td>Years of operation</td><td>≥ 3 years</td><td>2.4 years of operation &lt; 3</td></tr>
+        <tr><td>O2</td><td>Net worth</td><td>≥ ₹10 Cr</td><td>Net worth ₹8.2 Cr &lt; ₹10 Cr</td></tr>
+        <tr><td>O3</td><td>Capital ratio (CRAR)</td><td>≥ 15% (RBI minimum)</td><td>CRAR 13.1% &lt; 15%</td></tr>
+        <tr><td>O4</td><td>Gross NPA</td><td>≤ 5%</td><td>GNPA 6.2% &gt; 5%</td></tr>
+        <tr><td>O5</td><td>PAR30</td><td>≤ 8%</td><td>PAR30 9.0% &gt; 8%</td></tr>
+        <tr><td>O6</td><td>Collection efficiency</td><td>≥ 95%</td><td>Collection efficiency 93% &lt; 95%</td></tr>
+        <tr><td>O7</td><td>Profitable</td><td>PAT &gt; 0 in each of the last 2 financial years</td><td>Loss in FY-1</td></tr>
+        <tr><td>O8</td><td>Rating</td><td>Rated, or unrated with an approved deviation</td><td><span class="pill p-hard">FAILED</span> Unrated: raise rating deviation</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Code</th><th>Data integrity check (at intake)</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>I1</td><td>Loan ID present and not repeated in the file</td><td>Row refused</td></tr>
+        <tr><td>I2</td><td>Loan not already shortlisted, selected or assigned in another deal</td><td>Row refused: "Already in DA-…-01"</td></tr>
+        <tr><td>I3</td><td>POS at cut-off &gt; 0 and ≤ sanctioned amount</td><td><span class="pill p-data">DATA MISSING</span> "POS &gt; sanctioned"</td></tr>
+        <tr><td>I4</td><td>Disbursal date on or before the cut-off date</td><td><span class="pill p-data">DATA MISSING</span></td></tr>
+        <tr><td>I5</td><td>Tenure longer than months on book</td><td><span class="pill p-data">DATA MISSING</span></td></tr>
+        <tr><td>I6</td><td>State is a valid Indian state or union territory name</td><td><span class="pill p-data">DATA MISSING</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Code</th><th>Loan selection rule (comments 2, 3)</th><th>Inputs</th><th>Reviewer reads</th></tr></thead>
+      <tbody>
+        <tr><td>R1</td><td>Minimum holding period: at least 6 months on book at cut-off</td><td>disbursal date, cut-off date</td><td>4 months on book &lt; 6</td></tr>
+        <tr><td>R2</td><td>Zero overdue on the cut-off date</td><td>overdue at cut-off (₹)</td><td>₹3,450 overdue at cut-off</td></tr>
+        <tr><td>R3</td><td>Never more than 15 days late in the loan's history (the CAM says 6: Q2)</td><td>max DPD since inception</td><td>Max DPD 22 &gt; 15</td></tr>
+        <tr><td>R4</td><td>At most 2 bounces in the last 12 months, for NACH or cheque only</td><td>bounces in 12 months, collection mode</td><td>3 bounces &gt; 2 · cash loans: "Not applicable, R2 and R3 cover it"</td></tr>
+        <tr><td>R5</td><td>Bureau score ≥ 650 (sample; Q9)</td><td>bureau score</td><td>Score 642 &lt; 650</td></tr>
+        <tr><td>R6</td><td>LTV ≤ 75% for secured loans (sample; Q9); LTV = POS at cut-off ÷ collateral value</td><td>POS, collateral value, secured flag</td><td>LTV 81% &gt; 75% · unsecured: "Not applicable"</td></tr>
+        <tr><td>D1</td><td>All the inputs above are present</td><td>all</td><td><span class="pill p-data">DATA MISSING</span> Bureau score missing: the maker raises a query</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="callout"><b>Loan status:</b> a loan that fails any of R1–R6 is <i>Not eligible</i>. Otherwise, a loan with any data issue or missing input is <i>Data missing</i>. Otherwise it is <i>Eligible</i>. A limit changed after intake applies to the next tranche.</p>
+  <p class="callout"><b>RBI minimum holding period:</b> 3 months for a tenor of up to 2 years and 6 months above that. It counts from CERSAI registration of the security interest, or from the first repayment where there is no registrable security, and it must hold on the transfer date. R1 counts from disbursal, so if the bank asks (Q3), Preview final also checks the RBI holding period on the planned transfer date.</p>
+</section>
+
+<!-- ============ DECISIONS ============ -->
+<section id="decide">
+  <div class="head">
+    <span class="eyebrow">Stages 4, 6 and 9 · Preview, approve, apply</span>
+    <h2>One decision for the whole pool, tied to what the checker saw</h2>
+    <p>Nobody decides 1,000 loans one by one, and nobody has to build the list. The maker runs <b>Preview</b>. Dash proposes the loans by rule, shows the count and POS, attaches the list to the deal, and creates an approval task named after that exact list. The checker reviews the list and approves the task. When the maker runs <b>Apply</b>, Dash rebuilds the list from current data and the stored exceptions. It changes loan statuses only if the rebuilt list matches an approved task, so a change to the data or exceptions after approval stops the apply. The maker previews again and a fresh task is created. Approval uses the native Dash task control, which keeps the decision with the bank's checker.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll mid">
+    <svg class="d" viewBox="0 0 860 300" role="img" aria-labelledby="dc-t dc-d">
+      <title id="dc-t">Preview, approve its task, apply</title>
+      <desc id="dc-d">The maker runs Preview; Dash writes the proposed list on the deal and creates an approval task for it. The checker approves that task. The maker runs Apply; Dash rebuilds the list, finds the matching approved task, and only then updates the loans and the deal totals.</desc>
+      <g class="t-b"><text x="40" y="24">Buyer maker</text><text x="235" y="24">MF3</text><text x="410" y="24">Deal + task</text><text x="590" y="24">Buyer checker</text><text x="760" y="24">Loans</text></g>
+      <line class="ln dash" x1="80" y1="34" x2="80" y2="290"/><line class="ln dash" x1="250" y1="34" x2="250" y2="290"/><line class="ln dash" x1="450" y1="34" x2="450" y2="290"/><line class="ln dash" x1="640" y1="34" x2="640" y2="290"/><line class="ln dash" x1="790" y1="34" x2="790" y2="290"/>
+      <line class="ln" x1="80" y1="60" x2="246" y2="60" marker-end="url(#ar)"/><text class="t-s" x="90" y="54">1 · Preview</text>
+      <line class="ln-a" x1="250" y1="90" x2="446" y2="90" marker-end="url(#ar-a)"/><text class="t-s" x="262" y="84">2 · list + its approval task</text>
+      <line class="ln" x1="640" y1="125" x2="454" y2="125" marker-end="url(#ar)"/><text class="t-s" x="462" y="119">3 · approve that task</text>
+      <line class="ln" x1="80" y1="160" x2="246" y2="160" marker-end="url(#ar)"/><text class="t-s" x="90" y="154">4 · Apply</text>
+      <line class="ln" x1="250" y1="190" x2="446" y2="190" marker-end="url(#ar)"/><text class="t-s" x="262" y="184">5 · rebuild; approved match?</text>
+      <line class="ln-a" x1="250" y1="222" x2="786" y2="222" marker-end="url(#ar-a)"/><text class="t-s" x="480" y="216">6 · set status, batch, reason</text>
+      <rect class="b-hard" x="30" y="242" width="420" height="44" rx="4"/><text class="t-s" x="40" y="260">No approved match, checker = maker, open query</text><text class="t-s" x="40" y="276">or retention short: Apply changes nothing and says why</text>
+    </svg>
+    </div>
+    <figcaption><b>Modes:</b> Shortlist (all Eligible loans, plus exceptions), Final (shortlisted loans with documents and no open query, plus exceptions) and Assign (after the payment is approved; no list needed; writes the LMS export). An exceptions file has three columns: Loan ID, decision and reason. It is needed only to override the rule.</figcaption>
+  </figure>
+
+  <div class="mock" aria-label="Pool Explorer wireframe">
+    <div class="bar"><strong>Pool Explorer · DA-[Originator Y]-2026-01</strong><span class="note">cut-off 15-Aug-2026 · 1,000 loans screened at intake</span></div>
+    <div class="crit">
+      <label class="fld">Status<select disabled><option>Not eligible</option></select></label>
+      <label class="fld">Failed rule<select disabled><option>R3 · DPD history</option></select></label>
+      <label class="fld">State<select disabled><option>All</option></select></label>
+      <label class="fld">Bureau score ≥<input disabled value="700"></label>
+    </div>
+    <div class="res">
+      <div class="impact"><span>Matching <b>38 loans</b></span><span>POS at cut-off <b>₹3.10 Cr</b></span><span>Bank share 90% <b>₹2.79 Cr</b></span></div>
+      <div class="tbl"><table><thead><tr><th>Loan</th><th>Score</th><th class="num">POS</th><th>State</th><th>Failed</th></tr></thead><tbody>
+        <tr><td>[Loan-00117]</td><td>744</td><td class="num">₹8.4 L</td><td>Karnataka</td><td>R3 · Max DPD 22 &gt; 15</td></tr>
+        <tr><td>[Loan-00305]</td><td>781</td><td class="num">₹7.9 L</td><td>Maharashtra</td><td>R3 · Max DPD 18 &gt; 15</td></tr>
+      </tbody></table></div>
+      <p class="note">Shortlisting these as exceptions takes a CSV export, a reason added per row, and the file attached to the Preview run.</p>
+    </div>
+    <p class="mock-note">Wireframe. Dash dashboards offer text, number, date and select filters, query cards and drill-down. They are read-only: they have no buttons, so every decision goes through Preview, approval and Apply.</p>
+  </div>
+</section>
+
+<!-- ============ MONEY ============ -->
+<section id="money">
+  <div class="head">
+    <span class="eyebrow">Stage 9 · Lender-level economics</span>
+    <h2>Consideration: 90% of POS on the cut-off date</h2>
+    <p>Borrower terms do not change. The figures are illustrative.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Step</th><th>Item</th><th class="num">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Input</td><td>Σ POS on the cut-off date of <code>Selected</code> loans (Dash stores it in paise; converted to rupees)</td><td class="num">₹11,00,00,000</td></tr>
+        <tr><td>Input</td><td>Assigned share</td><td class="num">90%</td></tr>
+        <tr><td>Rule</td><td>Consideration = assigned share × Σ POS at cut-off</td><td class="num">—</td></tr>
+        <tr><td>Output</td><td>Consideration paid by [Lender X], UTR recorded</td><td class="num"><b>₹9,90,00,000</b></td></tr>
+        <tr><td>Output</td><td>Retained by [Originator Y] (10%). If the bank does loan-level due diligence on one-third of the pool, at least 10% must be retained; Preview final checks this.</td><td class="num">₹1,10,00,000</td></tr>
+        <tr><td>Per-loan split</td><td>Each loan's consideration = 90% × its POS, in rupees to 2 decimals. Rounding paise go to the largest loan, so the per-loan amounts add up exactly to the amount paid.</td><td class="num">in the export</td></tr>
+        <tr><td>Exception</td><td>Collections between the cut-off date and transfer are not deducted from the consideration. They are settled in the first payout, in the bank's LMS (Q10).</td><td class="num">LMS</td></tr>
+        <tr><td>Check</td><td>Paid = consideration = agreement amount; the LMS opening POS total = selected POS at cut-off. All compared in whole rupees, ± ₹1.</td><td class="num">pass / fail</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ SERVICING ============ -->
+<section id="servicing">
+  <div class="head">
+    <span class="eyebrow">Stage 9 · Program boundary</span>
+    <h2>Dash ends with the LMS export; the bank's LMS takes over</h2>
+    <p>Dash has no LMS. It runs the deal up to payment, then produces a pool CSV that the bank loads into its own LMS/CBS. Everything after the sale (booking, accounting, collections, payouts, GL) happens in the bank's systems.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Activity</th><th>Dash</th><th>Bank LMS / CBS</th></tr></thead>
+      <tbody>
+        <tr><td>Accounting basis (Act/Act, PIC, charges split)</td><td>Records it in the agreement form; writes it into the export</td><td>Applies it</td></tr>
+        <tr><td>One-time ledger upload of balances</td><td>Produces it: the LMS export</td><td>Loads it</td></tr>
+        <tr><td>Handoff check</td><td>Rows and POS loaded = export totals; maker-checker</td><td>Reports rows and POS accepted</td></tr>
+        <tr><td>Daily collections and repayment reports</td><td>—</td><td>Ingests and posts</td></tr>
+        <tr><td>Demand report by due date</td><td>—</td><td>Generates</td></tr>
+        <tr><td>Monthly payout and first-payout collections</td><td>—</td><td>Computes and reconciles</td></tr>
+        <tr><td>GL / CBS entries (daily, weekly, monthly)</td><td>—</td><td>Generates and posts</td></tr>
+        <tr><td>Loan records, documents, queries, audit trail</td><td>Keeps them for audit</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>LMS export (default columns, set to the bank's template; Q16)</th><th>Columns</th></tr></thead>
+      <tbody>
+        <tr><td>Deal</td><td>deal code, originator code, cut-off date, assignment date, share %, UTR, agreement reference</td></tr>
+        <tr><td>Loan</td><td>Loan ID, borrower name, loan type, secured, sanctioned amount, disbursal date, ROI, tenure, residual tenure, EMI, frequency, next due date, collection mode</td></tr>
+        <tr><td>Balances</td><td>POS at cut-off, bank share POS, originator share POS, consideration</td></tr>
+        <tr><td>Accounting basis</td><td>day count, appropriation order, charges split</td></tr>
+        <tr><td>Location and risk</td><td>state, district, pincode, bureau score, collateral value</td></tr>
+        <tr><td>Identity</td><td>only if the bank's template needs it, from a borrower-master file supplied for assigned loans only</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="callout">Amounts are in rupees with 2 decimals. The per-loan consideration adds up exactly to the paid amount: any rounding paise go to the largest loan. A later template change uses <b>Re-export</b>, which writes a new version and never changes loan data. The Allcloud ACE connector in Dash could later push loans to an ACE-based LMS directly. It is not used for the demo.</p>
+</section>
+
+<!-- ============ BI ============ -->
+<section id="bi">
+  <div class="head">
+    <span class="eyebrow">BI · Dash dashboard</span>
+    <h2>Exposure to a stressed region</h2>
+    <p>Example: drought in Maharashtra. The user picks a state, types the affected districts and sees the count and cut-off POS of assigned loans there (live POS after handoff is in the bank's LMS). The view is a Dash dashboard on the base tables, because the Polaris reporting views drop the DA fields. MF1 also writes each loan's location to the business-address record, which Polaris can reach, so a Polaris version showing state, district and cut-off POS is possible if Q13 asks for it.</p>
+  </div>
+  <div class="mock" aria-label="Exposure dashboard wireframe">
+    <div class="bar"><strong>DA Exposure</strong><span class="note">Assigned loans · all deals</span></div>
+    <div class="crit">
+      <label class="fld">State<select disabled><option>Maharashtra</option></select></label>
+      <label class="fld">Districts (typed, comma-separated)<input disabled value="[District A], [District B]" style="width:220px"></label>
+    </div>
+    <div class="res">
+      <div class="impact"><span>Loans <b>64</b></span><span>POS at cut-off <b>₹4.86 Cr</b></span><span>Bank share <b>₹4.37 Cr</b></span><span>Share of portfolio <b>8.1%</b></span></div>
+      <p class="note">Cards: KPI (count, POS), POS by district as a horizontal bar (click a bar to filter), loan table with drill-down to the record, CSV export.</p>
+    </div>
+    <p class="mock-note">Wireframe. The typed district list must be proven (P-09). If it fails, the fallback is a state filter plus a click on the district bar. Both are documented Dash features. Districts are placeholders until Q8 is answered.</p>
+  </div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section id="market">
+  <div class="head">
+    <span class="eyebrow">Market check</span>
+    <h2>How Yubi and Knight FinTech handle DA, and what we took from them</h2>
+    <p>Taken from public pages read on 5 Oct 2026. Neither company publishes a step-by-step DA workflow, so this compares capabilities, not screens. The Yubi Pools page blocks automated reading, so its figures come from search extracts of that page; check them in a browser before using them externally.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Capability</th><th>Yubi Pools</th><th>Knight Utopia Co-Lend</th><th>Mannjal DA on Dash</th></tr></thead>
+      <tbody>
+        <tr><td>DA support</td><td>Yes. "₹75,000 Cr+ of DA and PTC" executed and monitored</td><td>Yes. Models: CLM1, CLM2, DA, Pool, Securitisation</td><td>Yes. A configured program in the bank's own instance</td></tr>
+        <tr><td>Pool selection</td><td>Filter by attributes (age, CIBIL, state, location, employment)</td><td>—</td><td>Rules at intake, plus Pool Explorer filters</td></tr>
+        <tr><td>Data sanctity</td><td>"Asset quality check and sanctity check of data"</td><td>—</td><td><b>Adopted:</b> integrity checks I1–I6 at intake</td></tr>
+        <tr><td>Retention (MRR)</td><td>Product updated for the RBI rule: 10% retention with one-third loan-level due diligence</td><td>—</td><td><b>Adopted:</b> due-diligence route and retention check before Final</td></tr>
+        <tr><td>Loan-level KYC</td><td>"Verified with a single click"</td><td>—</td><td>Documents per loan. CKYC/PAN modules exist; optional, not in the demo (P-17)</td></tr>
+        <tr><td>Rules engine</td><td>—</td><td>BRE/CAM integration with pre-defined risk frameworks</td><td>The bank edits limits as fields; rule logic is configured on the bank's instruction</td></tr>
+        <tr><td>Collaboration</td><td>Deal tracking on one page</td><td>—</td><td><b>Stronger</b>: native query thread per loan, with a lifetime register</td></tr>
+        <tr><td>Servicing</td><td>Daily NPA reporting</td><td>DPD and NPA tracking, statement of account</td><td><b>Outside Dash</b>: after the LMS export, servicing runs in the bank's LMS</td></tr>
+        <tr><td>Escrow, accounting, GL</td><td>—</td><td>Escrow and virtual accounts, accounting and reconciliation, integration with CBS/LMS</td><td><b>Outside Dash</b>: the LMS/CBS owns accounting; Dash reconciles. An LMS connector exists for a later phase.</td></tr>
+        <tr><td>Who decides</td><td>Marketplace / arranger</td><td>Middleware between banks and NBFCs</td><td>The bank, in its own instance. Mannjal holds no decision role.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Sources: <a href="https://www.go-yubi.com/yubipools/">Yubi Pools</a> · <a href="https://www.go-yubi.com/blog/credpool-product-updates-compliance/">Yubi Pools compliance update</a> · <a href="https://platform.softwareone.com/product/knight-utopia-co-lend/PCP-6208-8292">Knight Utopia Co-Lend</a> · <a href="https://www.3one4capital.com/blogs/knight-fintech-raises-23-6m-building-the-operating-layer-for-indias-collaborative-lending-ecosystem">Knight FinTech (3one4 Capital)</a></p>
+</section>
+
+<section id="build">
+  <div class="head">
+    <span class="eyebrow">How it is built in Dash</span>
+    <h2>Two products, three MetaFlows, five actions, one event, three dashboards, five program roles</h2>
+    <p>Everything runs in [Lender X]'s instance. Dash actions, exports and events each work on one record at a time. Anything that spans the pool (totals, lists, exposure) therefore comes from MF3 or a dashboard. Core Dash money fields hold paise, which are converted to rupees before every total and check.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Block</th><th>Name</th><th>What it does</th><th>Basis in Dash</th></tr></thead>
+      <tbody>
+        <tr><td>Product</td><td>DA Deal</td><td>Deal Setup → Originator Review → Pool Intake → Screening and Shortlist → Document Collection → Review and Final Approval → Agreement → Disbursal → LMS Handoff. Every entry is a form inside a task (maker → checker).</td><td>UDC stages, tasks and task actions; mandatory tasks (<code>**</code>); deadlines</td></tr>
+        <tr><td>Product</td><td>DA Pool Loan</td><td>One stage, "Pool". Statuses: Eligible, Not eligible, Data missing, Shortlisted, Selected, Not selected, Assigned, Closed. Branch = originator code.</td><td>Custom status options (a production configuration uses 18); status, priority and branch can be filtered</td></tr>
+        <tr><td>MetaFlow</td><td>MF1 DA Tape Intake (one per originator)</td><td>Loads the deal's approved limits; checks totals; I1–I6; R1–R6; creates the loans</td><td>CSV bulk creation (template logic, form inputs); Ardent duplicate check</td></tr>
+        <tr><td>MetaFlow</td><td>MF2 DA Document Intake (one per originator)</td><td>Files each document from a folder-per-loan ZIP; skips repeats; lists the unmatched</td><td>ZIP inspection; upload; attachment update</td></tr>
+        <tr><td>MetaFlow</td><td>MF3 DA Pool Decision</td><td>Preview (creates the approval task) and Apply for Shortlist and Final; Assign (writes the LMS export); Re-export; deal totals; assignment schedule</td><td>Loan lookup; field update; task creation (Ardent helper) and approval read</td></tr>
+        <tr><td>Export</td><td>LMS export CSV</td><td>One row per assigned loan, in the bank's LMS template; the end product of the program</td><td>File content written as an attachment (<code>upload_content_attachment/3</code>)</td></tr>
+        <tr><td>Action</td><td>Originator Limits · Pool Summary · Agreement Check · Disbursal Reconciliation · LMS Handoff Check</td><td>Results with reasons, shown on the deal at each stage</td><td>Check with failure reason; runs when the deal enters the stage and is refreshed after edits</td></tr>
+        <tr><td>Event</td><td>E1 Rating deviation</td><td>One approval task per deviation, routed to the checker</td><td>Ardent deviation event</td></tr>
+        <tr><td>Dashboard</td><td>DB1 Pool Explorer · DB2 Query Register · DB4 DA Exposure</td><td>Read-only, with filters, drill-down and CSV export</td><td>Query cards; text, number, date and select filters; click-to-filter</td></tr>
+        <tr><td>Export</td><td>Loan pack ZIP · Deal pack ZIP</td><td>Export tasks for the auditor</td><td>Application ZIP export</td></tr>
+        <tr><td>Not used</td><td>Cron, field-staff app, cross-instance sync, escrow</td><td>Task deadlines carry the SLA; DA has no field work</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Roles</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Role</th><th>Can</th><th>Cannot</th></tr></thead>
+      <tbody>
+        <tr><td>Originator user (per originator)</td><td>Fill in originator information; run its own tape and document flows; answer queries; see its own loans and their status</td><td>Edit any bank field or loan data; see another originator's loans or runs; close a query; open dashboards. (It can read statuses and reasons; Q17 asks whether to hide them.)</td></tr>
+        <tr><td>Buyer maker</td><td>Propose limits, raise a deviation, move deal stages, run Preview, Apply and Assign, raise and close queries, attach unmatched documents</td><td>Approve their own task; edit loan data</td></tr>
+        <tr><td>Buyer checker</td><td>Approve every task; decide deviations</td><td>Run MF3; approve a task they made</td></tr>
+        <tr><td>Buyer ops</td><td>Agreement, payment and LMS handoff forms; run MF3; download the LMS export</td><td>Approve their own task</td></tr>
+        <tr><td>Auditor</td><td>Read every record, download audit logs, export ZIP packs, open all dashboards</td><td>Change any data</td></tr>
+        <tr><td>Mannjal admin</td><td>Configure the program; support</td><td>Hold any decision role or set any limit</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Field types used</h3>
+  <p class="note">Dash field types are number, text, textarea, date, time, datetime, boolean (yes/no) and options (single or multi-select). There is no separate toggle type, so yes/no fields such as "Secured" are boolean. There is no file field: documents attach to a record's documents section. A "*" in a label does not make a field required; the UTR is enforced by a save-time validation in the payment form. Tape values go into core Dash fields where these exist: loan terms, POS, state, district, bureau score and collateral value. DA-only values go into custom fields. Companion spec §5.3 lists every field with its type, unit and options.</p>
+</section>
+
+<!-- ============ PROOF ============ -->
+<section id="proof">
+  <div class="head">
+    <span class="eyebrow">What makes it executable</span>
+    <h2>Fifteen tests on the target Dash, run with a synthetic 1,000-loan tape</h2>
+    <p>Every step uses a Dash mechanism that is either used in production or documented. Some combinations of those mechanisms have never been used before; each one has a named test below. Run the tests in this order and the workflow is ready to execute. They have not been run yet, because this session had no access to a Dash instance. A configuration upload that is accepted is not proof that the flow works.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>ID</th><th>Claim</th><th>Test</th></tr></thead>
+      <tbody>
+        <tr><td>P-01</td><td>MF1 loads the deal's limits, creates the disbursal and collateral details, writes money in the right unit, applies I1–I6 and R1–R6 correctly, recreates only Data missing loans, and refuses a row when a lookup fails</td><td>Tape with known answers, duplicates and an already-sold loan</td></tr>
+        <tr><td>P-02</td><td>A maker cannot approve their own task</td><td>Same user attempts both</td></tr>
+        <tr><td>P-03</td><td>Preview creates its approval task. Apply refuses each failure: no matching approved task, same user, changed exceptions, changed POS, wrong stage. Otherwise it sets status, rupee totals and the assignment schedule. A re-preview creates a fresh task.</td><td>One run per refusal, plus one clean run</td></tr>
+        <tr><td>P-04</td><td>MF2 files documents on existing shortlisted loans, skips repeats and continues past bad files</td><td>Matching, unknown and bad folders; then a re-run</td></tr>
+        <tr><td>P-07</td><td>Deal checks run on stage entry and refresh after an edit</td><td>Move the deal, edit a figure, refresh</td></tr>
+        <tr><td>P-08</td><td>Dashboards read the DA fields, queries and schedules, in rupees</td><td><code>validate_dashboard</code> + <code>execute_dashboard_definition</code></td></tr>
+        <tr><td>P-09</td><td>A typed district list filters the exposure view</td><td>Fallback: click-to-filter</td></tr>
+        <tr><td>P-10</td><td>Assign writes the LMS export in the bank's template: one row per assigned loan, amounts in rupees, per-loan consideration summing exactly to the paid amount. It downloads and loads into the bank's LMS test environment with no manual editing.</td><td>209-loan pool; the bank's LMS test upload</td></tr>
+        <tr><td>P-11</td><td>Each originator is bound to its own flows. Originator A cannot see B's loans or runs, run B's flows, read the bank-only section, checks or summaries, or open dashboards.</td><td>Two originators</td></tr>
+        <tr><td>P-12</td><td>The originator can answer a query but cannot close it</td><td>UI test</td></tr>
+        <tr><td>P-13</td><td>Task forms: the UTR cannot be missing or empty; the deviation form only creates a pending deviation; sections cannot be edited outside their task, or (fallback) only in the stage that owns the task</td><td>UI test</td></tr>
+        <tr><td>P-14</td><td>Automated changes appear in the audit trail under the user who ran them</td><td>After P-01 and P-03</td></tr>
+        <tr><td>P-15</td><td>An Excel tape is accepted</td><td>One XLSX; otherwise CSV only</td></tr>
+        <tr><td>P-16</td><td>A copied deal clears approvals, totals, agreement, payment and deviations</td><td>Copy an executed deal</td></tr>
+        <tr><td>P-17</td><td>(Optional) CKYC/PAN check on shortlisted loans</td><td>5 loans, sandbox credentials</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="head">
+    <span class="eyebrow">Open questions</span>
+    <h2>What the bank or client must answer</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>#</th><th>Question</th><th>From</th></tr></thead>
+      <tbody>
+        <tr><td>Q1</td><td>Has the client given its own originator limits?</td><td>Comment 0</td></tr>
+        <tr><td>Q2</td><td>Days late in loan history: 15 (pool file) or 6 (CAM)?</td><td>Comment 2</td></tr>
+        <tr><td>Q3</td><td>Should MF3 also check the RBI holding period on the transfer date?</td><td>RBI rule</td></tr>
+        <tr><td>Q4</td><td>What is the retention period for Not selected loans?</td><td>Comment 4</td></tr>
+        <tr><td>Q5</td><td>Is the "old screen" a Mannjal screen or the bank's LMS, and which system is the system of record?</td><td>Comment 5</td></tr>
+        <tr><td>Q6</td><td>What is the audit checklist, and what does "SDG" stand for?</td><td>Comment 7</td></tr>
+        <tr><td>Q7</td><td>Due-diligence route: loan-level on all loans, or on at least one-third by value and count with at least 10% retention?</td><td>RBI rule</td></tr>
+        <tr><td>Q8</td><td>Which districts should the Maharashtra example use?</td><td>Comment 8</td></tr>
+        <tr><td>Q9</td><td>What are the bureau score and LTV limits? The demo document gives none.</td><td>Demo BRE line</td></tr>
+        <tr><td>Q10</td><td>Confirm consideration = 90% × POS at cut-off, and that collections after cut-off are settled in the first payout in the LMS</td><td>Comment 6</td></tr>
+        <tr><td>Q11</td><td>Confirm the bounce rule: at most 2 in 12 months, NACH or cheque only</td><td>Comment 3</td></tr>
+        <tr><td>Q12</td><td>Confirm "keep as Not selected" instead of "purge"</td><td>Comment 4 vs demo text</td></tr>
+        <tr><td>Q13</td><td>Should the BI view be a Dash dashboard or the Polaris reporting layer? Polaris views lack the DA fields.</td><td>Comment 8</td></tr>
+        <tr><td>Q14</td><td>For the demo: should the post-handoff part (collections, demand, GL) be shown on the bank's screens or the old LMS screens, or only described?</td><td>Demo "Accounting/Reconciliation"</td></tr>
+        <tr><td>Q16</td><td>Please send the bank's LMS/CBS bulk-upload template: columns, order, date and amount format, and whether borrower identity fields are needed</td><td>LMS export</td></tr>
+        <tr><td>Q15</td><td>On the one-third route, how is the bank's loan-level due-diligence evidence recorded (who, which loans), so coverage by value and count can be shown?</td><td>RBI rule</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="risk">
+  <div class="head">
+    <span class="eyebrow">Friction &amp; Compliance Audit</span>
+    <h2>What the bank's credit, compliance and ops teams will ask</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Area</th><th>Concern</th><th>Design answer</th></tr></thead>
+      <tbody>
+        <tr><td>Decision boundary</td><td>Bulk changes or limits could look like Mannjal choosing loans</td><td>The bank's maker sets the limits and its checker approves them. A bulk change applies only a system preview whose own approval task the checker approved. Mannjal holds no decision role.</td></tr>
+        <tr><td>Segregation</td><td>Several originators share one instance</td><td>Each originator is limited to its own branch and has its own intake flows. Decision reasons are hidden from originators.</td></tr>
+        <tr><td>Accounting</td><td>Dash has no day-count, appropriation, demand generation or GL capability</td><td>These stay in the LMS/CBS. Dash records the accounting basis, reconciles and keeps the trail.</td></tr>
+        <tr><td>Handoff integrity</td><td>The LMS could be loaded with a pool other than the one approved</td><td>The export is built only from assigned loans; its totals and fingerprint are recorded; the handoff check matches what the LMS loaded; maker-checker on the handoff</td></tr>
+        <tr><td>PII and segregation</td><td>Tapes can carry PAN, phone and account numbers; several originators share one product</td><td>Identity fields are never taken from the tape. Each originator is limited to its own branch. Decision reasons are hidden from originators.</td></tr>
+        <tr><td>Manual dependency</td><td>Unmatched documents are mapped by hand</td><td>MF2 lists every unmatched file, and the maker attaches it to the loan</td></tr>
+        <tr><td>Audit evidence</td><td>Automated changes must appear in the trail</td><td>Proven by P-14 before the demo</td></tr>
+        <tr><td>Due diligence</td><td>Due diligence cannot be outsourced</td><td>Done by the bank's own staff in its own instance; Mannjal only configures the workflow</td></tr>
+        <tr><td>Regulation</td><td>The 2021 Transfer of Loan Exposures Directions are now part of the 2025 entity-wise Transfer and Distribution of Credit Risk Directions</td><td>Rules are named, not cited by clause. Before go-live, quote and map the paragraphs for the bank (commercial bank Directions) and the originator (NBFC Directions).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>Deliberately left out of the demo:</b> the demo document asks for none of these, and several rely on mechanisms Dash does not document.</p>
+  <ul class="tight note">
+    <li>Re-cut on a second tape</li>
+    <li>One-third due-diligence gauge</li>
+    <li>Pool concentration limits</li>
+    <li>Criteria versioning</li>
+    <li>Cross-instance originator portal</li>
+    <li>SFTP or API intake</li>
+    <li>Escrow</li>
+    <li>Repurchase</li>
+    <li>One-third due-diligence coverage gauge (gap to close before go-live: Q15)</li>
+  </ul>
+</section>
+
+</main>
+
+<div class="wrap">
+<footer>
+  <span>Companion: <code>DA-Workflow-Spec-and-Evidence.md</code> (field list, rules, MetaFlow steps, review findings F1–F19, A1–A20, B1–B15, C1–C13, scope change D1–D8, LMS export spec, proof register, competitor sources, citations). Earlier version kept as <code>DA-Program-on-Dash.v1-original.html</code>.</span>
+  <span>Evidence: Dash MCP capture (UDC, Role, Action, Event, MetaFlow, Workflow DAG and interactions, Dashboard format, query schema, file handling, integrations); Odyssey Demo Config V2 production configs; Mannjal Platform Tech Stack &amp; Key Capabilities (31 Aug 2026). Read-only, from the shared knowledge pack. Nothing has run on a live Dash instance yet.</span>
+  <span>Regulation: RBI Transfer of Loan Exposures Directions, 2021 (minimum holding period; one-third due diligence with 10% retention), now in the 2025 Transfer and Distribution of Credit Risk Directions for commercial banks and NBFCs.</span>
+</footer>
+</div>
+</body>
+</html>

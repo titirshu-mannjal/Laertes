@@ -1,0 +1,57 @@
+{
+  "functions": [
+    {
+      "arity": 2,
+      "name": "pull_report",
+      "signature": "pull_report/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "options": {
+          "required": [
+            "product_code",
+            "score"
+          ],
+          "optional": [
+            "reference",
+            "credential_stub"
+          ],
+          "note": "Supply product_code from low-code configuration (CCR in the documented example). Supply score as %{\"Type\" => type, \"Version\" => version}, a nonempty list of such maps, or explicitly nil to omit it. credential_stub defaults to DEFAULT; credentials use EQUIFAX_API_CONFIG."
+        },
+        "map_fields": {
+          "required": [
+            "InquiryPurpose",
+            "BusinessName",
+            "InquiryAddresses",
+            "InquiryPhones",
+            "IDDetails",
+            "CustomFields"
+          ],
+          "note": "The four list fields must be nonempty. CustomFields must contain a ProductCategory key and nonempty value."
+        },
+        "positional_arguments": [
+          "inquiry: string-keyed RequestBodyCommercial map",
+          "opts: keyword list"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, full_provider_response_map}",
+        "failure": "{:error, error_map}",
+        "note": "The response is returned intact. The Equifax endpoint and HTTP method still require provider confirmation."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Equifax.Commercial",
+  "topic": "api",
+  "provider": "equifax",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

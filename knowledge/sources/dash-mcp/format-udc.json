@@ -1,0 +1,16 @@
+{
+  "bindings": {
+    "initial": {
+      "udf": {},
+      "udl": {},
+      "uds": {},
+      "stages": []
+    },
+    "required_output": "Rebind one or more of udf, uds, udl, or stages."
+  },
+  "summary": "Product UDC source derives UDF, UDS, UDL, and stages.",
+  "example": "udf = %{\"application\" => [%{\"name\" => \"applicant_name\", \"type\" => \"text\"}]}\nuds = %{}\nudl = %{\"application\" => [[\"udfd\", \"Additional fields\", \"udf\"]]}\nstages = [[\"Review\", []]]",
+  "ownership": "product",
+  "write_tool": "put_udc_source",
+  "write_behavior": "The source is evaluated once to obtain the derived values, then the file and values are stored together. There is no separate validation or verification call."
+}

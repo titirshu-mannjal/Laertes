@@ -1,0 +1,74 @@
+{
+  "family": "action",
+  "query": "summary check visualization extraction",
+  "results": [
+    {
+      "id": "action-cash-flow-visualization",
+      "family": "action",
+      "title": "Visualize cash-flow values in an application summary",
+      "source": "cash_flow_values = [\n  [\"Metric\", \"Amount\"],\n  [\"Income considered for FOIR\", selected_income_for_foir_rupees],\n  [\"Fixed EMI obligations\", total_existing_loan_emi_rupees],\n  [\"Proposed loan EMI\", monthly_emi_rupees],\n  [\"Affordable EMI\", affordable_emi],\n  [\"Personal expenses\", total_personal_expenses_rupees],\n  [\"Cash flow\", cash_flow]\n]\ninfo = summary(info, \"Cash-flow comparison\", :visualization, bar_chart(\"Cash-flow comparison\", cash_flow_values))\n",
+      "score": 22,
+      "guidance": "Use the compact helper for comparable numeric values and keep the status in a separate list or check.",
+      "caveat": "Adapted from the Ardent cash-flow summary use case. Read its existing variables from the current action; do not invent field names. Charts supplement rather than replace status and exact decision details.",
+      "write_tool": "put_action"
+    },
+    {
+      "id": "action-check",
+      "family": "action",
+      "title": "Add a required PAN or application-field check",
+      "source": "reference = Map.get(info.application.udfd || %{}, \"applicant_reference\")\ninfo = if reference in [nil, \"\"], do: check(info, \"Applicant reference\", :failed, required: true), else: check(info, \"Applicant reference\", :passed, required: true)\n",
+      "score": 16,
+      "guidance": "Stage actions receive info. Read the current UDC to select the exact field name, then rebind info with check/4.",
+      "caveat": "applicant_reference is illustrative. For PAN, use the exact existing UDF key returned by get_udc_config; do not invent a field name.",
+      "write_tool": "put_action"
+    },
+    {
+      "id": "action-summary",
+      "family": "action",
+      "title": "Build a nil-safe table summary",
+      "source": "rows = (Map.get(info.application.udfd || %{}, \"review_items\") || []) |> Enum.map(fn item -> [Map.get(item, \"label\", \"Unknown\"), Map.get(item, \"status\", \"Pending\")] end)\ninfo = if rows == [], do: summary(info, \"Review items\", :list, [%{key: \"Status\", value: \"No items supplied\"}]), else: summary(info, \"Review items\", :table, [[\"Item\", \"Status\"] | rows])\n",
+      "score": 16,
+      "guidance": "Normalize optional data, then rebind info with summary/4.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_action"
+    },
+    {
+      "id": "action-summary-meter",
+      "family": "action",
+      "title": "Show policy utilization against a limit",
+      "source": "utilization = if policy_limit in [nil, 0], do: 0, else: current_value\ninfo = summary(info, \"Policy utilization\", :visualization, meter(\"Policy utilization\", utilization, policy_limit || 100))\n",
+      "score": 12,
+      "guidance": "Use a meter when one current value must be compared with a meaningful maximum or policy limit.",
+      "caveat": "Use a real policy limit from the current product configuration. Keep the exact value and any pass/fail decision in a list or check.",
+      "write_tool": "put_action"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "action"
+    }
+  },
+  "possible_families": [
+    "action"
+  ],
+  "inferred_family": "action",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

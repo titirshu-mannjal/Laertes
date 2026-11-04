@@ -1,0 +1,27 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "create_finance/1",
+        "create_finance/2",
+        "create_lead/1",
+        "create_lead/2",
+        "record_repayment/1",
+        "record_repayment/2",
+        "save_customer/1",
+        "save_customer/2",
+        "upload_customer_document/1",
+        "upload_customer_document/2"
+      ],
+      "module": "Dash.Integrations.Allcloud.Ace",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "allcloud",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "allcloud"
+  }
+}

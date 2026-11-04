@@ -1,0 +1,117 @@
+{
+  "family": "udc",
+  "bindings": {
+    "output": "Rebind udf, uds, udl, and stages.",
+    "initial": {
+      "udf": {},
+      "udl": {},
+      "uds": {},
+      "stages": []
+    }
+  },
+  "syntax": {
+    "udf": "%{\"entity_kind\" => [%{\"name\" => field_name, \"type\" => field_type, ...}, ...]}",
+    "udl": "%{\"entity_kind\" => [[field_name, label, type], ...]}; application and application_listing are special product keys.",
+    "uds": "Pass-through map. No active consumer or closed UDS grammar exists in lib/dash or lib/dash_web.",
+    "stages": "[[stage_name, [task_config, ...]], ...]",
+    "udf_field": {
+      "required": [
+        "name",
+        "type"
+      ],
+      "optional": [
+        "label",
+        "options",
+        "prompt",
+        "many"
+      ],
+      "value_storage": "Values are stored under the record's udfd map using the exact field name."
+    },
+    "task_action": "[button_name, Base64-encoded source that evaluates to fn application, user -> actions end]",
+    "mandatory_task": "End the task stub with **; runtime strips the suffix and marks the task mandatory.",
+    "task_config": "Exactly 8, 9, or 10 items: [order, stub, name, description, group, assignments, actions, dependencies, optional_deadline, optional_options]",
+    "task_deadline": "Optional ordered duration groups such as 1d, 13h, or 2d12h30m.",
+    "task_dependencies": "Same-stage task stubs. Missing stubs are not rejected during ingestion.",
+    "udl_association": "[field_name, label, [\"assoc\", child_layout]]",
+    "udl_options": "[field_name, label, [\"options\", values]] or [field_name, label, [\"options\", \"many\", values]]",
+    "udl_udf": "[field_name, label, \"udf\"] embeds udf[entity_kind]."
+  },
+  "purpose": "Define product fields, sections, layouts, and ordered application stages with tasks.",
+  "write_tool": "put_udc_source",
+  "ingestion": "Source is evaluated and the four derived values are stored. Complete UDC semantic validation is not run.",
+  "possible_values": {
+    "assignments": [
+      "maker:role:<role name>",
+      "maker:email:<email>",
+      "checker:role:<role name>",
+      "checker:email:<email>"
+    ],
+    "stages": "Stage names are ordered and must be exact strings used by actions and permissions. Stages.validate/1 exists but UDC ingestion does not call it.",
+    "application_listing_behavior": "Only the allowlisted fields render as list columns/filters. status and priority may take [\"options\", values]; current_stage is always added and has no filter.",
+    "application_listing_fields": [
+      "lender_unique_id",
+      "primary_borrower",
+      "branch_name",
+      "completed_stage",
+      "current_stage",
+      "status",
+      "priority"
+    ],
+    "assignment_rules": "Maker is required, checker is optional, and only the first two assignment entries are read.",
+    "current_business_associations": [
+      "companies",
+      "partnership_firms",
+      "sole_proprietorships"
+    ],
+    "legacy_associations": "Do not author new layouts against borrowers or its descendant schemas. Use companies, partnership_firms, or sole_proprietorships.",
+    "task_options": {
+      "task_origin": [
+        "udc",
+        "events"
+      ],
+      "disable_user_actions": [
+        true,
+        false
+      ]
+    },
+    "udf_options": "type=options requires options; many is enabled only by true or \"true\"; prompt and label are optional.",
+    "udf_types": [
+      "number",
+      "textarea",
+      "boolean",
+      "text",
+      "date",
+      "time",
+      "datetime",
+      "options"
+    ],
+    "udl_behavior": "map renders no input; unknown primitive types fall back to text; field names must name existing Ecto form fields because the renderer uses String.to_existing_atom/1.",
+    "udl_compound_types": [
+      "options",
+      "options many",
+      "assoc"
+    ],
+    "udl_types": [
+      "integer",
+      "float",
+      "decimal",
+      "boolean",
+      "textarea",
+      "date",
+      "time",
+      "utc_datetime",
+      "native_datetime",
+      "files",
+      "udf",
+      "map"
+    ]
+  },
+  "runtime_sources": [
+    "Dash.Products.UDCSource.evaluate/1 and replace/3",
+    "DashWeb.Components.V2.UDF.fields/1",
+    "DashWeb.Components.DynamicForm.dynamic_inputs/1",
+    "DashWeb.Components.DynamicList.dynamic_item/1",
+    "Dash.Applications.Stages",
+    "Dash.Applications.AssignmentManager"
+  ]
+}

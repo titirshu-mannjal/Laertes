@@ -1,0 +1,480 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.DigiLocker.GenerateURLAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.DigiLocker.GetDetailsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CINBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.DINBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.GSTINAdvancedAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.GSTINBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.GSTINSearchByPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.PANToCINAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.PANToUdyamBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.DrivingLicenceValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.ITRBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PanAadhaarLinkAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANBasicValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PassportValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.VoterIDValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANBasicV1API",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANDetailsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANDetailsBackwardCompatibleAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANDetailsPlusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PAN206ABComplianceAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANToNameAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANToFatherNameAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANProfileAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANAccountLinkAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.PANToMaskedAadhaarAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.AadhaarToMaskedPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.DrivingLicenceValidationPlusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.UDIDValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYC.AadhaarToUnmaskedPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CINAdvancedAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanySearchByNameAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.GSTINToContactDetailsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.UdyamAuthenticationBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedGenerateOTPAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedSubmitOTPAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedStatusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamLookupGenerateOTPAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamLookupSubmitOTPAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.PANToDINAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.DINToPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CINEnhancedAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyNameToCINAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.ContactToGSTAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyNameToPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.TANValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.FSSAIValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.IECValidationBasicAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.IECValidationAdvancedAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyDocsBasicRequestAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyDocsBasicStatusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyDocsAdvancedRequestAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyDocsAdvancedStatusAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.PANToGSTDetailsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.TANLookupAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CINToPANAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.GSTEnhancedAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.CompanyNameToGSTAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.LEIBasicValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.DINAdvancedValidationAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.DigiLocker.ListDocumentsAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.MobilePrefill.RequestAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.SkipTracing.LookupAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.CreditAnalytics.RequestAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.CreditAnalytics.MaskedMobileReportAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.CreditAnalytics.CRIFAPI",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "call/2"
+      ],
+      "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedGenerateOTPAsyncAPI",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "digitap",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "digitap"
+  }
+}

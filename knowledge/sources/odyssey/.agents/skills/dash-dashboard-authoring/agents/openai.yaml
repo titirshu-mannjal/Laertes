@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Dashboard Authoring"
+  short_description: "Author and execute portable Dash dashboards"
+  default_prompt: "Use $dash-dashboard-authoring to create this dashboard through discovery, validation, and execution."

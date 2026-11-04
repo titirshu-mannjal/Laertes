@@ -1,0 +1,24 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Co-Lending Origination Control Tower",
+    "description": "Tenant-wide intake, stage progression, and operational task load across the origination portfolio.",
+    "auto_refresh_seconds": 300,
+    "settings": {}
+  },
+  "filters": [],
+  "filter_mappings": [],
+  "queries": [
+    {"key":"application_funnel","name":"Application lifecycle","description":"Applications grouped by completed stage.","data_source":"dash","statement":"SELECT COALESCE(NULLIF(completed_stage,''),'Not started') AS stage, COUNT(*)::numeric AS application_count FROM applications WHERE archived = false GROUP BY 1 ORDER BY 2 DESC","variables":[],"visualizations":[]},
+    {"key":"application_status","name":"Application status","description":"Current application status distribution.","data_source":"dash","statement":"SELECT COALESCE(NULLIF(status,''),'Not set') AS status, COUNT(*)::numeric AS application_count FROM applications WHERE archived = false GROUP BY 1 ORDER BY 2 DESC LIMIT 15","variables":[],"visualizations":[]},
+    {"key":"task_load","name":"Task maker status","description":"Operational task load by maker status.","data_source":"dash","statement":"SELECT COALESCE(NULLIF(maker_status,''),'Not started') AS status, COUNT(*)::numeric AS task_count FROM tasks GROUP BY 1 ORDER BY 2 DESC","variables":[],"visualizations":[]},
+    {"key":"total_applications","name":"Total active applications","description":"Active application count.","data_source":"dash","statement":"SELECT COUNT(*)::numeric AS value FROM applications WHERE archived = false","variables":[],"visualizations":[]}
+  ],
+  "cards": [
+    {"key":"total_applications_card","type":"query","query_key":"total_applications","title":"Active applications","description":"Current active portfolio size.","content":{},"layout":{"w":4,"h":4},"position":0,"visualization_config":{"chart_type":"kpi","value_field":"value"}},
+    {"key":"funnel_card","type":"query","query_key":"application_funnel","title":"Applications by completed stage","description":"Where applications are in the lifecycle.","content":{},"layout":{"w":8,"h":5},"position":1,"visualization_config":{"chart_type":"bar","x_field":"stage","y_field":"application_count"}},
+    {"key":"status_card","type":"query","query_key":"application_status","title":"Current application status","description":"Status distribution across the active portfolio.","content":{},"layout":{"w":6,"h":5},"position":2,"visualization_config":{"chart_type":"donut","x_field":"status","y_field":"application_count"}},
+    {"key":"task_card","type":"query","query_key":"task_load","title":"Operational task load","description":"Task volume by maker status.","content":{},"layout":{"w":6,"h":5},"position":3,"visualization_config":{"chart_type":"horizontal_bar","x_field":"status","y_field":"task_count"}}
+  ]
+}

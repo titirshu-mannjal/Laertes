@@ -1,0 +1,24 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Co-Lending Workflow & KYC Controls",
+    "description": "Tenant-wide workflow execution health, KYC verification coverage, and task completion controls.",
+    "auto_refresh_seconds": 300,
+    "settings": {}
+  },
+  "filters": [],
+  "filter_mappings": [],
+  "queries": [
+    {"key":"workflow_health","name":"Workflow run status","description":"Workflow execution status across applications.","data_source":"dash","statement":"SELECT COALESCE(NULLIF(status,''),'Unknown') AS status, COUNT(*)::numeric AS run_count FROM workflow_runs GROUP BY 1 ORDER BY 2 DESC","variables":[],"visualizations":[]},
+    {"key":"kyc_coverage","name":"KYC verification status","description":"KYC records grouped by verification status.","data_source":"dash","statement":"SELECT COALESCE(NULLIF(verification_status,''),'Unverified') AS status, COUNT(*)::numeric AS record_count FROM sole_proprietorship_kyc_info GROUP BY 1 ORDER BY 2 DESC","variables":[],"visualizations":[]},
+    {"key":"task_completion","name":"Task completion","description":"Task completion and checking coverage.","data_source":"dash","statement":"SELECT CASE WHEN maker_completed_at IS NOT NULL THEN 'Maker completed' WHEN maker_started_at IS NOT NULL THEN 'In progress' ELSE 'Not started' END AS status, COUNT(*)::numeric AS task_count FROM tasks GROUP BY 1 ORDER BY 2 DESC","variables":[],"visualizations":[]},
+    {"key":"workflow_runs_total","name":"Workflow runs","description":"Total workflow run count.","data_source":"dash","statement":"SELECT COUNT(*)::numeric AS value FROM workflow_runs","variables":[],"visualizations":[]}
+  ],
+  "cards": [
+    {"key":"workflow_runs_total_card","type":"query","query_key":"workflow_runs_total","title":"Workflow runs","description":"Total recorded workflow executions.","content":{},"layout":{"w":4,"h":4},"position":0,"visualization_config":{"chart_type":"kpi","value_field":"value"}},
+    {"key":"workflow_health_card","type":"query","query_key":"workflow_health","title":"Workflow execution health","description":"Runs by current status.","content":{},"layout":{"w":8,"h":5},"position":1,"visualization_config":{"chart_type":"donut","x_field":"status","y_field":"run_count"}},
+    {"key":"kyc_card","type":"query","query_key":"kyc_coverage","title":"KYC verification coverage","description":"Verification status across sole-proprietor KYC records.","content":{},"layout":{"w":6,"h":5},"position":2,"visualization_config":{"chart_type":"bar","x_field":"status","y_field":"record_count"}},
+    {"key":"completion_card","type":"query","query_key":"task_completion","title":"Task completion control","description":"Maker progress across configured tasks.","content":{},"layout":{"w":6,"h":5},"position":3,"visualization_config":{"chart_type":"horizontal_bar","x_field":"status","y_field":"task_count"}}
+  ]
+}

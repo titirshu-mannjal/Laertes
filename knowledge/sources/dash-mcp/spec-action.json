@@ -1,0 +1,93 @@
+{
+  "family": "action",
+  "bindings": {
+    "input": "info = %Dash.Automation.Runner{}",
+    "output": "Rebind info."
+  },
+  "syntax": {
+    "check": "check(info, title, status, required: boolean, ...details)",
+    "dynamic": "func_check/4 and func_summary/3 accept quoted or function content for render-time evaluation",
+    "summary": "summary(info, title, :table | :list, data)",
+    "movement": "move_application_to_stage(info, exact_stage_name)",
+    "visualization_catalog": "Call describe_summary_visualizations for all 24 supported helpers, exact column meanings, examples, selection guidance, failures, and runtime verification.",
+    "visualization_render": "Return any visualization helper anywhere the generic recursive render component accepts content.",
+    "visualization_summary": "summary(info, title, :visualization, helper(...)); visualization helpers return complete descriptors and infer fields from header rows."
+  },
+  "purpose": "Run stage or task calculations, checks, summaries, extraction requests, and stage movement.",
+  "write_tool": "put_action",
+  "ingestion": "Source files are stored without executing stage behavior. They execute later with an application.",
+  "possible_values": {
+    "check_status": [
+      "passed",
+      "failed",
+      "warning"
+    ],
+    "summary_type": [
+      "table",
+      "list",
+      "visualization"
+    ],
+    "visualization_data": "Tabular helpers take a header row followed by data rows. Headers become internal chart fields automatically; low-code source does not provide dashboard coordinates or x/y-field configuration.",
+    "visualization_failures": [
+      "Rows must follow the documented header shape and measures must be numeric.",
+      "Normalize nil or empty optional data before calling a helper.",
+      "Use Date, NaiveDateTime, DateTime, or ISO date/datetime values for timeline and milestone helpers."
+    ],
+    "visualization_helpers": [
+      "bar_chart",
+      "line_chart",
+      "area_chart",
+      "pie_chart",
+      "metric",
+      "trend_metric",
+      "meter",
+      "gauge",
+      "sparkline_chart",
+      "donut_chart",
+      "horizontal_bar_chart",
+      "grouped_bar_chart",
+      "stacked_bar_chart",
+      "normalized_bar_chart",
+      "histogram_chart",
+      "boxplot_chart",
+      "heatmap_chart",
+      "funnel_chart",
+      "waterfall_chart",
+      "target_chart",
+      "bullet_chart",
+      "range_chart",
+      "timeline_chart",
+      "milestone_chart"
+    ],
+    "visualization_scope": "These 24 helpers are the complete action-summary set. The 91-type dashboard chart catalog applies only to dashboard definitions.",
+    "visualization_shapes": {
+      "events": "timeline_chart and milestone_chart use an ISO date/datetime, label, and optional lane column",
+      "scalar": "metric(title, value); trend_metric(title, current_value, previous_value); meter(title, value, goal); gauge(title, value, goal)",
+      "one_column": [
+        "histogram_chart"
+      ],
+      "three_columns": [
+        "grouped_bar_chart",
+        "stacked_bar_chart",
+        "normalized_bar_chart",
+        "heatmap_chart",
+        "target_chart",
+        "bullet_chart",
+        "range_chart"
+      ],
+      "two_columns": [
+        "bar_chart",
+        "line_chart",
+        "area_chart",
+        "pie_chart",
+        "sparkline_chart",
+        "donut_chart",
+        "horizontal_bar_chart",
+        "boxplot_chart",
+        "funnel_chart",
+        "waterfall_chart"
+      ]
+    },
+    "visualization_use": "Use a chart when comparison, trend, composition, or change is easier to understand visually. Keep exact decision values, status, and exceptions in a table or list."
+  }
+}

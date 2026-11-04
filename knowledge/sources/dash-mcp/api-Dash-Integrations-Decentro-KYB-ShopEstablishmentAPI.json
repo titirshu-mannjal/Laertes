@@ -1,0 +1,76 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "call_api",
+      "signature": "call_api/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "reference_id",
+            "consent",
+            "purpose",
+            "id_number",
+            "state_code"
+          ],
+          "optional": [
+            "category"
+          ],
+          "note": "category is required when state_code is MH."
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "call_api",
+      "signature": "call_api/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "reference_id",
+            "consent",
+            "purpose",
+            "id_number",
+            "state_code"
+          ],
+          "optional": [
+            "category"
+          ],
+          "note": "category is required when state_code is MH."
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_json}",
+        "failure": "{:error, reason}",
+        "note": "See declared_types or documentation for fields; handlers differ in validation and provider-error details."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Decentro.KYB.ShopEstablishmentAPI",
+  "topic": "api",
+  "provider": "decentro",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

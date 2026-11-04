@@ -1,0 +1,18 @@
+{
+  "family": "export_template",
+  "bindings": {
+    "runtime": [
+      "application",
+      "current_user"
+    ]
+  },
+  "syntax": {
+    "binary_source": "Base64 source with encoding = base64 and the correct content_type."
+  },
+  "purpose": "Store product document-export template files.",
+  "write_tool": "put_product_export_templates",
+  "ingestion": "Template files are stored without running selectors or producing a document.",
+  "possible_values": {
+    "xlsx_content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  }
+}

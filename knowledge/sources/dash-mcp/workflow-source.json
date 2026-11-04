@@ -1,0 +1,40 @@
+{
+  "file": "Exactly one UTF-8 .exs file with top-level bindings; it is not a compiled module.",
+  "callbacks": {
+    "form": "fn workflow_inputs, step_results, current_user, saved_item, context -> result end",
+    "execution": "fn workflow_inputs, step_results, message, context -> result end",
+    "configuration": "fn workflow_inputs, workflow_state, application -> [steps, opts] end",
+    "eligibility": "fn workflow_inputs, step_results, context -> boolean end"
+  },
+  "topic": "source",
+  "rules": [
+    "Fully qualify modules inside quoted functions.",
+    "Persist only JSON-safe values and use string keys in persisted maps.",
+    "Put record IDs in inputs and reload records when a step executes.",
+    "Keep the workflow stub and step IDs stable because active runs retain persisted state.",
+    "Do not put Ecto.Query macros inside encoded functions."
+  ],
+  "ownership": "Product-scoped configuration; workflow runs and state are application-scoped runtime records.",
+  "write_tool": "put_workflow",
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "read_tool": {
+    "name": "get_workflow",
+    "arguments": {
+      "id": "workflow ID",
+      "include_source": true
+    }
+  },
+  "required_bindings": {
+    "orchestrator": "Dash.Automation.Workflows.Orchestrator",
+    "workflow_config": "[Dash.Automation.Workflows.Executors.DAG, Base64-encoded quoted three-argument configuration function]"
+  }
+}

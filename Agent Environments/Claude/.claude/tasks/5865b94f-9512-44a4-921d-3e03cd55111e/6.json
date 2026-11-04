@@ -1,0 +1,9 @@
+{
+  "id": "6",
+  "subject": "Static validation pass and defect report",
+  "description": "Run bracket/quote balance and vocabulary producer-consumer audit on the new file. Report integrations found, remaining unverified items, and required Dash tests. No Elixir compiler available in this environment - state that limitation explicitly.",
+  "activeForm": "Validating and reporting",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

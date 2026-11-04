@@ -1,0 +1,2041 @@
+{
+  "retrieved_at_utc": "2026-10-01 11:16:27 UTC",
+  "server": "titu_codex_dash",
+  "endpoint": "https://dash.mannjal.com/mcp",
+  "scope": "Read-only reusable documentation; no production configurations, application records or logs exported",
+  "documents": [
+    {
+      "file": "usage.json",
+      "tool": "get_low_code_usage_instructions",
+      "arguments": {},
+      "sha256": "c975c34d570518d26ea89f5a585378dc6a746648c3cf1e980da8d733d7810bb0"
+    },
+    {
+      "file": "families.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {},
+      "sha256": "9a7826ea5964d1a58b4d1eb7be8c3d8250a5f1e90725a7b9aa27f1afbbf70386"
+    },
+    {
+      "file": "application-testing.json",
+      "tool": "get_application_testing_instructions",
+      "arguments": {},
+      "sha256": "49d6d7313f2f53866ed3e80c1f1ee900f57ed68fefcfa25f90e492321f539aed"
+    },
+    {
+      "file": "configuration-index.json",
+      "tool": "describe_configuration_format",
+      "arguments": {},
+      "sha256": "dedf3a08fd95b53a79583ab64cfaf527cbe772ab19a5c8c5816dc4d081132b79"
+    },
+    {
+      "file": "summary-visualizations.json",
+      "tool": "describe_summary_visualizations",
+      "arguments": {},
+      "sha256": "fabed01f4b0eba091030afc6cb5939628d10cb98ab30602ea0ee661013553610"
+    },
+    {
+      "file": "dashboard-format.json",
+      "tool": "describe_dashboard_format",
+      "arguments": {},
+      "sha256": "b993a9132df2174c00911853f90de599ef4fd2beffc1a1389db8c7b2b5e829ad"
+    },
+    {
+      "file": "integrations-overview.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {},
+      "sha256": "e347ad38e00702f54e71131f527a4a7a60cd2d3909b972783bd3fdab55ec14f3"
+    },
+    {
+      "file": "file-handling.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "file_handling"
+      },
+      "sha256": "000ff566bb2df2cd6f3942578ab846e40018e8d6708adcebebf84e7dbf5a1177"
+    },
+    {
+      "file": "spec-udc.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "udc"
+      },
+      "sha256": "7974fe62925c84d7add7618ee8534848a5c8ec89709c440f82c2657a9b842c4b"
+    },
+    {
+      "file": "spec-role.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "role"
+      },
+      "sha256": "c1f9e85200c303827339a7767e286d9ace27d4a09543f98b83b68fb48cdbd330"
+    },
+    {
+      "file": "spec-action.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "action"
+      },
+      "sha256": "07e84cdbb422eca6816b7244157e170890c5ec3eb6d51a1754a23016cfde01f5"
+    },
+    {
+      "file": "spec-event.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "event"
+      },
+      "sha256": "2b4549cad3ed1998321c71e070d6267fabc82c0956bbf08463707c9868a3be80"
+    },
+    {
+      "file": "spec-workflow.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "workflow"
+      },
+      "sha256": "6599e3a9e66a5a666b241f4e2bfb0312f6e5978602ad7c2a27ecf3ed21e4ec6d"
+    },
+    {
+      "file": "spec-cron.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "cron"
+      },
+      "sha256": "56139b994d7587c2a51d3cb80682dfe6585897dffd65e5616be52d6d5ffd9d6c"
+    },
+    {
+      "file": "spec-fos.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "fos"
+      },
+      "sha256": "05d497ca5a735ec8d0ecfe60f7a9f6b7cc24565bc3b4c1118b21aba92bcc50f2"
+    },
+    {
+      "file": "spec-meta_flow.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "meta_flow"
+      },
+      "sha256": "0cf00433aa2eb0552fa120fde8adaddd60ceb867af6179c29e876304b73ef950"
+    },
+    {
+      "file": "spec-export_template.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "export_template"
+      },
+      "sha256": "f82d2fe05c39720616148611d0895682968d046d51ff38a631dce601f01bfbfb"
+    },
+    {
+      "file": "spec-dashboard.json",
+      "tool": "explain_low_code_spec",
+      "arguments": {
+        "family": "dashboard"
+      },
+      "sha256": "46c5ffb937a8529cc265d3b96fef06c89b39125f1314464000b2419221bf9b43"
+    },
+    {
+      "file": "format-udc.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "udc"
+      },
+      "sha256": "e96e13cd1c903628eae2a822aa2177c442fed3c96659ad8fb3ab59d90b94b32d"
+    },
+    {
+      "file": "format-role.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "role"
+      },
+      "sha256": "d3e9c9294f0802b5957eb4272e182bf08903fcb7cf2a3fc5afa947c50d636bed"
+    },
+    {
+      "file": "format-action.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "action"
+      },
+      "sha256": "a0a1d2aa3196a918a7c2477139142a9a73ad9eaa3c7f4dae886440fbed793e97"
+    },
+    {
+      "file": "format-event.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "event"
+      },
+      "sha256": "67ae7c61121206cdbf45adbe7e350fa98c91c0a62c2f79b5a8951e396f5fed15"
+    },
+    {
+      "file": "format-workflow.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "workflow"
+      },
+      "sha256": "b3534ebecdc345ec4f0c25b8e8d4e46e6d2933f6b9964de8107bd9496119997d"
+    },
+    {
+      "file": "format-cron.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "cron"
+      },
+      "sha256": "7ef195e9591390364640ef459734b3cc1403cdd695cf4f2bfbc288758668ee61"
+    },
+    {
+      "file": "format-fos.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "fos"
+      },
+      "sha256": "f8911479c2b0eb1c96ebd62c97df28199a275bb9f845467e52ca9dcefa14ed06"
+    },
+    {
+      "file": "format-meta_flow.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "meta_flow"
+      },
+      "sha256": "47e5f93e937d556b01705131788bfaf43848b8b15521130317d7b86504e53a6e"
+    },
+    {
+      "file": "format-export_template.json",
+      "tool": "describe_configuration_format",
+      "arguments": {
+        "family": "export_template"
+      },
+      "sha256": "8e2ef9d1c4aa726d7da8c61c12808abd8a22ad02055774cb10c19b5d25c471a3"
+    },
+    {
+      "file": "workflow-overview.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "overview"
+      },
+      "sha256": "c0171f3563d04d8f22c541857c31c04c857ffacf6214e8922b03e963ba9dba7a"
+    },
+    {
+      "file": "workflow-source.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "source"
+      },
+      "sha256": "7623ee0679a08f20895a3f2d6f98cdfd3fdce8a7fd8ed560ca11571ff8cc14b5"
+    },
+    {
+      "file": "workflow-dag.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "dag"
+      },
+      "sha256": "f117e54346f14af5f242c2d87940ce203bcb0eae0d3e93ba17547dcee44f6f79"
+    },
+    {
+      "file": "workflow-interactions.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "interactions"
+      },
+      "sha256": "649526ed3963da80236236bdfa5999ec855782104b5fd128e083a5b4c5a71ef1"
+    },
+    {
+      "file": "workflow-integrations.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "integrations"
+      },
+      "sha256": "425cfb8fa81a0fb08495c72933c5f814386da164b958f52ce6180b305cd11030"
+    },
+    {
+      "file": "workflow-components.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "components"
+      },
+      "sha256": "6115e8febf32312b36c7b06f28e6ee54218db40d45fee4faf838b0cfa33f66d1"
+    },
+    {
+      "file": "workflow-lifecycle.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "lifecycle"
+      },
+      "sha256": "93168d68b4e0f935f6f4ecb292f465a4085ee97d0fb537b8e746e0c71eeb14e0"
+    },
+    {
+      "file": "workflow-verification.json",
+      "tool": "describe_workflow_authoring",
+      "arguments": {
+        "topic": "verification"
+      },
+      "sha256": "958488cff0ab6c0dbfee41387deaf9f03445fd7ef2b0d38fc89bec0c22293386"
+    },
+    {
+      "file": "provider-allcloud.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "allcloud"
+      },
+      "sha256": "17ef3f3dc6804e457aac2e6c07702d0535142e2764122c59f239c54f9c091093"
+    },
+    {
+      "file": "provider-decentro.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "decentro"
+      },
+      "sha256": "cf59a9c94cf59d54ce57c73423d5e6c3cf6b670d021a909cc863246b0d6cbd37"
+    },
+    {
+      "file": "provider-digitap.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "digitap"
+      },
+      "sha256": "8ec5c08bdecfac9f4730426a13ba9ac79676e4b55014a32d3ab2e50e396beab2"
+    },
+    {
+      "file": "provider-equifax.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "equifax"
+      },
+      "sha256": "365f48295db4649e7c800783867125d0129937dde7c83bf0cc917f21965138c8"
+    },
+    {
+      "file": "provider-protean.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "protean"
+      },
+      "sha256": "01864261bb5623fa757dad1bb258af1f7e145eb840cd17113c6eda8eac2059f3"
+    },
+    {
+      "file": "provider-samfin.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "samfin"
+      },
+      "sha256": "a530aa90b8d846d2296eae0a7ae38783c66ecce98e847d62355b1a37eda43b8e"
+    },
+    {
+      "file": "provider-scoreme.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "scoreme"
+      },
+      "sha256": "3f53ebda85d15ed908d35b5bdfed766208e415299a11542867357ed4344ec5ab"
+    },
+    {
+      "file": "provider-signzy.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "signzy"
+      },
+      "sha256": "c85277774d7e9b911344d1a2d55a381c9421ad574e6b15933301ea913d072a4f"
+    },
+    {
+      "file": "provider-transunion.json",
+      "tool": "describe_integration_authoring",
+      "arguments": {
+        "topic": "provider",
+        "provider": "transunion"
+      },
+      "sha256": "ff3f4db845f2cc9eba6b5eee80ec84da5bcc80c39d6a00bf21004d84e7fd74ba"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "allcloud",
+        "module": "Dash.Integrations.Allcloud.Ace"
+      },
+      "file": "api-Dash-Integrations-Allcloud-Ace.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7e8436f2859c23cfd0eff006778fdddef542e23149b1c36cf992cab4823ae4f9",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914294+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Bytes.CompanyFinancialsAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-Bytes-CompanyFinancialsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "a6a3fc3b8802cf36aa06de83318fe2f84da02f13eaf0b2fe2107db6b0aa87d8e",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914330+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Bytes.CreditReportAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-Bytes-CreditReportAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "9ae39d8cd9662d3eed7bb4cfb87ae70de636ae39c5c9c9f7d27447241bbd6045",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914354+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Bytes.CreditReportSummaryAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-Bytes-CreditReportSummaryAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "12987f65d1eed99e7b5b1a72663eb37d3ecb3bebf7cd76123b5c318965334604",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914376+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Bytes.CreditScoreAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-Bytes-CreditScoreAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "5198d6fbd9e6cefdc1e87d51d83ecd4327a98b5f368d3a90f83bdc11a0fcf67e",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914395+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Bytes.CustomerDataPullAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-Bytes-CustomerDataPullAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c0ef29da2fd2984fcd3772884cdd757fddc828f6619c22f9daef26679a697a6d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914414+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Enach.CheckBankSupportApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Enach-CheckBankSupportApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "ca1d278accf74234f8631d20ab8743e0e955368d5d33bc6d54e279b1b71a73f5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914432+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Enach.CheckMandateExecutionStatusApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Enach-CheckMandateExecutionStatusApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "81681554a6efc44e968c991aae63b5960e45f5bfe2932654dc35e298ed1e291c",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914449+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Enach.MandateExecutionApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Enach-MandateExecutionApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "8d43456729564953108d7b3df6e303d5ab22e094310031d2cfc42ae9129a29c4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914466+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Enach.MandateExecutionCancelApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Enach-MandateExecutionCancelApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "dc46767d604fb4d73c5c3964b79756d39bf04f66cf47a8da7afb017287ff6023",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914485+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Enach.MandateRegistrationApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Enach-MandateRegistrationApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c11647d0b452aebcfc4fc1176ae00c0c602c9069c6ffadf5e36c948f2b369d85",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914508+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYB.PanToGstinAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYB-PanToGstinAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "0b578e212db8e2d52211cf8d2fea90cb736c9a956b246c14c8c21910ba0ac324",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914529+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYB.PanToUdyamAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYB-PanToUdyamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f0ea101256380a22c7008dcd37341867d6da02e984591a2e132a3e97e7ecc5b7",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914546+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYB.ShopEstablishmentAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYB-ShopEstablishmentAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "5050d5770b79422354fa8cc18fe94ce14a52cb898d276076dd2160d615b1feff",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914571+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.CkycDownloadAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-CkycDownloadAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4f10ec957fd76364e9025ce87f120f878382a57491e6e2632e6c574e05c9ceec",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914590+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.CkycSearchAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-CkycSearchAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c55a6ee242a8079ce08c26b6d0df786dba7b53f0e4348c3fa15084b914a27b77",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914607+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.DigiLockerAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-DigiLockerAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "96a9815ab94f87a0781c17548fcb0ac3bfdb844ab3fe9d493b65d4cdcf60b485",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914626+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.FaceMatchAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-FaceMatchAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "931db3b498c3b5a01700996935bb0401a6ca3b9c62fc0ba97dcb6a3f576fc09a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914644+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.IdExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-IdExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4a6f5a31ec94742b3547f737dbe4bd6af15686316bd1a6fefac75f79bcf33a5f",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914660+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.PassiveLivenessAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-PassiveLivenessAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c31998332a2c98c9956a6cbcc4a5007c93ffaa181e27690173edd9460c6a08c6",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914676+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.PublicRegistryValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-PublicRegistryValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "fd8a2ddf111bbc2c6b155d6de5c1aefdf6f53d1e4b266258a071d5ea0776c0e5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914692+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.KYC.UistreamAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-KYC-UistreamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4df6b800a879382e5d1335314afd5090b6c78b47cc1531bde4f882883be3cf43",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914710+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.BankAccountValidationApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-BankAccountValidationApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "eaa2ae6dacf07e0d154b8a8191b7df8cf28026b81ec69f61476698a3e885e546",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914726+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.BankAccountValidationV3API"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-BankAccountValidationV3API.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "401f7c80a4da4c8644ad5b131f0f65c9d718a2999af75ba224534f11ed4dc434",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914742+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.BulkBankAccountValidationApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-BulkBankAccountValidationApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "b1cccd4ffd25ceb55f826f0df7970d6064bfbbdd736382ac2570e7c65a77ff54",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914762+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.PennyPullIntentApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-PennyPullIntentApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "3a89b8401edce3c9d2c6b0b17151e9c0185639d738ad663fbdfe70d426983de7",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914781+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.TransactionStatusApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-TransactionStatusApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "a708a896dd53be90b76dc6aa45305d68e3b251c42ea473d97389a77801e3df3d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914798+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.VerificationStatusV3API"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-VerificationStatusV3API.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c03a23cf6b9c2154ebe7ddb4b055c23d329c50b04dc4ae8e778f7252effda787",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914815+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.Payments.VerifyPayV3API"
+      },
+      "file": "api-Dash-Integrations-Decentro-Payments-VerifyPayV3API.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4fb68cda818056283b949d3a38adef77d87cc120f58a17c350d5eaa6a0950118",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914831+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UpiAutopay.CancelMandateApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-UpiAutopay-CancelMandateApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "432b44e4d9b3f1f47503c6cdb244cea74e55c823c49351ebe4a91cdaaf3d5879",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914848+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UpiAutopay.CheckMandateExecuteStatusApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-UpiAutopay-CheckMandateExecuteStatusApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "b3f2749de3811ee401b0901551eee9298ba923ac3d712eb785cdad09a14345d8",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914864+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UpiAutopay.CheckMandateStatusApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-UpiAutopay-CheckMandateStatusApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "277fb8e65f59f4c0b1de11e5a785a4991eff0ff41838a5401ee37ac4a512bbd7",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914883+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UPIAutopay.CreateMandateAPI"
+      },
+      "file": "api-Dash-Integrations-Decentro-UPIAutopay-CreateMandateAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d02d8707c4169b0845c96a3f157163554be238c5bfefc57138660f9d6cdc00f3",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914900+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UpiAutopay.MandateExecuteApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-UpiAutopay-MandateExecuteApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "244ec23543ecf4884f9457219fb627f187986a6cb762d44e1a5c73ad834e99b0",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914917+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "decentro",
+        "module": "Dash.Integrations.Decentro.UpiAutopay.PreDebitNotificationApi"
+      },
+      "file": "api-Dash-Integrations-Decentro-UpiAutopay-PreDebitNotificationApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "0c861dbcef28f93cd2af6052e7ac6b921c6735c09bc60a57474cb329f324926d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914933+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.DigiLocker.GenerateURLAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-DigiLocker-GenerateURLAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "b44e5e976464abe08665a8abb1c354eaf34e4ed80cf8a4eaee181c131edbbc12",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914951+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.DigiLocker.GetDetailsAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-DigiLocker-GetDetailsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "35a8d5dd88215ffd9c7d40e0fc1f4b387fa69ed476e0347a681ea7c039c95d34",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914967+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CINBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CINBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "582fd59a4d804e1eaeb21458f059d442901778192fb56ae51e70d81086876f8c",
+      "retrieved_at_utc": "2026-10-01T11:31:47.914984+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.DINBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-DINBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d63e4380a33cd200bd66f60e60f69e10ee2f2c822352c796b1995db37cb77fb1",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915001+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.GSTINAdvancedAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-GSTINAdvancedAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d5217d7d7c7bb8f16aec98825d73e8eb262e1596a848743a4d1454e1ce08840a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915017+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.GSTINBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-GSTINBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "1f9c5e8eaf312631733ef8fc852d567061bfbe1a5c2e55910108379430305859",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915033+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.GSTINSearchByPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-GSTINSearchByPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7b1f803111b1e30b6a050c4a0813c2b8bd7ca73f34b13225da96f37908519f1c",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915049+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.PANToCINAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-PANToCINAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7d5ecbbde9898b4e49b461b47a2d36efc96f6f5349acd39b7494b93e47b04c25",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915065+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.PANToUdyamBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-PANToUdyamBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "cd8aeb5050235fcce9eb36cefd423c7d719c4b3ef48a3609d9e0924b325df372",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915081+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.DrivingLicenceValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-DrivingLicenceValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "ffb3da28f49427fed4710203b11626315f35dee27129d9669020713ba68c57ea",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915097+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.ITRBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-ITRBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "38761d94e4663ceea14b82238f0ea85a3f5de33e8ed58d7fdc695b0ad78327bd",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915113+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PanAadhaarLinkAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PanAadhaarLinkAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "495dc8494a4448da62ad3f4138a0a6deb0c99b3b3c6ceeff24020b9f261b4646",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915128+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANBasicValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANBasicValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "82580ead4bb748e3c08dbe326ad9ab718ba2b41d6d61d209becf16274fb4d56f",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915157+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PassportValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PassportValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "cb7bef1ff3d8a86be45be95ed14120a21685e92ef1d2c002d409875cfcc26000",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915172+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.VoterIDValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-VoterIDValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4352f93da604bfeee6fa18faafbc6008cd6cc16efc5ce90ec2d67b39a32d92d9",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915188+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANBasicV1API"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANBasicV1API.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d16d90820e90bd65803d08f73b4aa8890b2c64849350185a6d6f4303a1981102",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915207+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANDetailsAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANDetailsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "dbf429e92c1a04cbc78186cb4a6813e055e8ccc8e777c6168d200085cb379e06",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915224+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANDetailsBackwardCompatibleAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANDetailsBackwardCompatibleAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4450bae6024268146b40aa66f73b8d445ba96f30999975faace209181bb289f0",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915240+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANDetailsPlusAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANDetailsPlusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "3773d6db9a5be261cb276c7287f13f26ea122d39cbbc0aa3161698fd3c1cd6d4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915256+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PAN206ABComplianceAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PAN206ABComplianceAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "36be31baf8ff8c25cee22615ca676117820356ea66c2fe668a82da46cb8a7ad4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915271+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANToNameAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANToNameAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "015ec97e14b2fd98661828148898f9b47ebb6087680298f0acd9d28393d7ead3",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915287+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANToFatherNameAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANToFatherNameAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "32b83600be4addbff0dffc42f847958d973161f51a400dd684982f09b6919361",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915303+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANProfileAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANProfileAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "8f1e903d551fb43226e90a0040cccc8de341acbffa5fcad24f693971f50aea56",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915318+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANAccountLinkAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANAccountLinkAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "47fdcd5828d6aa2506f88ab6666cedfb95624ab1eb6f0c05d270af9b991c6962",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915333+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.PANToMaskedAadhaarAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-PANToMaskedAadhaarAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4d5dadf671b81d0886e31c5cb85c052eb152188538c8334f0f6e855d6f257066",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915349+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.AadhaarToMaskedPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-AadhaarToMaskedPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "b5a429501ea15b9abab57c94e11d98c9473b5ffc77c91a1daf345e544d64c378",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915365+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.DrivingLicenceValidationPlusAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-DrivingLicenceValidationPlusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "bd5ba069ccec77acaa469cf0f7f13cd36816257478047ebbb53434ebd699d1f1",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915388+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.UDIDValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-UDIDValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f162fb035488d8bb6b6ebe6cd6c2d5ba20e539dec2d9d7df543062ac6d769843",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915405+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYC.AadhaarToUnmaskedPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYC-AadhaarToUnmaskedPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "8077ef869b1116e7a873435a5e1fb5b6e1d544613023e1ce12e103f83b7c440f",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915422+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CINAdvancedAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CINAdvancedAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6febef03da19701d075c2ebe6c04f6e05e3f8f64bea6db6da07c1ff3f8ef4b01",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915437+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanySearchByNameAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanySearchByNameAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f34a5a3389955c6105388672e7f2764a2d7425eb584bb037a5b1853264009825",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915453+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.GSTINToContactDetailsAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-GSTINToContactDetailsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d3e0b7e03e978290b58e4db9b58fa680bbab6d76fac12daa1c98a9353dcd6013",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915468+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.UdyamAuthenticationBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-UdyamAuthenticationBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "049abb81be6d5fcee9ce4af3d6bcb62ca51daca3b9b0dda3e0d6f89b41e52972",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915484+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedGenerateOTPAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-UdyamAdvancedGenerateOTPAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "85fb569ae3b6128211364407aa15146f1c6e428cbe026423a303a4676b9ae642",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915500+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedSubmitOTPAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-UdyamAdvancedSubmitOTPAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c3cb28103c07c4b4e837bb8e3b163f17539d77793af2b77361bb3182c3e40c33",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915515+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedStatusAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-UdyamAdvancedStatusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6f36141a0d8c3c5d81febc3664cb45cf24cfd8b3dec88d3dddb7d1e216ce82df",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915534+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamLookupGenerateOTPAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-MobileToUdyamLookupGenerateOTPAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "153a7d8c78f2181b44c12cc5accdf746c37d399b14c76d317951655f10b3bddd",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915551+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamLookupSubmitOTPAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-MobileToUdyamLookupSubmitOTPAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "843d22226aea1deb9900637c159731dc5995a00d469766bce6f1b2af9d2f0b8e",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915578+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.PANToDINAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-PANToDINAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "9df5fda833fae99d3c86834aff5d94c32455fd299266a25eaa0cc0773166c80b",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915595+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.DINToPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-DINToPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4c8ad1590e09a1acabf13fc174aa57a520c22c7036edca33c2ea5b43f43910d2",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915610+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CINEnhancedAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CINEnhancedAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "fcb8685eeb1d7bfdbb483c5e5181b8129898328272c46e7c2c5796e17fd4e2dc",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915625+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyNameToCINAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyNameToCINAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7bfb952050a1bd27264da8c8074be1efeb191553fb0ebcb976b05972065b59f6",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915641+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.ContactToGSTAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-ContactToGSTAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "8b91c1d47b9c00033af858532c3f9ac738f48aeda10d51c82a0a9128d748e7c4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915656+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyNameToPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyNameToPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "61b95f659b3288726cb8f26b939ae1d306e4ee5ec4a26aa7290feb93b427fd31",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915672+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.TANValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-TANValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "e96846eb19be47d01dc43addd81c1c92c21cf2bea543901ac23978cc7583998e",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915688+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.FSSAIValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-FSSAIValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "1b5b21d5a0431c04ba9b062260ad6256b99405b3b3a2f68e14f993b6812a15f5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915703+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.IECValidationBasicAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-IECValidationBasicAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "3feca85d5327a3987e8437201303fcb37850ca18d7906425b668ab01832dfee2",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915719+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.IECValidationAdvancedAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-IECValidationAdvancedAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "2d290dc8ec9c5f1216b326e0ea76467e3a0d8d8c46685691cf4110e18c0de63a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915735+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.MobileToUdyamAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-MobileToUdyamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "e34c3c4064e3d404a47bf9564a6b9a9b34d41b81763e475224701cbf4534d7fd",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915750+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyDocsBasicRequestAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyDocsBasicRequestAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c5fefd6f3676862a90a9abcf357326c84c96c91e1b3d6f01a1542e415bc62296",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915765+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyDocsBasicStatusAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyDocsBasicStatusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "eeca8c678cb3839c4bda5497b498d5c7d86712abc3e81ad9adebd2c773c32a16",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915781+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyDocsAdvancedRequestAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyDocsAdvancedRequestAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6efa3e94b7e26a54b27f055f5049117363bb8f3300f9791a36e509d07aae7a52",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915797+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyDocsAdvancedStatusAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyDocsAdvancedStatusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c823d88e3866e51c8f366ad2fae1f2eda8cbb35f7da1812f4159c63908816132",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915813+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.PANToGSTDetailsAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-PANToGSTDetailsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "905702f2149c1b43649c18178e234b4e1fb7e74fe9ffd29d88d6e47d78464649",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915828+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.TANLookupAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-TANLookupAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "0c5456b2598bba7e3fb3d0b4abf6db362f44c89c61e458a907224b9bc2f44cf0",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915847+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CINToPANAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CINToPANAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "16ad163e0554a5874052ffcf249e110c7c8ed2d59340a1a51b39d93d44f7b42a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915863+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.GSTEnhancedAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-GSTEnhancedAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "bbd2834d7b16d2f2f54b3d2f7d5ff169c2fe6f45b366ab089e1036275a7a9628",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915878+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.CompanyNameToGSTAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-CompanyNameToGSTAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "59f7d41c90b641bbb3557d71b8854ee5039b6671f5bc971d604c03e1b5657d97",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915894+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.LEIBasicValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-LEIBasicValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f1037c960bd8078ac9fcf8397ce9fcd1b3464b63044d03e727dc55f3b0ce7912",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915910+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.DINAdvancedValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-DINAdvancedValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "caeb97debe45ab6310e0fc061fbeea17564370261138b3c372e87d8f4fe74c0d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915926+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.DigiLocker.ListDocumentsAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-DigiLocker-ListDocumentsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6a3e3db10cf5ff69c7f8891aabec3a21e34a08fa45b05d8811a194f3aeb747c5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915941+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.MobilePrefill.RequestAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-MobilePrefill-RequestAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "79cc344b0072a0f69583e9afb2e00a1eb602829a460a5a6f834319d8a99d00be",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915957+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.SkipTracing.LookupAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-SkipTracing-LookupAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "ae1b5e2ea68c2e7e880dfc369ee660d59a178cd1126d181d21129f2de9952147",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915972+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.CreditAnalytics.RequestAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-CreditAnalytics-RequestAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "e5e4094db0a88d09389416f1f0f02a5878e8089d475fc9cc80f6ece1da539eeb",
+      "retrieved_at_utc": "2026-10-01T11:31:47.915988+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.CreditAnalytics.MaskedMobileReportAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-CreditAnalytics-MaskedMobileReportAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "72ead6b367f526bf2e01a804863a45b12a51484057cf929b094cb6718757eb80",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916004+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.CreditAnalytics.CRIFAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-CreditAnalytics-CRIFAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "57129cac42e2e2a3bfc5de6c61bfc7d901aeb612b44c5c2c04c0163524035d16",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916020+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "digitap",
+        "module": "Dash.Integrations.Digitap.KYB.UdyamAdvancedGenerateOTPAsyncAPI"
+      },
+      "file": "api-Dash-Integrations-Digitap-KYB-UdyamAdvancedGenerateOTPAsyncAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "61b99ffbfd6bc67cfd4672cbb31190dd9a371caa1bfc36d73036f479cbde3a95",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916036+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "equifax",
+        "module": "Dash.Integrations.Equifax.Commercial"
+      },
+      "file": "api-Dash-Integrations-Equifax-Commercial.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "5278ad706e10232243ec375ba05a61176e3fd48443e9407abc7ed683508da366",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916052+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "equifax",
+        "module": "Dash.Integrations.Equifax.Retail"
+      },
+      "file": "api-Dash-Integrations-Equifax-Retail.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c6af92eb9daf9d31454521b36818d9e78a4f9c09c8ae4108c1ec1829e7c0145f",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916068+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "protean",
+        "module": "Dash.Integrations.Protean.Esign"
+      },
+      "file": "api-Dash-Integrations-Protean-Esign.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "746092511c91470316583380b2c84b62011ad69500f0c99693a81c663c729291",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916110+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "samfin",
+        "module": "Dash.Integrations.Samfin.CrifAPI"
+      },
+      "file": "api-Dash-Integrations-Samfin-CrifAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "79418565745aced41f8bd2fa74da052aad4403027e6642903598d6a75052edc8",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916128+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "scoreme",
+        "module": "Dash.Integrations.Scoreme.BSAWithPayloadAPI"
+      },
+      "file": "api-Dash-Integrations-Scoreme-BSAWithPayloadAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f1c9a1ada7045b541d4cbb672a55d592ac2e800f5405a34a4ff48c5705178b17",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916145+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Bureau.EquifaxLite.API"
+      },
+      "file": "api-Dash-Integrations-Signzy-Bureau-EquifaxLite-API.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "36126d591daf57d9dcc2af3ed3ea7bd399b991726ad36fd6839ba632227e37d4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916164+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.DocumentQualityAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-DocumentQualityAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7cfb7cbc3389dccd6631b554d3e4161bf1a7dc6b91a861ef39f33d1f2fcf6b4a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916180+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.CompleteContractApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-CompleteContractApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "8b908d5fe1090443ce0fc6ae576c97abc76f49a7cea14feb470b16ec77e744a5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916200+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.DeleteContractApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-DeleteContractApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "a1e4e0a25d757682f4906cda48b1f7857a18d635974a11938d62eaa6a84dc6ee",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916216+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.DeleteSignerApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-DeleteSignerApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7a41b63b525f4a0e2d4e81c889125f1f09004e455eae0b5b938a5efd1be5cee1",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916232+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.GenerateQueryApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-GenerateQueryApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c9f277e7aa23909835b0f056044c147e978bba21fd55e9382f0e558efcd46140",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916247+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.InitiateContractApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-InitiateContractApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6013dfb15646c300bf95aab9050c3574bb9d025e534c84bbbe608dde71d1f680",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916264+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.InitiateQueryApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-InitiateQueryApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "0b87ce5c68c1becf51c600f114a71c3b1b319ab491a9a87f9bfc2c7bfb1bbb34",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916279+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.PullContractApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-PullContractApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "3977d8b5ffe2a90c89327c7dbb6ecadb1cc3410f2ac6383266d8b10df2eb0e9d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916298+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Esign.RemindSignerApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-Esign-RemindSignerApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "0d08488c788dd68d9085faea2a773aa46e5ebd3fd9ffdd0ad6908ac996606a33",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916314+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.GSTR.GstrFetchDataAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-GSTR-GstrFetchDataAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c80dd57e02a16009f266be29ae218161fd020b3c3f347214b06b66b330f768b4",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916330+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.GSTR.GstrOcrCreateRequestAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-GSTR-GstrOcrCreateRequestAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "b1727b3c5620484e977a690f5e3ba7c7808e7bc557a1942b08f677c1d7baa39b",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916347+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.ITR.ItrOcrFetchReportsAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-ITR-ItrOcrFetchReportsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "513f3a528e3c08cced9a02bd18914bc4bc6a0758cab17bfd63c5ca034538a5ec",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916364+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.ITR.ItrOcrPullAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-ITR-ItrOcrPullAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6d89338407b3398b8df404da846d0c9f7d65fcbffc7adcdae9b03d71e6b4826a",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916380+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.BusinessPanVerificationAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-BusinessPanVerificationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "ce0ba27d87653177a895ae06dad58b784171044cc927da63412bb272151b172c",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916396+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.DocClassificationAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-DocClassificationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "4f8483e979bc0effd8ebd10f517155cbfbb91aa976065e7bf3d74853518ce3f0",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916412+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Extraction.CoiAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Extraction-CoiAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d27a8ca8d007b283ca615957f3d10fb8f33b2710987f20ea6e79e1592fe917c5",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916427+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Extraction.FssaiAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Extraction-FssaiAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "bc2ac60a4c6db8edaddb2e5cc89dff24c2cc6664b46938372f2193dde66dcdf9",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916444+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Extraction.GstRcAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Extraction-GstRcAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6698053f063d63beeb63391acd14d1a88ed7118282e9573338d17f037f4c7877",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916460+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Extraction.UdyamAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Extraction-UdyamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "bfaad5491261c78b89d1299923d31601140f74d42f5489094d7bfc89c1c77257",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916475+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyb.Udyam.PanToMsmeValidationAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyb-Udyam-PanToMsmeValidationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c175361352e236bfc4fae75a37c849c36bf3761b3e33e4d24bb4fa32e0fa55fb",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916492+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Udyam.PanToUdyamAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Udyam-PanToUdyamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "f23f016ccf1521a69936c9c698b6b82e7381e5cc44583e4a071aca5f5ae6dc85",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916512+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.KYB.Udyam.PhoneToUdyamAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-KYB-Udyam-PhoneToUdyamAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "11ea3e16acd1e9b5b16e9629a0709b19ddd0d882d0ae1f17c3f9ab14708c1ea8",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916529+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyb.Udyam.UdyamRegistrationDetailsAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyb-Udyam-UdyamRegistrationDetailsAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c07dab0ba1a3fdf659f8acb43d80034162b244e8e42e62ad6d584a82ff036d9c",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916545+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyb.Udyam.UdyamCertificateWithOTPAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyb-Udyam-UdyamCertificateWithOTPAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "774f9f44f7170ba2f5fb1844682c2238b7907abff745455a9d3f67540f0f8029",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916566+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.AadharExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-AadharExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "c87cdf73fd057890d3c034b08d0721a49b7fa5310d46e59adfc5a7648334cb4b",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916583+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.DrivingLicenseExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-DrivingLicenseExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6fc1dfd7ab13a74cdc4b1e728dac0f1cd599fb4e481b79abf96121c13e76f787",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916600+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.ExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-ExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "6722410022a9689d6cde8168f3a74e28096f80d018958574a56d6fbb6bd6c9a3",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916615+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.IDClassificationAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-IDClassificationAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "88616b04df4bddcdc83bceb9ae482d10925c7710dd61945575724844459e832d",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916631+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.PanExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-PanExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "2d1dbedd7dce966591132184bec59554920423f2c8c5818cab106ec168dc5af1",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916647+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.PanKycIdLinkStatusAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-PanKycIdLinkStatusAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "d34f1a7241ecfdef70bf479442ff3b90277e3191df0e07c44b4562caec5dadfd",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916662+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.SingleKYCUtilityExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-SingleKYCUtilityExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "7fd457bc8f2c725c47bcacfc66b073f39337ef5312f1269d16abd522792ecf9e",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916678+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.Kyc.VoterIdExtractionAPI"
+      },
+      "file": "api-Dash-Integrations-Signzy-Kyc-VoterIdExtractionAPI.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "a0bf82e003a90df42eef23c32db7639d75049ae6eaf40188828fc9009b80b8b8",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916694+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "signzy",
+        "module": "Dash.Integrations.Signzy.OtherDocs.ChequeExtractionApi"
+      },
+      "file": "api-Dash-Integrations-Signzy-OtherDocs-ChequeExtractionApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "ad64be62cc5cdd9dfd43e69160d5e36a8846db145a376536a64407afc62a660b",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916710+00:00"
+    },
+    {
+      "arguments": {
+        "topic": "api",
+        "provider": "transunion",
+        "module": "Dash.Integrations.Transunion.PullCibilReportApi"
+      },
+      "file": "api-Dash-Integrations-Transunion-PullCibilReportApi.json",
+      "tool": "describe_integration_authoring",
+      "sha256": "92773b3dd54361d73cf9e25a5f0cebe3b49f63cc15c330216dc69bfd142a0392",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916726+00:00"
+    },
+    {
+      "arguments": {},
+      "file": "dashboard-gallery.json",
+      "tool": "get_dashboard_visualization_gallery",
+      "sha256": "2d1a3e947b953b4f07053c3758cf96cafc712dbf8382e8706dac18872f361336",
+      "retrieved_at_utc": "2026-10-01T11:31:47.916825+00:00"
+    },
+    {
+      "arguments": {},
+      "file": "queryable-tables.json",
+      "tool": "list_queryable_tables",
+      "sha256": "b5cc4f4906c1c4b22c67e0db55e57bb72d11b519eac543e6a0c0b2099d8b6def",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917383+00:00"
+    },
+    {
+      "arguments": {
+        "family": "action",
+        "query": "summary check visualization extraction",
+        "limit": 100
+      },
+      "file": "examples-action.json",
+      "tool": "search_low_code_examples",
+      "sha256": "a822228c00e9ad23585df7b2783dab16e2aabdc176e496d194d84fa2b96e0683",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917408+00:00"
+    },
+    {
+      "arguments": {
+        "family": "cron",
+        "query": "cron schedule",
+        "limit": 100
+      },
+      "file": "examples-cron.json",
+      "tool": "search_low_code_examples",
+      "sha256": "b86cea52ae2fa1ff39f5285bc9f15c5d2518230780c40743f016d765728eeaaf",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917429+00:00"
+    },
+    {
+      "arguments": {
+        "family": "dashboard",
+        "query": "dashboard chart",
+        "limit": 100
+      },
+      "file": "examples-dashboard.json",
+      "tool": "search_low_code_examples",
+      "sha256": "c388197519ce102189ebd61bc5c61355bac7b76eb5dc792523053e25535658fd",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917446+00:00"
+    },
+    {
+      "arguments": {
+        "family": "event",
+        "query": "event task",
+        "limit": 100
+      },
+      "file": "examples-event.json",
+      "tool": "search_low_code_examples",
+      "sha256": "583f6d8a8795ad11101f2a663f268f6d026d34095be2e93d0ee17dde8f1910d3",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917461+00:00"
+    },
+    {
+      "arguments": {
+        "family": "export_template",
+        "query": "export template",
+        "limit": 100
+      },
+      "file": "examples-export_template.json",
+      "tool": "search_low_code_examples",
+      "sha256": "33551c8d79e0b0a9c7a219178939f4a3b3290eeec63c4f4985fffe31f85c4a0f",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917480+00:00"
+    },
+    {
+      "arguments": {
+        "family": "fos",
+        "query": "fos",
+        "limit": 100
+      },
+      "file": "examples-fos.json",
+      "tool": "search_low_code_examples",
+      "sha256": "8d3a8e98a120decb5b901ecd54632cecdb274dd9ae3a08dcf48b8f2d11db9ded",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917496+00:00"
+    },
+    {
+      "arguments": {
+        "family": "meta_flow",
+        "query": "meta flow workflow",
+        "limit": 100
+      },
+      "file": "examples-meta_flow.json",
+      "tool": "search_low_code_examples",
+      "sha256": "45fa02d83d1db4111819f367de6e0807cb181acbd1110649055d24bdbf81ad36",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917511+00:00"
+    },
+    {
+      "arguments": {
+        "family": "role",
+        "query": "role permissions",
+        "limit": 100
+      },
+      "file": "examples-role.json",
+      "tool": "search_low_code_examples",
+      "sha256": "3f09c0b82155575adb97e0a62f1f28110b1bf189c61e37c4182d1f2fed367710",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917526+00:00"
+    },
+    {
+      "arguments": {
+        "family": "udc",
+        "query": "udc field stage task",
+        "limit": 100
+      },
+      "file": "examples-udc.json",
+      "tool": "search_low_code_examples",
+      "sha256": "4026e65949ab82e20da883c8585d4d67a73f38c2dab9e99526f93b98f693c7ca",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917541+00:00"
+    },
+    {
+      "arguments": {
+        "family": "workflow",
+        "query": "workflow DAG",
+        "limit": 100
+      },
+      "file": "examples-workflow.json",
+      "tool": "search_low_code_examples",
+      "sha256": "0545ec7ae80460192dc93570f990911f356fc259cef0d739d5bf180f13ed6d96",
+      "retrieved_at_utc": "2026-10-01T11:31:47.917562+00:00"
+    }
+  ]
+}

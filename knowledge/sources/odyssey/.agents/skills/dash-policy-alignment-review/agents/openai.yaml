@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Policy Alignment Review"
+  short_description: "Compare Dash configuration with approved policy"
+  default_prompt: "Use $dash-policy-alignment-review to review this programme configuration against the supplied legal and credit policy."

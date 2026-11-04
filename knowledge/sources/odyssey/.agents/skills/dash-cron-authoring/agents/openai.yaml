@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Cron Authoring"
+  short_description: "Author safe UTC Dash cron jobs"
+  default_prompt: "Use $dash-cron-authoring to create a minimal UTC scheduled Dash job and verify its runtime behavior."

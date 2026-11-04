@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Summary Action Authoring"
+  short_description: "Author checks, summaries, and summary charts"
+  default_prompt: "Use $dash-summary-action-authoring to implement this application summary with the fixed Dash helper set."

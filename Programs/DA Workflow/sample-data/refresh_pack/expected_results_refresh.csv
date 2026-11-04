@@ -1,0 +1,22 @@
+loan_id,borrower,expected_result,failed_rules,movement
+LN00101,Rohan Kulkarni,REJECTED_HARD,L1|L2,Newly rejected
+LN00102,Sunita Deshmukh,REJECTED_HARD,L1,Still rejected
+LN00103,Manjunath Gowda,REJECTED_HARD,L13,Closed or prepaid
+LN00104,Kiran Hegde,REJECTED_SOFT,L2,Still rejected
+LN00105,Hitesh Patel,ELIGIBLE,,Still eligible
+LN00106,Jignesh Shah,REJECTED_SOFT,L3A,Still rejected
+LN00107,Mahesh Sharma,ELIGIBLE,,Still eligible
+LN00108,Devendra Mehta,REJECTED_HARD,L7,Still rejected
+LN00109,Karthik Subramanian,ELIGIBLE,,Still eligible
+LN00110,Meena Ramasamy,REJECTED_HARD,L8,Still rejected
+LN00111,Amol Jadhav,ELIGIBLE,,Still eligible
+LN00112,Ganesh Pawar,REJECTED_HARD,L9,Still rejected
+LN00113,Prashanth Shetty,ELIGIBLE,,Still eligible
+LN00114,Naveen Rao,REJECTED_SOFT,S2,Still rejected
+LN00115,Ketan Desai,ELIGIBLE,,Still eligible
+LN00116,Paresh Joshi,REJECTED_SOFT,BN,Still rejected
+LN00117,Sandeep Choudhary,ELIGIBLE,,Still eligible
+LN00118,Lokesh Agarwal,REJECTED_SOFT,L4,Still rejected
+LN00120,Selvi Arumugam,REJECTED_SOFT,L6,Still rejected
+LN00121,Arjun Mehta,ELIGIBLE,,Added at refresh
+LN00119,,REJECTED_HARD,RT,Not in refreshed tape

@@ -1,0 +1,62 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "call_api",
+      "signature": "call_api/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "phone"
+          ],
+          "optional": []
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response, attachments_map}",
+        "failure": "{:error, reason}",
+        "attachment_shape": "Encrypted attachment map keyed by aws_attachment_key, whose value contains s3_path; see file_handling."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "call_api",
+      "signature": "call_api/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "phone"
+          ],
+          "optional": []
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response, attachments_map}",
+        "failure": "{:error, reason}",
+        "attachment_shape": "Encrypted attachment map keyed by aws_attachment_key, whose value contains s3_path; see file_handling."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Signzy.KYB.Udyam.PhoneToUdyamAPI",
+  "topic": "api",
+  "provider": "signzy",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

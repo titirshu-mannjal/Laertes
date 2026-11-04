@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(//home/mannjal/odyssey-v2/**)",
+      "Edit(//home/mannjal/odyssey-v2)"
+    ]
+  },
+  "model": "opus[1m]",
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true,
+    "frontend-design@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": {
+        "source": "github",
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+      }
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "sandbox": {
+    "filesystem": {
+      "denyWrite": [
+        "/home/mannjal/odyssey-v2"
+      ],
+      "denyRead": []
+    }
+  },
+  "theme": "dark"
+}

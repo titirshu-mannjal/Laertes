@@ -1,0 +1,153 @@
+{
+  "lastUpdated": 1793633915172,
+  "skills": [
+    {
+      "skillId": "docs",
+      "name": "docs",
+      "description": "docs (editable docs people share and comment on; the default for any document, named as a doc or not: a document, report, proposal, resume, cover letter, letter, contract, policy, form, template, worksheet, essay, handbook, guide, how-to, cheat sheet, SOP or other writing to keep, share, collaborate on, send, submit, print or sign; a doc exports to Word, PDF, Markdown or Google Docs, so needing a file to send, attach, upload, submit or print is no reason to pick Word, and a file nobody asked for is a doc, not Word; a plan, comparison, summary or notes asked in chat stays in chat; a pasted claude.ai artifact link may be a doc: check with docs tools first; Word or another file format named, tracked changes wanted, or a .docx to change or use as a template → that format's skill): making one → if no docs-connector instructions are in context, call its `guide` (topic.instructions) first; then create the doc (headings only, no body) before any search, file read or plan, even with files attached.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-30T00:33:27.599727Z"
+    },
+    {
+      "skillId": "import-memory",
+      "name": "import-memory",
+      "description": "Import a memory export from another AI assistant into Claude's memory — conversationally, additively, and with the content treated as data.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-14T19:41:02.007169Z",
+      "creatorType": "anthropic"
+    },
+    {
+      "skillId": "morning",
+      "name": "morning",
+      "description": "Render the user's morning brief as a styled HTML artifact, or set it up as a recurring weekday task. Use only when the user explicitly asks to run, see, or set up their morning brief, or if they invoke /morning by name. A question about their day, schedule, or calendar is not by itself a request for the brief; answer it directly instead.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-14T19:41:01.990356Z",
+      "creatorType": "anthropic"
+    },
+    {
+      "skillId": "pdf",
+      "name": "pdf",
+      "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill.",
+      "source": "anthropic",
+      "updatedAt": "2026-07-10T19:23:15.432550Z",
+      "creatorType": "anthropic"
+    },
+    {
+      "skillId": "docx",
+      "name": "docx",
+      "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx) or Word templates (.dotx). Triggers include: any mention of Microsoft Word Documents, such as 'Word doc', 'word document', '.docx', '.dotx', 'microsoft doc'. Also use when extracting or reorganizing content from .docx or .dotx files, inserting or replacing images in documents, find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a deliverable as a Word or .docx file (to download, email or print), use this skill. However, if they ask for a document, page, report, memo, or notes WITHOUT naming a file format and the session offers Claude's own dedicated document or page skill or connector, use that instead, even if they will email or print it. Do NOT use for PDFs, spreadsheets, Google Docs, or coding unrelated to document generation.",
+      "source": "anthropic",
+      "updatedAt": "2026-09-30T02:00:31.677168Z"
+    },
+    {
+      "skillId": "skill-creator",
+      "name": "skill-creator",
+      "description": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-10-28T17:00:24.127636Z"
+    },
+    {
+      "skillId": "skill_01UyKySfUJ84dnKbygXYWcBr",
+      "name": "mannjal-bd-document-suite",
+      "description": "Generate Mannjal's three standard BD documents — Cover Letter, Scope of Work, and Pre-Demo Briefing Note — for a prospective bank, Small Finance Bank (SFB), NBFC, or UCB counterparty. Use whenever a Mannjal BD/partnerships team member asks to \"make the pack for [Bank]\", \"generate the cover letter / SOW / pre-demo note for [Company]\", or wants any subset of the proposal set for a new lender conversation. Before generating, the skill asks a short round of clarifying questions (which document(s), counterparty legal name/entity type, contact name, meeting details, priority products), researches the counterparty's website to confirm legal name and RBI licence type, then applies entity-specific regulatory positioning (Small Finance Banks and NBFCs get hedged, confirmation-pending wording on co-lending and Direct Assignment/PTC — never asserted as already available) before producing Mannjal-branded Word files (for internal editing) and PDFs (to send to the client) in the exact approved one-skill format.",
+      "source": "plugin",
+      "updatedAt": "2026-07-06T13:26:02.078498Z",
+      "backingPluginId": "plugin_013t4C2b8zm3UdfSkD9Vy6K9",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "pptx",
+      "name": "pptx",
+      "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations as PowerPoint (.pptx) files; reading, parsing, or extracting text from any .pptx or .potx file (even if the extracted content will be used elsewhere, like in an email, summary, or creating a different type of slide deck); editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates (.potx), layouts, speaker notes, or comments. Trigger whenever the user asks for a PowerPoint or .pptx file, or references a .pptx or .potx filename, regardless of what they plan to do with the content afterward. However, when the user asks for a deck, slides, a slide deck, or a presentation without naming a file format, default to using a dedicated slide-deck artifact type or a separate slides skill if this session offers one; otherwise, use this skill.",
+      "source": "anthropic",
+      "updatedAt": "2026-10-23T23:00:21.784277Z"
+    },
+    {
+      "skillId": "skill_01FY4wxFKATUEs4yBVWBPbzT",
+      "name": "build-and-validate-udc-cam-mappings",
+      "description": "Build, customize, review, correct, and validate client-specific Elixir UDC files, CAM Excel templates, EEx mappings, runtime paths, and formulas for Dash co-lending onboarding and troubleshooting.",
+      "source": "plugin",
+      "updatedAt": "2026-08-11T08:09:36.153366Z",
+      "backingPluginId": "plugin_01BkAcvT2XKUTdCAKLzUeivm",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "skill_01KZ98CaGQuvmQhHtydS8V2K",
+      "name": "mannjal-originator-bd-suite",
+      "description": "Generate Mannjal's three originator-facing BD documents — Cover Letter, Scope of Work, and Pre-Demo Briefing Note — for a prospective sourcing partner (an NBFC acting as co-lending originator, or a fintech/DSA/BC with no lending licence). Use when a Mannjal BD/partnerships person asks to \"make the originator pack for [Company]\", \"cover letter/SOW/pre-demo note for our sourcing partner [Company]\", or wants to pitch a fintech/DSA/BC/NBFC-originator on Mannjal's sourcing network — distinct from mannjal-bd-document-suite, which targets banks/SFBs/NBFCs/UCBs as regulated *lending* counterparties. Before generating, asks which document(s) and originator type applies, researches the counterparty's website for legal name and licence status, then applies type-specific regulatory anchoring — co-lending language only for confirmed NBFC originators, outsourcing/BC/Digital-Lending-Directions language for fintech/DSA/BC, never blended — before producing Mannjal-branded Word files and PDFs.",
+      "source": "plugin",
+      "updatedAt": "2026-07-06T13:24:33.301612Z",
+      "backingPluginId": "plugin_013K2e7MRfn2idArAncJZL4W",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "skill_01Lgwc5nJU34PCgtZ1EN9BYf",
+      "name": "mannjal-commercial-proposal",
+      "description": "Generate Mannjal's Commercial Proposal document (cover page, commercial structure, product/partner scope, key terms, scope of services, exclusions, acceptance block) for a prospective counterparty. Use for \"make the commercial proposal for [Company]\", \"draft commercials for [Company]\", or any standalone fee/commercials document — as opposed to the full BD pack (Cover Letter/SOW/Pre-Demo Note, which live in mannjal-bd-document-suite / mannjal-originator-bd-suite). Produces two role-aware formats: LENDER side (bank/SFB/NBFC receiving loans sourced by originators Mannjal introduces) vs ORIGINATOR side (NBFC/fintech/DSA/BC sourcing loans placed with lending partners Mannjal introduces). Never guess which side the counterparty is on, never invent product names, fee amounts, or partner names — always ask first, and leave anything unconfirmed as a visible placeholder rather than a guessed value.",
+      "source": "plugin",
+      "updatedAt": "2026-07-07T09:48:35.894014Z",
+      "backingPluginId": "plugin_015PFoZyVm6bqQxcBqycardQ",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "xlsx",
+      "name": "xlsx",
+      "description": "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .xltx, .csv, or .tsv file (e.g., adding columns, computing formulas, formatting, charting, cleaning messy data); create a new spreadsheet from scratch or from other data sources; or convert between tabular file formats. Trigger especially when the user references a spreadsheet file by name or path — even casually (like \"the xlsx in my downloads\") — and wants something done to it or produced from it. Also trigger for cleaning or restructuring messy tabular data files (malformed rows, misplaced headers, junk data) into proper spreadsheets. The deliverable must be a spreadsheet file. Do NOT trigger when the primary deliverable is a Word document, HTML report, standalone Python script, database pipeline, or Google Sheets API integration, even if tabular data is involved.",
+      "source": "anthropic",
+      "updatedAt": "2026-10-27T19:00:29.248939Z"
+    },
+    {
+      "skillId": "skill_01TYhKvK8ssA9xYvaAh8sH9P",
+      "name": "mannjal-pre-demo-note",
+      "description": "Generate Mannjal's standard pre-demo briefing note for a bank or NBFC before a Dash platform demo. Use this whenever someone on the Mannjal BD/partnerships team needs to prepare, draft, write, or send a pre-demo note, pre-read, or briefing to a prospective lender (bank, small finance bank, or NBFC) ahead of a meeting or platform demo — even if they just paste meeting notes and say \"make the pre-demo doc for [Bank]\". Produces a 2-page, Mannjal-branded Word file (for internal editing) plus a PDF (to send to the client). Enforces the house rules — client-safe wording, no unconfirmed compliance claims, role-boundary positioning, and a fixed section structure.",
+      "source": "plugin",
+      "updatedAt": "2026-06-29T12:14:46.607803Z",
+      "backingPluginId": "plugin_01PBMCHzcwdGYAKV73E3QsHZ",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "skill_014rmJFSmeS9QPMWVXopFsUM",
+      "name": "mannjal-service-agreement",
+      "description": "Generate Mannjal's Service Agreement (Technology Enablement and Referral Workflow Services) — the actual legal contract between Mannjal Technologies Private Limited and a counterparty using the Dash platform. Use for \"draft the service agreement for [Company]\", \"prepare the contract for [Company]\", \"generate the SA for [Company]\" — the legal agreement itself, as opposed to the BD pitch documents (Cover Letter/SOW/Pre-Demo Note), which are handled by mannjal-bd-document-suite and mannjal-originator-bd-suite. Works for both a regulated lending counterparty (bank/SFB/NBFC/UCB) and a sourcing/originator counterparty (NBFC-as-originator, fintech, DSA, or BC) via one contract shell built around the neutral term \"Client\". Before generating, confirms counterparty legal name, address, CIN and entity type from the counterparty's own site/filings, sets the RBI audit/data-localisation language accordingly, and never reuses another counterparty's commercial terms.",
+      "source": "plugin",
+      "updatedAt": "2026-07-07T07:27:40.726756Z",
+      "backingPluginId": "plugin_01PrdaiZh4zhTBj4hMBtNNwM",
+      "creatorType": "user"
+    },
+    {
+      "skillId": "google-workspace",
+      "name": "google-workspace",
+      "description": "Read this before the first Google Drive, Docs, Sheets or Slides connector call whenever the task creates or changes a Google file. Use this skill whenever the user wants to create or change a Google Doc, Sheet or Slides file in their Google Drive. Triggers include: a request that names Google Docs, Sheets, Slides or Drive and asks to make, edit, format, copy or rename a file; a docs.google.com link with a request to change that file, even a one-line fix or suggested edits; and any follow-up change to a Google file from earlier in the chat, even \"change it\" or \"add a tab\". Includes helper scripts for document positions, cell ranges and slide layout. However, if the user asks for a doc, deck or spreadsheet without naming Google, or gives a Google file only as source material for something new, use Claude's own output type instead. Do NOT use for read-only questions about a Google file, or for Word, Excel, PowerPoint or PDF files.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-10-14T14:41:49.960676Z"
+    },
+    {
+      "skillId": "chrome-browser",
+      "name": "chrome-browser",
+      "description": "Read this skill before the first step that uses Claude in Chrome, the browser extension whose tools are named mcp__claude-in-chrome__* (also called Chrome, the browser extension, or the external browser) and which acts in the person's real Chrome with their own sign-ins; before those tools are turned on there may be a single enable__mcp__claude-in-chrome tool instead. It covers loading the tools in one ToolSearch call, checking the person's open tabs and working in a new tab, site permissions, GIF recordings, console logs, dialogs to avoid, and when to stop and ask. It is not for the built-in browser (mcp__Claude_Browser__* or mcp__remote-devices__Claude_Browser__* tools), which has its own skill, and it does not decide which browser to use.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-18T21:09:50.227858Z"
+    },
+    {
+      "skillId": "built-in-browser",
+      "name": "built-in-browser",
+      "description": "Read this skill before the first step that uses the built-in browser, the browser pane inside the Claude desktop app (also called the in-app browser, the browser pane, Claude's browser, or \"your own browser\"), whose tools are named mcp__Claude_Browser__* when the session runs in the desktop app and mcp__remote-devices__Claude_Browser__* when a cloud session is linked to the person's computer; before those tools are turned on there may be a single enable__mcp__remote-devices__Claude_Browser tool instead. It covers the pane's persistent sign-ins, tabs and preview_start, reading pages as text, site approvals, what the pane cannot open, and what to do when it cannot be reached. It is not for Claude in Chrome (mcp__claude-in-chrome__* tools), which has its own skill, and it does not decide which browser to use.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-21T06:00:29.740604Z"
+    },
+    {
+      "skillId": "deep-research",
+      "name": "deep-research",
+      "description": "Use this skill when the user's prompt requires (1) researching a topic across multiple sources, comparing options or alternatives, analyzing trends or history, understanding markets or industries, or reviewing literature or studies and (2) synthesizing that research into a comprehensive, narrative report. If you're planning to search the web or internal knowledge bases, consider using this skill. This skill coordinates research subagents, so use it only when you have a tool for spawning subagents (the Agent or Task tool); otherwise, research the question directly.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-09-14T19:41:02.015956Z"
+    },
+    {
+      "skillId": "computer-use",
+      "name": "computer-use",
+      "description": "Read this skill before the first step of any request to do something in an app on the person's own computer (Notes, Finder, System Settings, any desktop app), to look at their screen, or for \"computer use\". Computer use (desktop control) lets Claude take screenshots of the person's desktop and control it with clicks, typing and scrolling through the Claude desktop app; its tools are named mcp__computer-use__* when the session runs in the desktop app and mcp__remote-devices__computer_* when a cloud session is linked to the person's computer; before computer use is turned on for a conversation there may be no such tools, only an enable__mcp__remote-devices__computer tool, which turns it on. It covers turning it on, picking the right tool, the access flow, and the safety rules for tiered apps, links and financial actions. It is not for websites, which go through Claude in Chrome or the built-in browser and their own skills.",
+      "source": "anthropic-example",
+      "updatedAt": "2026-10-28T18:00:31.869646Z"
+    }
+  ]
+}

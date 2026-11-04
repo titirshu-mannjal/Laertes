@@ -1,0 +1,157 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "DA Pool Explorer",
+    "description": "Pool loans by status, failed rules and proposed decision code",
+    "settings": {},
+    "auto_refresh_seconds": null
+  },
+  "queries": [
+    {
+      "key": "kpi_count",
+      "name": "Loans",
+      "description": "Count of active pool loans.",
+      "statement": "SELECT COUNT(*)::numeric AS loan_count FROM applications a WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "kpi_pos",
+      "name": "POS at cut-off",
+      "description": "Principal outstanding at cut-off, in rupees.",
+      "statement": "SELECT COALESCE(SUM(d.pos),0)::numeric/100 AS pos_rs FROM applications a LEFT JOIN (SELECT application_id, SUM(principal_outstanding) AS pos FROM disbursals_details GROUP BY application_id) d ON d.application_id = a.id WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "by_status",
+      "name": "Loans and POS by status",
+      "description": "Count and POS by loan status.",
+      "statement": "SELECT COALESCE(a.status,'Not set') AS status, COUNT(DISTINCT a.id)::numeric AS loan_count, COALESCE(SUM(d.pos),0)::numeric/100 AS pos_rs FROM applications a LEFT JOIN (SELECT application_id, SUM(principal_outstanding) AS pos FROM disbursals_details GROUP BY application_id) d ON d.application_id = a.id WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL GROUP BY 1 ORDER BY 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "by_rule",
+      "name": "Loans by failed rule",
+      "description": "Each failed rule counted once per loan (udfd is flat).",
+      "statement": "SELECT r AS failed_rule, COUNT(*)::numeric AS loan_count FROM applications a, unnest(string_to_array(a.udfd->>'failed_rules', '; ')) AS r WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL AND r <> '' GROUP BY 1 ORDER BY 2 DESC LIMIT 30",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "loan_table",
+      "name": "Loans",
+      "description": "One row per loan.",
+      "statement": "SELECT a.lender_unique_id AS loan_key, a.udfd->>'deal_code' AS deal_code, a.status, g.credit_score AS bureau_score, COALESCE(d.pos,0)::numeric/100 AS pos_rs, g.state, a.udfd->>'failed_rules' AS failed_rules, a.udfd->>'proposed_decision' AS proposed_decision, a.udfd->>'proposed_reason' AS proposed_reason, a.udfd->>'proposed_code' AS proposed_code FROM applications a LEFT JOIN (SELECT application_id, SUM(principal_outstanding) AS pos FROM disbursals_details GROUP BY application_id) d ON d.application_id = a.id LEFT JOIN LATERAL (SELECT ad.state, ad.district, cr.credit_score FROM sole_proprietorships sp LEFT JOIN addresses ad ON ad.id = sp.current_address_id LEFT JOIN sole_proprietorship_credit_info cr ON cr.sole_proprietorship_id = sp.id WHERE sp.application_id = a.id ORDER BY sp.inserted_at LIMIT 1) g ON true WHERE a.archived = false AND a.udfd->>'orig_loan_id' IS NOT NULL ORDER BY a.lender_unique_id LIMIT 1000",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "kpi_count_card",
+      "type": "query",
+      "title": "Loans",
+      "description": "Active pool loans.",
+      "query_key": "kpi_count",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "kpi",
+        "value_field": "loan_count"
+      },
+      "content": {},
+      "position": 0,
+      "layout": {
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "key": "kpi_pos_card",
+      "type": "query",
+      "title": "POS at cut-off (\u20b9)",
+      "description": "Total principal outstanding.",
+      "query_key": "kpi_pos",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "kpi",
+        "value_field": "pos_rs"
+      },
+      "content": {},
+      "position": 1,
+      "layout": {
+        "w": 4,
+        "h": 3
+      }
+    },
+    {
+      "key": "status_bar",
+      "type": "query",
+      "title": "Loans by status",
+      "description": "Where the pool stands.",
+      "query_key": "by_status",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "status",
+        "y_field": "loan_count",
+        "labels": "always"
+      },
+      "content": {},
+      "position": 2,
+      "layout": {
+        "w": 8,
+        "h": 6
+      }
+    },
+    {
+      "key": "rule_bar",
+      "type": "query",
+      "title": "Loans by failed rule",
+      "description": "Which rules remove loans.",
+      "query_key": "by_rule",
+      "visualization_key": null,
+      "visualization_config": {
+        "chart_type": "horizontal_bar",
+        "x_field": "failed_rule",
+        "y_field": "loan_count",
+        "labels": "always"
+      },
+      "content": {},
+      "position": 3,
+      "layout": {
+        "w": 6,
+        "h": 6
+      }
+    },
+    {
+      "key": "loan_table_card",
+      "type": "query",
+      "title": "Loans",
+      "description": "Loan-level view.",
+      "query_key": "loan_table",
+      "visualization_key": null,
+      "visualization_config": null,
+      "content": {},
+      "position": 4,
+      "layout": {
+        "w": 12,
+        "h": 8
+      }
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

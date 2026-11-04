@@ -1,0 +1,40 @@
+{
+  "topic": "interactions",
+  "attachments": {
+    "delta": "%{add: %{s3_path => encrypted_file_metadata}, delete: [s3_path]}",
+    "rule": "Return attachment metadata separately from the JSON-safe business result; never persist file bodies or credentials."
+  },
+  "available_topics": [
+    "overview",
+    "source",
+    "dag",
+    "interactions",
+    "integrations",
+    "components",
+    "lifecycle",
+    "verification"
+  ],
+  "form_wait": {
+    "return": "{:waiting, [\"form\", encoded_arity_five_form_function], intermediate_result}",
+    "continuation": "A completed form result reaches the execute function as message[\"form_result\"].",
+    "form_results": [
+      "{:waiting, render_config}",
+      "{:completed, result}"
+    ]
+  },
+  "message_wait": {
+    "return": "{:waiting, \"message\", intermediate_result}",
+    "continuation": "The same execute function runs again with the delivered message.",
+    "required_payload": "%{\"step_id\" => target_step_id, ...}"
+  },
+  "rendering": "Operator-facing values may use the recursive RenderComponent configuration under result[\"render_component\"].",
+  "scheduled_wakeup": {
+    "options": [
+      "type: \"scheduled_message\"",
+      "deliver_at: future_datetime",
+      "orchestrator: ctx.orchestrator"
+    ],
+    "rule": "Persist the scheduled message before returning the message wait.",
+    "helper": "Dash.Automation.Workflows.Executors.DAG.create_message/3"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "pull_report/2"
+      ],
+      "module": "Dash.Integrations.Equifax.Commercial",
+      "purpose": "Purpose is not documented in the module."
+    },
+    {
+      "functions": [
+        "pull_report/2"
+      ],
+      "module": "Dash.Integrations.Equifax.Retail",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "equifax",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "equifax"
+  }
+}

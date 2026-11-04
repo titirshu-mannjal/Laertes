@@ -1,0 +1,49 @@
+{
+  "modules": [
+    {
+      "functions": [
+        "add_attachment/1",
+        "add_attachment/2",
+        "delete_attachment/1",
+        "delete_attachment/2",
+        "fetch_document/1",
+        "fetch_document/2",
+        "fetch_signing_url/1",
+        "fetch_signing_url/2",
+        "get_approval_status/1",
+        "get_approval_status/2",
+        "get_audit_trail/1",
+        "get_audit_trail/2",
+        "get_template_data/1",
+        "get_template_data/2",
+        "get_wallet_balance/0",
+        "get_wallet_balance/1",
+        "list_digital_stamp_article_codes/1",
+        "list_digital_stamp_article_codes/2",
+        "list_estamp_article_codes/1",
+        "list_estamp_article_codes/2",
+        "list_stamp_states/0",
+        "list_stamp_states/1",
+        "list_templates/1",
+        "list_templates/2",
+        "lookup_pincode/1",
+        "lookup_pincode/2",
+        "resend_email/1",
+        "resend_email/2",
+        "start_workflow/1",
+        "start_workflow/2",
+        "submit_bulk_esign/1",
+        "submit_bulk_esign/2"
+      ],
+      "module": "Dash.Integrations.Protean.Esign",
+      "purpose": "Purpose is not documented in the module."
+    }
+  ],
+  "topic": "provider",
+  "provider": "protean",
+  "next_call": {
+    "module": "copy an exact module name above",
+    "topic": "api",
+    "provider": "protean"
+  }
+}

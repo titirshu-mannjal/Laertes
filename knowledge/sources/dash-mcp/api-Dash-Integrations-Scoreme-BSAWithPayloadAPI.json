@@ -1,0 +1,88 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "call_api",
+      "signature": "call_api/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "attachment_map",
+            "account_number",
+            "account_type",
+            "entity_type"
+          ],
+          "optional": [
+            "entity_name",
+            "pan",
+            "sanction_limit",
+            "monthly_drawing_power_limit",
+            "related_party_keywords",
+            "file_password",
+            "user_application_id",
+            "from_date",
+            "to_date"
+          ],
+          "note": "params is an atom-keyed map; attachment_map contains stored file metadata."
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, reason_or_error_map}"
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "call_api",
+      "signature": "call_api/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "attachment_map",
+            "account_number",
+            "account_type",
+            "entity_type"
+          ],
+          "optional": [
+            "entity_name",
+            "pan",
+            "sanction_limit",
+            "monthly_drawing_power_limit",
+            "related_party_keywords",
+            "file_password",
+            "user_application_id",
+            "from_date",
+            "to_date"
+          ],
+          "note": "params is an atom-keyed map; attachment_map contains stored file metadata."
+        },
+        "note": "Use the signature and documentation for positional arguments and validation details."
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, reason_or_error_map}"
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Scoreme.BSAWithPayloadAPI",
+  "topic": "api",
+  "provider": "scoreme",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

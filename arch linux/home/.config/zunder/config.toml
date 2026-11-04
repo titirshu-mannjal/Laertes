@@ -1,0 +1,12 @@
+theme = "graphite"
+terminal = "kitty"
+font = "JetBrainsMonoNL Nerd Font"
+font_size = 11.0
+width = 700
+height = 440
+dim = 0.25
+accent = "#cba6f7"
+previews = true
+alt_release = true
+tray = false
+icons = true

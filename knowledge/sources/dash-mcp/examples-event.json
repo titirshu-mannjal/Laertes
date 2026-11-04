@@ -1,0 +1,54 @@
+{
+  "family": "event",
+  "query": "event task",
+  "results": [
+    {
+      "id": "event-task",
+      "family": "event",
+      "title": "Create an event task with user actions disabled",
+      "source": "task_config = [1, \"resolve_exception\", \"Resolve exception\", \"Review the raised exception\", \"exceptions\", [\"maker:role:operations\", \"checker:role:supervisor\"], [], [], nil, %{task_origin: :events, disable_user_actions: true}]\n{:ok, _task} = Dash.Applications.AssignmentManager.ensure_event_task_from_config(task_config, info.application, \"Exception Review\")\ninfo = info\n",
+      "score": 34,
+      "guidance": "Event source receives info as EventRunner; explicitly disable user actions and use its loaded application.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_event"
+    },
+    {
+      "id": "event-application-created",
+      "family": "event",
+      "title": "React when an application-created event is emitted",
+      "source": "info = info\n",
+      "score": 19,
+      "guidance": "Use the exact event_name configured on the event record; the product caller must emit the same name.",
+      "caveat": "Ingestion stores this source. It runs only if the owning product emits the configured application-created event name.",
+      "write_tool": "put_event"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "event"
+    }
+  },
+  "possible_families": [
+    "event"
+  ],
+  "inferred_family": "event",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

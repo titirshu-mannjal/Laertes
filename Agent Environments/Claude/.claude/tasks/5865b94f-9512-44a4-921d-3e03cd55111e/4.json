@@ -1,0 +1,9 @@
+{
+  "id": "4",
+  "subject": "Section 5: action panels for the 6-stage journey",
+  "description": "Build the action set for sourcing/borrower/KYC/bank/bureau, ornament schedule, assay certificate, valuation+LTV, rate card, BRE, credit file review, KFS/sanction/fees, documentation, custody+insurance, disbursement, PDD, release-of-pledge review, CAM/audit exports. Drop all recovery-side actions.",
+  "activeForm": "Writing action panels",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

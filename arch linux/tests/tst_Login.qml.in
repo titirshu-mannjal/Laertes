@@ -1,0 +1,54 @@
+import QtQuick
+import QtTest
+import "@THEME_URL@" as Login
+Item {
+    width: 1280; height: 720
+    property QtObject sddm: QtObject {
+        signal loginFailed()
+        property int calls: 0
+        function login(user, password, session) { calls++ }
+    }
+    property QtObject keyboard: QtObject { property bool capsLock: false }
+    property ListModel sessionModel: ListModel {
+        property int lastIndex: 0
+        ListElement { name: "Hyprland" }
+    }
+    Login.Main { id: screen; anchors.fill: parent }
+    TestCase {
+        name: "MatchingLogin"
+        when: windowShown
+        function test_enter_only() {
+            screen.forceActiveFocus()
+            keyClick(Qt.Key_A)
+            compare(screen.revealed, false)
+            keyClick(Qt.Key_Space)
+            compare(screen.revealed, false)
+            keyClick(Qt.Key_Tab)
+            compare(screen.revealed, false)
+            mouseClick(screen, 400, 400)
+            compare(screen.revealed, false)
+            keyClick(Qt.Key_Return)
+            compare(screen.revealed, true)
+            compare(sddm.calls, 0)
+            keyClick(Qt.Key_A)
+            keyClick(Qt.Key_B)
+            keyClick(Qt.Key_Escape)
+            compare(screen.revealed, false)
+            keyClick(Qt.Key_Enter)
+            compare(screen.revealed, true)
+            keyClick(Qt.Key_Return)
+            compare(sddm.calls, 0)
+            for (var i=0; i<10; i++) keyClick(Qt.Key_A)
+            wait(250)
+            compare(sddm.calls, 0)
+            keyClick(Qt.Key_A)
+            tryCompare(sddm, "calls", 1, 1000)
+            compare(screen.authenticating, true)
+            sddm.loginFailed()
+            compare(screen.authenticating, false)
+            verify(screen.errorText.length > 0)
+            keyClick(Qt.Key_Escape)
+            compare(screen.revealed, false)
+        }
+    }
+}

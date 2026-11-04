@@ -1,0 +1,908 @@
+{
+  "functions": [
+    {
+      "arity": 1,
+      "name": "add_attachment",
+      "signature": "add_attachment/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId",
+            "attachmentFile",
+            "attachmentType",
+            "attachmentName"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "add_attachment",
+      "signature": "add_attachment/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId",
+            "attachmentFile",
+            "attachmentType",
+            "attachmentName"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "delete_attachment",
+      "signature": "delete_attachment/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId",
+            "attachment"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "delete_attachment",
+      "signature": "delete_attachment/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId",
+            "attachment"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "fetch_document",
+      "signature": "fetch_document/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "fetch_document",
+      "signature": "fetch_document/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "fetch_signing_url",
+      "signature": "fetch_signing_url/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "emailId",
+            "documentId",
+            "mobileNo"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "fetch_signing_url",
+      "signature": "fetch_signing_url/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "emailId",
+            "documentId",
+            "mobileNo"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "get_approval_status",
+      "signature": "get_approval_status/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "get_approval_status",
+      "signature": "get_approval_status/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "get_audit_trail",
+      "signature": "get_audit_trail/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "get_audit_trail",
+      "signature": "get_audit_trail/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "get_template_data",
+      "signature": "get_template_data/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "templateId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "get_template_data",
+      "signature": "get_template_data/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "templateId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 0,
+      "name": "get_wallet_balance",
+      "signature": "get_wallet_balance/0",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "note": "These operations build an empty plain-mode payload; no params argument is accepted. Dash uses the raw secret_key from PROTEAN_ESIGN_API_CONFIG for the bearer header. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "get_wallet_balance",
+      "signature": "get_wallet_balance/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "note": "These operations build an empty plain-mode payload; no params argument is accepted. Dash uses the raw secret_key from PROTEAN_ESIGN_API_CONFIG for the bearer header. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "list_digital_stamp_article_codes",
+      "signature": "list_digital_stamp_article_codes/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "stateCode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "list_digital_stamp_article_codes",
+      "signature": "list_digital_stamp_article_codes/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "stateCode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "list_estamp_article_codes",
+      "signature": "list_estamp_article_codes/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "stateCode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "list_estamp_article_codes",
+      "signature": "list_estamp_article_codes/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "stateCode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 0,
+      "name": "list_stamp_states",
+      "signature": "list_stamp_states/0",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "note": "These operations build an empty plain-mode payload; no params argument is accepted. Dash uses the raw secret_key from PROTEAN_ESIGN_API_CONFIG for the bearer header. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "list_stamp_states",
+      "signature": "list_stamp_states/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "note": "These operations build an empty plain-mode payload; no params argument is accepted. Dash uses the raw secret_key from PROTEAN_ESIGN_API_CONFIG for the bearer header. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "opts: keyword list; credential_stub defaults to DEFAULT"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "list_templates",
+      "signature": "list_templates/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "page",
+            "limit",
+            "templateStatus"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "list_templates",
+      "signature": "list_templates/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "page",
+            "limit",
+            "templateStatus"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "lookup_pincode",
+      "signature": "lookup_pincode/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "pincode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "lookup_pincode",
+      "signature": "lookup_pincode/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "pincode"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "resend_email",
+      "signature": "resend_email/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "resend_email",
+      "signature": "resend_email/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentId"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "start_workflow",
+      "signature": "start_workflow/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentName",
+            "documentType",
+            "isSequentialSign",
+            "recipientData"
+          ],
+          "note": "Plain mode also requires pdfFiles or templateId; recipientData must be nonempty. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead of the plain-mode fields."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "start_workflow",
+      "signature": "start_workflow/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "documentName",
+            "documentType",
+            "isSequentialSign",
+            "recipientData"
+          ],
+          "note": "Plain mode also requires pdfFiles or templateId; recipientData must be nonempty. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead of the plain-mode fields."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 1,
+      "name": "submit_bulk_esign",
+      "signature": "submit_bulk_esign/1",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "attachmentFile",
+            "attachmentType",
+            "attachmentName"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    },
+    {
+      "arity": 2,
+      "name": "submit_bulk_esign",
+      "signature": "submit_bulk_esign/2",
+      "documentation": null,
+      "typespec": null,
+      "inputs": {
+        "map_fields": {
+          "required": [
+            "attachmentFile",
+            "attachmentType",
+            "attachmentName"
+          ],
+          "note": "These fields apply to plain mode. Encrypted mode expects a caller-prepared envelope with data, requestId, version, symmetricKey, hash, and timestamp instead."
+        },
+        "note": "Plain mode inserts portal credentials from PROTEAN_ESIGN_API_CONFIG. Dash uses that secret's raw secret_key value for the bearer header; omit the Bearer prefix in storage. Confirm this credential mapping with Protean during UAT.",
+        "positional_arguments": [
+          "params: string-keyed Protean payload map",
+          "opts: keyword list; credential_stub defaults to DEFAULT; mode defaults to :plain"
+        ]
+      },
+      "declared_types": [],
+      "default_arguments": null,
+      "outputs": {
+        "success": "{:ok, decoded_response_map}",
+        "failure": "{:error, Dash.Integrations.Protean.Esign.Error.t()}",
+        "note": "The decoded map may contain provider document data."
+      },
+      "type_documentation": []
+    }
+  ],
+  "module": "Dash.Integrations.Protean.Esign",
+  "topic": "api",
+  "provider": "protean",
+  "purpose": "Purpose is not documented in the module.",
+  "guidance": [
+    "Call the module function from authored Elixir; this MCP tool only describes it.",
+    "Use the function's own credential default when it has one. Never put credentials or raw file bodies in persisted workflow results.",
+    "A missing field description means the module has no documented field contract; inspect the module before passing production data.",
+    "Declared types are copied from the module. Decoded JSON maps keep string keys even when an older typespec shows atom keys."
+  ]
+}

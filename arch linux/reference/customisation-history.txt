@@ -1,0 +1,149 @@
+HYPRLAND RICE — installed 2026-11-02
+
+Base reference: https://github.com/SubhamJM/HyprSubh-Dotfiles
+Base revision inspected: 2cc6706b896f25d519413d2f67c47d25817020c4
+Initial lock reference: https://github.com/mahaveergurjar/Hyprlock-Dots/blob/main/.config/hyprlock/layouts/layout20.conf
+Startup theme: https://github.com/keyitdev/sddm-astronaut-theme
+
+WHAT EACH TOOL DOES
+SDDM + Astronaut theme: startup login screen; takes effect at next boot.
+Hyprlock (already installed): session lock, now with one refined frosted panel and clear password feedback.
+Hypridle (already installed): routes loginctl lock requests and locks before suspend.
+Waybar (already installed): translucent Dynamic Island bar, animated workspaces and controls.
+Kitty (already installed): frosted terminal with Catppuccin colors and cursor trails.
+Vicinae (installed earlier): application search; click Apps in the bar.
+Rofi: themed selection dialogs for appearance and Wi-Fi; not bound to Super+D.
+networkmanager-dmenu: scans, selects and connects to Wi-Fi, with masked password input.
+Blueman: Bluetooth discovery, pairing, connection and authorization prompts.
+Pavucontrol: audio output, input, microphone and per-app volume controls.
+awww: wallpaper display and animated wallpaper transitions.
+SwayNC: notification history, notification panel and do-not-disturb.
+JetBrainsMonoNL Nerd Font: legible terminal text and proper status icons.
+Qt6 Virtual Keyboard: optional on-screen keyboard at startup login.
+Xorg and xcb-imdkit: supporting display/input dependencies for SDDM and Rofi.
+granite7: supporting UI dependency for SwayNC.
+jq (installed earlier): dependency used by the official Vicinae installer.
+
+HOW TO USE
+Apps button: open Vicinae app search.
+Palette button or Super+Ctrl+A: wallpaper and bar-style menu.
+Wi-Fi icon or Super+Ctrl+W: scan and connect; right click for saved connection editing.
+Bluetooth icon or Super+Ctrl+B: device manager; press Search to discover devices.
+Volume: click for sound controls, scroll for volume, right click to mute.
+Bell: notification history; right click for do-not-disturb.
+Lock icon or Super+Ctrl+L: lock the current Hyprland session.
+Super+D remains removed.
+
+CHECKS
+Hyprland --verify-config: passed; live configerrors empty.
+Hyprlock password check through the real PAM service: passed, without locking the screen.
+Account failure tally: empty after the successful authentication check.
+Hyprlock keys checked against v0.9.6 source: passed.
+Appearance/status self-checks: passed.
+Waybar, SwayNC, Blueman agent, wallpaper, Hypridle and Vicinae: running.
+Wi-Fi menu: exited successfully during test; existing Wi-Fi remains connected.
+SDDM theme: loaded in offscreen test mode; next boot not exercised.
+Full real-screen lock/unlock and Bluetooth pairing with a new device were not exercised.
+
+BACKUPS
+User configuration: ~/.local/state/desktop-refresh/20261102-193044-rice
+System startup login: /var/lib/mannjal-rice-backup.pq1lq9
+Previous default: GDM. To select it again on the next boot:
+  sudo systemctl enable --force gdm.service
+This does not stop the current graphical session.
+Mako was masked at user level so it does not conflict with SwayNC.
+The existing Waybar startup remains in hyprland.lua.
+
+INSTALLED ARCH PACKAGES
+blueman 2.4.6-2
+sddm 0.21.0-7
+qt6-virtualkeyboard 6.12.0-1
+xorg-server 21.1.25-2
+xorg-xauth 1.1.5-1
+xf86-input-libinput 1.5.0-1
+rofi 2.0.0-1
+xcb-imdkit 1.0.9-1
+networkmanager-dmenu 2.7.2-1
+pavucontrol 1:6.2-2
+awww 0.12.1-1
+swaync 0.12.6-1
+granite7 7.8.1-1
+
+REFINEMENT
+Simplified the session lock to one softly translucent panel.
+Restored the Sakura artwork from the original layout-20 reference.
+Focused ordinary windows use 90% opacity; unfocused windows use 85%, with blur.
+Terminals additionally use 72% background opacity.
+Refinement backup: ~/.local/state/desktop-refresh/20261102-195147-refinement
+
+Lock refinement: separate clock/date and password panels with a 40px gap; existing PAM authentication retained.
+
+REVEAL LOCK UPDATE
+Installed GTKlock 4.0.0, its user-info module 4.0.1 and gtk-session-lock.
+Default session lock now starts with clock/date; Enter reveals profile/password.
+Native system authentication passed in the GTKlock PAM test.
+The design was visually checked in a password-disabled GTK preview.
+Hyprlock remains installed as a fallback.
+Lock-screen footer is at the bottom; the desktop Waybar remains at the TOP.
+GTKlock battery status is sampled when locking, not updated continuously.
+Backup before this change: ~/.local/state/desktop-refresh/20261102-201039-reveal-lock
+
+DOTS, AUTO-SUBMIT, WINDOW SWITCHING AND OPEN-APP ICONS
+Password entry now has no visible background, border, reveal icon or button; only centered masked dots.
+The native GTKlock extension submits once when the configured character count is reached.
+It emits GTKlock's existing activate signal; native PAM still checks the password.
+No passwords or hashes are stored by the extension.
+The character-count setting is in ~/.config/gtklock/config.ini under [autosubmit].
+If the password length changes, update that setting; Enter remains available.
+The extension is built against GTKlock major version 4 and requires rebuilding after an incompatible major update.
+Source and tests: ~/.local/share/mannjal-rice/autosubmit/
+Tests passed for partial input, exact length, no repeat submissions, backspace/longer-input cancellation, manual Enter, hidden/busy/disabled state, Unicode length and destroyed widgets. No PAM calls in these tests.
+GTK accepted the real dots-only stylesheet and layout.
+Alt+Tab and Alt+Shift+Tab now use Zunder for visual window switching across workspaces; release Alt to activate.
+A native Waybar wlr/taskbar icon strip follows Apps on the left; it shows windows from all outputs/workspaces. Click an icon to activate its window.
+The desktop bar remains at the top, and the lock-screen footer remains at the bottom.
+
+TERMINAL AND VISUAL SWITCHER UPDATE
+Fastfetch 2.70.0: large Arch ASCII A and system details in new interactive Bash terminals.
+Fastfetch configuration: ~/.config/fastfetch/config.jsonc
+Kitty: JetBrainsMonoNL Nerd Font, Catppuccin colors, 72% background opacity, padded layout.
+Hyprbars: official plugin revision 7644cecdb947060682891a0db2a0cdc5c0b9e704, compiled against installed Hyprland 0.56.2 headers.
+Hyprbars binary: ~/.local/share/mannjal-rice/hyprbars/hyprbars.so
+Terminal-only titlebar: red closes, yellow sends to scratchpad, green maximizes. Super+minus restores scratchpad; double-click titlebar toggles maximize.
+Plugin must be rebuilt for a different Hyprland version; upstream refuses incompatible hashes.
+Zunder 0.3.6: official portable release, SHA256 checked against official release checksums.
+Enabled zunder.service; absolute-path Alt+Tab bindings avoid PATH failures.
+Alt+Tab opens live previews across workspaces; keep Alt held while choosing, release to activate. Alt+Shift+Tab goes backward.
+Zunder only provides window switching; Vicinae remains the Apps launcher.
+Verified rendered selector previews, new terminal Arch logo and traffic-light buttons, clean Hyprland config, active desktop services, Bash syntax.
+Did not lock or reboot the live session during this update; full GTKlock auto-unlock and SDDM next-boot cycle still require user testing.
+Backup: ~/.local/state/desktop-refresh/20261102-204539-terminal-switcher
+
+Exact supplied terminal logo saved unchanged as ~/.local/share/mannjal-rice/terminal-logo.png. Fastfetch uses Kitty image protocol at width 18; native image colors retained with Kitty opacity override, while its own background stays translucent. Original source resolution: 72x89.
+
+Reference-layout correction: replaced the rectangular screenshot logo with original transparent faceted Arch vector artwork (arch-faceted.svg/png), using the reference colours. Fastfetch now groups compact software/hardware details beside the logo with fine separators and small colour dots. Kitty font size 11; translucent blurred background retained. Visually verified in a new terminal. Artwork is a recreation from the supplied low-resolution reference.
+
+PLANE WALLPAPER AND COMMAND SELECTION
+Added Pictures/Wallpapers/Flying Plane in Clouds.jpg from https://hdqwalls.com/flying-plane-in-clouds-artwork-hd-wallpaper (artist limkis; original 1920x1080). Current wallpaper not replaced.
+Bash Ctrl+A selects and highlights the whole current command; immediate Backspace clears it. Normal Backspace still deletes one character; cursor movement or typing cancels the select-all operation.
+Native helper source/binary/tests: ~/.local/share/mannjal-rice/readline/
+~/.bashrc sources readline/keys.bash for new interactive shells. Existing shells can source that file directly.
+Readline bind-tty-special-chars is off so terminal erase-character initialization does not overwrite the custom Backspace binding.
+Tests: native region deletion, undo, ordinary mid-line deletion, cursor movement, Unicode, empty input; real Bash PTY selection highlight and both Backspace codes passed. Bash syntax passed.
+This binds Ctrl+A at the Bash command prompt; full-screen terminal applications keep their own shortcuts. The native helper may require rebuilding after incompatible Bash/Readline updates.
+
+2026-11-03: Removed the terminal-only Hyprbars rules; the existing 30px titlebar and left-aligned traffic-light buttons now apply to all regular application windows. Hyprland reloaded without config errors. Backup: ~/.local/state/desktop-refresh/hyprland-before-all-app-titlebars-20261103-183414.lua
+
+2026-11-03 MATCHING STARTUP AND SESSION LOCK
+Startup SDDM now uses /usr/share/sddm/themes/mannjal-quiet-glass. Previous Astronaut theme remains installed; previous SDDM config saved in /var/lib/mannjal-lock-backup-20261103/.
+Clock/date first; only Return or keypad Enter reveals avatar/profile/password. Mouse movement, clicks, letters and Space do not reveal it. Escape returns and clears password input.
+No password box, placeholder, button or cursor; masked dots appear only while typing.
+GTKlock updated to version 5 after system package upgrades; rebuilt autosubmit with the exact version-5 module header and added native input-event filtering. Authentication still uses GTKlock and SDDM's native PAM flows.
+Identical wallpaper, Adwaita Sans fonts, 112px clock, 96px round avatar and bottom glass footer across both screens. Footer shows EN, Enter/Escape hint and Hyprland (click Hyprland after Enter at startup to select another installed session).
+Wallpaper picker now publishes public images to /var/lib/mannjal-rice-wallpapers, owner mannjal with mode 755/644. SDDM theme code remains root-owned. Both login and session lock track wallpaper changes.
+Behaviour tested with native GTK widgets and Qt key/mouse events, without PAM calls. Native installed SDDM theme loaded offscreen without QML errors. Actual logout/reboot and a full real-session lock/unlock were not triggered.
+Preview images: ~/.local/share/mannjal-rice/matching-login/previews/
+User-side backup: ~/.local/state/desktop-refresh/matching-lock-20261103-184617
+Confirmed by user: retain 11-character automatic submission on both screens. Final installed-theme check passed with readable shared artwork; current session not restarted.
+
+Profile refinement: default neutral user silhouette instead of the illustrated avatar, no avatar shadow, softer outline; 14px bullet password masking and 5px spacing on GTKlock and matching SDDM theme.

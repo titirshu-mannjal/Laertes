@@ -1,0 +1,54 @@
+{
+  "family": "role",
+  "query": "role permissions",
+  "results": [
+    {
+      "id": "role-maker-checker",
+      "family": "role",
+      "title": "Grant maker and checker task permissions",
+      "source": "permissions = %{\"Application Review\" => %{\"application\" => [\"read\", \"update\"], \"summary\" => [\"read\"], \"actions\" => [\"ASSIGN_TASK|Application Review|maker\", \"ASSIGN_TASK|Application Review|checker\"]}}\n",
+      "score": 36,
+      "guidance": "Role source returns the complete permission map keyed by exact stage names.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_role"
+    },
+    {
+      "id": "role-read-only",
+      "family": "role",
+      "title": "Grant read-only stage access",
+      "source": "permissions = %{\"Application Review\" => %{\"application\" => [\"read\"], \"summary\" => [\"read\"], \"actions\" => []}}\n",
+      "score": 20,
+      "guidance": "Return the complete permission map; this source is not merged with existing permissions.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_role"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "role"
+    }
+  },
+  "possible_families": [
+    "role"
+  ],
+  "inferred_family": "role",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "format": "dash_dashboard",
+  "version": 1,
+  "dashboard": {
+    "name": "Corporate Banking — Overall Portfolio",
+    "description": "Corporate Banking application portfolio, stage operations, and BRE/NDC readiness for C WC (Testing V2).",
+    "settings": {},
+    "auto_refresh_seconds": 300
+  },
+  "queries": [
+    {
+      "key": "total_applications",
+      "name": "Total applications",
+      "description": "All non-archived applications for the C WC (Testing V2) product.",
+      "statement": "SELECT COUNT(*)::bigint AS application_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63'",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "active_applications",
+      "name": "Active applications",
+      "description": "Non-archived applications currently in the portfolio.",
+      "statement": "SELECT COUNT(*)::bigint AS application_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63' AND archived = false",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "branches",
+      "name": "Branches represented",
+      "description": "Distinct branch values represented by active applications.",
+      "statement": "SELECT COUNT(DISTINCT COALESCE(NULLIF(branch_name, ''), 'Not set'))::bigint AS branch_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63' AND archived = false",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "application_status",
+      "name": "Applications by status",
+      "description": "Portfolio status distribution, including applications without a status yet.",
+      "statement": "SELECT COALESCE(NULLIF(status, ''), 'Not set') AS status, COUNT(*)::bigint AS application_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63' AND archived = false GROUP BY 1 ORDER BY 2 DESC, 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "completed_stages",
+      "name": "Applications by completed stage",
+      "description": "Stage distribution using the last completed stage, with new cases shown as Application Initialization.",
+      "statement": "SELECT COALESCE(NULLIF(completed_stage, ''), 'Application Initialization') AS stage, COUNT(*)::bigint AS application_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63' AND archived = false GROUP BY 1 ORDER BY 2 DESC, 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    },
+    {
+      "key": "monthly_intake",
+      "name": "Monthly application intake",
+      "description": "Monthly active-portfolio intake trend for the C WC (Testing V2) product.",
+      "statement": "SELECT DATE_TRUNC('month', inserted_at)::date AS month, COUNT(*)::bigint AS application_count FROM applications WHERE product_id = '519ccf17-13b4-43a3-8b29-b50cbb113e63' AND archived = false GROUP BY 1 ORDER BY 1",
+      "data_source": "dash",
+      "search_path": null,
+      "variables": [],
+      "visualizations": []
+    }
+  ],
+  "cards": [
+    {
+      "key": "total_applications_kpi",
+      "type": "query",
+      "title": "Total applications",
+      "description": "All applications in this portfolio",
+      "query_key": "total_applications",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "kpi", "value_field": "application_count"},
+      "content": {},
+      "position": 0,
+      "layout": {"w": 4, "h": 3}
+    },
+    {
+      "key": "active_applications_kpi",
+      "type": "query",
+      "title": "Active applications",
+      "description": "Currently active cases",
+      "query_key": "active_applications",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "kpi", "value_field": "application_count"},
+      "content": {},
+      "position": 1,
+      "layout": {"w": 4, "h": 3}
+    },
+    {
+      "key": "branches_kpi",
+      "type": "query",
+      "title": "Branches represented",
+      "description": "Distinct active-portfolio branches",
+      "query_key": "branches",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "kpi", "value_field": "branch_count"},
+      "content": {},
+      "position": 2,
+      "layout": {"w": 4, "h": 3}
+    },
+    {
+      "key": "application_status_donut",
+      "type": "query",
+      "title": "Applications by status",
+      "description": "Status distribution across active applications",
+      "query_key": "application_status",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "donut", "x_field": "status", "y_field": "application_count"},
+      "content": {},
+      "position": 3,
+      "layout": {"w": 6, "h": 5}
+    },
+    {
+      "key": "completed_stage_bar",
+      "type": "query",
+      "title": "Applications by completed stage",
+      "description": "Stage distribution across the configured lifecycle",
+      "query_key": "completed_stages",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "bar", "x_field": "stage", "y_field": "application_count", "labels": "always"},
+      "content": {},
+      "position": 4,
+      "layout": {"w": 6, "h": 5}
+    },
+    {
+      "key": "monthly_intake_line",
+      "type": "query",
+      "title": "Monthly application intake",
+      "description": "Monthly active-portfolio intake trend",
+      "query_key": "monthly_intake",
+      "visualization_key": null,
+      "visualization_config": {"chart_type": "line", "x_field": "month", "y_field": "application_count", "labels": "always"},
+      "content": {},
+      "position": 5,
+      "layout": {"w": 8, "h": 5}
+    }
+  ],
+  "filters": [],
+  "filter_mappings": []
+}

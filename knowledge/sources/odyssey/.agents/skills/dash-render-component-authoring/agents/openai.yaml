@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dash Render Components"
+  short_description: "Author reusable Dash render component payloads"
+  default_prompt: "Use $dash-render-component-authoring to choose and configure the simplest supported Dash render component."

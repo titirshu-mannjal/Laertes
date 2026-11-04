@@ -1,0 +1,74 @@
+{
+  "family": "meta_flow",
+  "query": "meta flow workflow",
+  "results": [
+    {
+      "id": "meta-flow-workflow",
+      "family": "meta_flow",
+      "title": "Attach a DAG workflow to a MetaFlow",
+      "source": "config_ast = quote do\n  fn inputs, _state, _application ->\n    steps = [[\"process\", \"Process input\", [[]], fn _inputs, _results, _message, _ctx -> {:completed, %{\"reference\" => get_in(inputs, [\"request\", \"reference\"])}} end]]\n    [steps, %{}]\n  end\nend\nworkflow_config = [Dash.Automation.Workflows.Executors.DAG, config_ast |> :erlang.term_to_binary() |> Base.encode64()]\norchestrator = Dash.MetaFlows.Orchestrator\n",
+      "score": 36,
+      "guidance": "MetaFlows reuse the DAG executor with Dash.MetaFlows.Orchestrator.",
+      "caveat": "MetaFlow workflow source is normalized during ingestion; execution remains runtime-dependent.",
+      "write_tool": "put_meta_flow"
+    },
+    {
+      "id": "meta-flow-inputs",
+      "family": "meta_flow",
+      "title": "Define MetaFlow form and file inputs",
+      "source": "input_spec = [[:form, \"request\", \"Request\", [[\"reference\", \"Reference\", \"string\"], [\"priority\", \"Priority\", [\"options\", [\"normal\", \"urgent\"]]], [\"attachments\", \"Attachments\", \"files\"]]]]\n",
+      "score": 26,
+      "guidance": "Input groups are [kind, id, label, fields].",
+      "caveat": "MetaFlow input shapes are normalized during ingestion; later behavior remains runtime-dependent.",
+      "write_tool": "put_meta_flow"
+    },
+    {
+      "id": "meta-flow-bulk-upload",
+      "family": "meta_flow",
+      "title": "Upload files and process them in a MetaFlow",
+      "source": "input_spec = [[:form, \"batch\", \"Batch\", [[\"files\", \"Files\", \"files\"]]]]\nconfig_ast = quote do\n  fn inputs, _state, _application ->\n    steps = [[\"process\", \"Process files\", [[]], fn _inputs, _results, _message, _ctx -> {:completed, %{\"files\" => get_in(inputs, [\"batch\", \"files\"]) || []}} end]]\n    [steps, %{}]\n  end\nend\nworkflow_config = [Dash.Automation.Workflows.Executors.DAG, config_ast |> :erlang.term_to_binary() |> Base.encode64()]\norchestrator = Dash.MetaFlows.Orchestrator\n",
+      "score": 26,
+      "guidance": "Combine a files input with a DAG workflow; get_in reads the normalized form group.",
+      "caveat": "The configuration shape is checked during ingestion; file processing behavior runs later.",
+      "write_tool": "put_meta_flow"
+    },
+    {
+      "id": "meta-flow-roles-handler",
+      "family": "meta_flow",
+      "title": "Add MetaFlow roles and a handler that returns status",
+      "source": "roles = [[\"viewer\", [\"view\"]], [\"operator\", [\"view\", \"create\", \"pause\", \"resume\", \"cancel\", \"retry\"]]]\nhandlers = [[\"status\", quote do\n  fn %{\"meta_flow_run\" => run, \"workflow_state\" => state} -> {:response, %{\"run\" => run[\"status\"], \"workflow\" => state[\"status\"]}} end\nend]]\n",
+      "score": 19,
+      "guidance": "Handlers use unique lowercase IDs and quoted arity-one functions.",
+      "caveat": "MetaFlow roles and handlers are checked during ingestion; business behavior remains runtime-dependent.",
+      "write_tool": "put_meta_flow"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "meta_flow"
+    }
+  },
+  "possible_families": [
+    "meta_flow"
+  ],
+  "inferred_family": "meta_flow",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "family": "workflow",
+  "query": "workflow DAG",
+  "results": [
+    {
+      "id": "workflow-linear-dag",
+      "family": "workflow",
+      "title": "Create a dependency-ordered workflow",
+      "source": "config_ast = quote do\n  fn _inputs, _state, _application ->\n    steps = [\n      [\"prepare\", \"Prepare\", [[]], fn _inputs, _results, _message, _ctx -> {:ok, %{\"ready\" => true}} end],\n      [\"finish\", \"Finish\", [[\"prepare\"]], fn _inputs, results, _message, _ctx -> {:completed, %{\"prepared\" => get_in(results, [\"prepare\", \"ready\"])}} end]\n    ]\n    [steps, %{}]\n  end\nend\nworkflow_config = [Dash.Automation.Workflows.Executors.DAG, config_ast |> :erlang.term_to_binary() |> Base.encode64()]\norchestrator = Dash.Automation.Workflows.Orchestrator\n",
+      "score": 26,
+      "guidance": "Encode a quoted three-argument DAG config function.",
+      "caveat": "Guidance only; successful ingestion does not prove runtime correctness.",
+      "write_tool": "put_workflow"
+    },
+    {
+      "id": "workflow-scheduled-wakeup",
+      "family": "workflow",
+      "title": "Schedule a durable workflow wakeup",
+      "source": "[\"poll\", \"Poll later\", [[]], fn _inputs, _results, message, ctx ->\n  if message do\n    {:ok, %{\"woke\" => true}}\n  else\n    Dash.Automation.Workflows.Executors.DAG.create_message(ctx.run_id, %{\"step_id\" => ctx.step_id}, type: \"scheduled_message\", deliver_at: DateTime.add(DateTime.utc_now(), 60, :second), orchestrator: ctx.orchestrator)\n    {:waiting, \"message\"}\n  end\nend]\n",
+      "score": 19,
+      "guidance": "Create the scheduled message before returning the wait so the continuation is durable.",
+      "caveat": "Insert this step into the encoded configuration shown by workflow-linear-dag. Design retries and provider polling to be idempotent.",
+      "write_tool": "put_workflow"
+    },
+    {
+      "id": "workflow-form-wait",
+      "family": "workflow",
+      "title": "Wait for an interactive workflow form",
+      "source": "form_ast = quote do\n  fn _inputs, _results, _current_user, saved_item, _ctx ->\n    if saved_item, do: {:completed, %{\"saved_id\" => saved_item.id}}, else: {:waiting, [\"text\", \"Complete the configured form\"]}\n  end\nend\nencoded_form = form_ast |> :erlang.term_to_binary() |> Base.encode64()\nconfig_ast = quote do\n  fn _inputs, _state, _application ->\n    steps = [[\"review\", \"Review\", [[]], fn _inputs, _results, message, _ctx ->\n      if message, do: {:ok, message[\"form_result\"]}, else: {:waiting, [\"form\", unquote(encoded_form)], %{}}\n    end]]\n    [steps, %{}]\n  end\nend\nworkflow_config = [Dash.Automation.Workflows.Executors.DAG, config_ast |> :erlang.term_to_binary() |> Base.encode64()]\norchestrator = Dash.Automation.Workflows.Orchestrator\n",
+      "score": 19,
+      "guidance": "Encode an arity-five form function; a completed form result returns to the step in message[\"form_result\"].",
+      "caveat": "The host LiveView must relay executor_form_save to DagExecutorComponent.",
+      "write_tool": "put_workflow"
+    },
+    {
+      "id": "workflow-message-wait",
+      "family": "workflow",
+      "title": "Wait for and handle a workflow message",
+      "source": "[\"approval\", \"Wait for approval\", [[]], fn _inputs, _results, message, _ctx ->\n  case message do\n    nil -> {:waiting, \"message\", %{\"attempts\" => 0}}\n    message -> {:ok, %{\"approved_by\" => message[\"user_id\"]}}\n  end\nend]\n",
+      "score": 17,
+      "guidance": "Return a durable message wait, then handle the message when the same step function runs again.",
+      "caveat": "The delivered payload must include \"step_id\" => \"approval\". Insert this step into the encoded configuration shown by workflow-linear-dag.",
+      "write_tool": "put_workflow"
+    },
+    {
+      "id": "workflow-integration-attachments",
+      "family": "workflow",
+      "title": "Call an integration module and register attachments",
+      "source": "case Dash.Integrations.Decentro.KYC.IdExtractionAPI.call_api(document_type, attachments) do\n  {:ok, response, uploaded} -> {:ok, %{\"response\" => response}, %{add: uploaded}}\n  {:error, reason} -> {:error, %{\"reason\" => inspect(reason)}}\nend\n",
+      "score": 9,
+      "guidance": "Call the existing integration API module without credentials and return uploaded metadata as the attachment delta.",
+      "caveat": "Do not construct HTTP requests or read integration secrets in workflow source. Insert this call into a step in the encoded configuration.",
+      "write_tool": "put_workflow"
+    }
+  ],
+  "next_call": {
+    "name": "explain_low_code_spec",
+    "arguments": {
+      "family": "workflow"
+    }
+  },
+  "possible_families": [
+    "workflow"
+  ],
+  "inferred_family": "workflow",
+  "available_families": [
+    "action",
+    "cron",
+    "dashboard",
+    "event",
+    "export_template",
+    "fos",
+    "meta_flow",
+    "role",
+    "udc",
+    "workflow"
+  ],
+  "clarification": null,
+  "ingestion_limits": {
+    "external": "The MCP client, ingress, WAF, or reverse proxy may impose a lower size or duration limit.",
+    "http_request": "The Dash endpoint currently accepts up to 200 MB.",
+    "source_size": "No internal MCP ingestion limit."
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "categories": {
+    "application/testing": [
+      "continue_application_workflow",
+      "control_application_workflow",
+      "create_application",
+      "create_application_entity",
+      "get_application",
+      "get_application_event_run",
+      "get_application_task",
+      "get_application_testing_instructions",
+      "get_application_workflow_run",
+      "list_application_checks",
+      "list_application_event_runs",
+      "list_application_summaries",
+      "list_application_tasks",
+      "list_application_workflow_runs",
+      "list_applications",
+      "move_application_to_next_stage",
+      "move_application_to_previous_stage",
+      "rerun_application_checks_and_summaries",
+      "retry_application_event",
+      "start_application_workflow",
+      "trigger_application_event",
+      "update_application",
+      "update_application_entity",
+      "update_application_task_assignments"
+    ],
+    "configuration": [
+      "describe_configuration_format"
+    ],
+    "configuration/guidance": [
+      "describe_integration_authoring",
+      "describe_summary_visualizations",
+      "describe_workflow_authoring",
+      "explain_low_code_spec",
+      "get_low_code_usage_instructions",
+      "search_low_code_examples"
+    ],
+    "cron": [
+      "delete_cron",
+      "get_cron",
+      "list_crons",
+      "put_cron"
+    ],
+    "dashboards": [
+      "create_dashboard",
+      "delete_dashboard",
+      "describe_dashboard_format",
+      "execute_dashboard",
+      "execute_dashboard_definition",
+      "export_dashboard",
+      "get_dashboard",
+      "get_dashboard_preview",
+      "get_dashboard_visualization_gallery",
+      "import_dashboard",
+      "list_dashboards",
+      "list_queryable_tables",
+      "recommend_visualization",
+      "update_dashboard",
+      "validate_dashboard"
+    ],
+    "diagnostics": [
+      "get_recent_logs"
+    ],
+    "fos": [
+      "delete_fos_config",
+      "get_fos_config",
+      "list_fos_configs",
+      "put_fos_config"
+    ],
+    "meta_flows": [
+      "delete_meta_flow",
+      "get_meta_flow",
+      "list_meta_flows",
+      "put_meta_flow"
+    ],
+    "meta_flows/testing": [
+      "control_meta_flow_run",
+      "get_meta_flow_run_debug",
+      "list_meta_flow_runs",
+      "run_meta_flow"
+    ],
+    "products/actions": [
+      "delete_action",
+      "get_action",
+      "list_actions",
+      "put_action"
+    ],
+    "products/document_export": [
+      "get_product_export_templates",
+      "put_product_export_templates"
+    ],
+    "products/events": [
+      "delete_event",
+      "get_event",
+      "list_events",
+      "put_event"
+    ],
+    "products/roles": [
+      "delete_role",
+      "get_role",
+      "list_roles",
+      "put_role"
+    ],
+    "products/udc": [
+      "get_udc_config",
+      "list_udc_configs",
+      "put_udc_source"
+    ],
+    "products/workflows": [
+      "delete_workflow",
+      "get_workflow",
+      "list_workflows",
+      "put_workflow"
+    ]
+  },
+  "recommended_start": "Call get_low_code_usage_instructions through dash_tool_call when authoring low-code configuration."
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "source_contract_version": "1.0.0",
+  "schema_version": "0.1.0",
+  "normalization_status": [
+    "MAPPED",
+    "EXACT",
+    "UNMAPPED_ENUM",
+    "NOT_APPLICABLE",
+    "NOT_FOUND",
+    "AMBIGUOUS",
+    "PLACEHOLDER_VALUE",
+    "SOURCE_CONFLICT"
+  ],
+  "product_normalized": [
+    "Home",
+    "LAP",
+    "BL",
+    "PL"
+  ],
+  "profile_segment_normalized": [
+    "Employed Formal",
+    "Employed Informal",
+    "Self Employed",
+    "Not Working"
+  ]
+}
