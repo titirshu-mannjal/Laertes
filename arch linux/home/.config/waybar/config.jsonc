@@ -30,8 +30,9 @@
   },
   "custom/appearance": {
     "format": "\udb80\udfd8",
-    "tooltip-format": "Wallpaper and bar style",
-    "on-click": "@HOME@/.local/bin/rice-appearance"
+    "tooltip-format": "Settings \u00b7 right-click for appearance menu",
+    "on-click": "@HOME@/.local/bin/laertes-settings",
+    "on-click-right": "@HOME@/.local/bin/rice-appearance"
   },
   "clock": {
     "format": "{:%H:%M}",
@@ -57,7 +58,6 @@
     "on-click": "blueman-manager"
   },
   "network": {
-    "interface": "wlp3s0",
     "format-wifi": "\uf1eb",
     "format-ethernet": "\udb80\ude00",
     "format-disconnected": "\udb82\udd2d",
@@ -136,8 +136,27 @@
     "on-click": "activate",
     "icon-theme": [
       "Adwaita",
-      "breeze",
       "hicolor"
-    ]
+    ],
+    "app_ids-mapping": {
+      "google-chrome": "com.google.Chrome",
+      "Google-chrome": "com.google.Chrome",
+      "chrome": "com.google.Chrome",
+      "claude": "com.anthropic.Claude",
+      "Claude": "com.anthropic.Claude",
+      "claude-desktop": "com.anthropic.Claude",
+      "code": "com.microsoft.VSCode",
+      "Code": "com.microsoft.VSCode",
+      "granola.exe": "granola-wine",
+      "Granola.exe": "granola-wine",
+      "notion": "notion",
+      "chatgpt": "chatgpt",
+      "ChatGPT": "chatgpt",
+      "spotify": "com.spotify.Client",
+      "Spotify": "com.spotify.Client",
+      "chrome-web.whatsapp.com__-Default": "whatsapp",
+      "WhatsApp": "whatsapp",
+      "Chatgpt": "chatgpt"
+    }
   }
 }

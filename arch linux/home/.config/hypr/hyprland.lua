@@ -27,10 +27,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto-right", scale = "
 local hardware = {}
 local ok, configured = pcall(require, "hardware")
 if ok then hardware = configured end
-local function laptopDisplay(disabled)
-    hl.monitor({ output = hardware.internal_display or "eDP-1", mode = "preferred", scale = 1, disabled = disabled })
-end
 if hardware.setup then hardware.setup(hl) end
+require("lid")(hl, hardware)
 
 
 
@@ -49,7 +47,6 @@ local terminal    = "kitty"
 -- See https://wiki.hypr.land/Configuring/Basics/Autostart/
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("systemctl --user start waybar.service")
     hl.exec_cmd("swayosd-server")
 end)
 
@@ -114,14 +111,14 @@ hl.config({
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
-        active_opacity   = 0.90,
-        inactive_opacity = 0.85,
+        active_opacity   = 0.96,
+        inactive_opacity = 0.92,
 
         shadow = {
             enabled      = true,
-            range        = 18,
+            range        = 24,
             render_power = 3,
-            color        = 0xee1a1a1a,
+            color        = 0x550a0a12,
         },
 
         blur = {
@@ -148,25 +145,29 @@ hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 
 -- Default springs
-hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
+hl.curve("easy",           { type = "spring", mass = 1, stiffness = 360, damping = 34 })
 
-hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
-hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "easy" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "easy",         style = "popin 87%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 1.49, bezier = "linear",       style = "popin 87%" })
-hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.5,  bezier = "linear",       style = "fade" })
-hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",    enabled = true,  speed = 1.94, bezier = "almostLinear", style = "slidefade 20%" })
-hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
+-- Short, softly eased transitions for a restrained desktop.
+hl.animation({ leaf = "global",        enabled = true, speed = 3.0, bezier = "easeOutQuint" })
+hl.animation({ leaf = "border",        enabled = true, speed = 2.0, bezier = "easeOutQuint" })
+hl.animation({ leaf = "windows",       enabled = true, speed = 3.0, spring = "easy" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 3.0, spring = "easy", style = "popin 96%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.6, bezier = "easeOutQuint", style = "popin 98%" })
+hl.animation({ leaf = "windowsMove",   enabled = true, speed = 2.6, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 1.6, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeIn",        enabled = true, speed = 1.6, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeOut",       enabled = true, speed = 1.2, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeSwitch",    enabled = true, speed = 1.6, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeDim",       enabled = true, speed = 1.8, bezier = "easeOutQuint" })
+hl.animation({ leaf = "layers",        enabled = true, speed = 2.2, bezier = "easeOutQuint" })
+hl.animation({ leaf = "layersIn",      enabled = true, speed = 2.2, bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut",     enabled = true, speed = 1.4, bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.6, bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.2, bezier = "easeOutQuint" })
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 3.0, bezier = "easeOutQuint", style = "slidefade 10%" })
+hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 3.0, bezier = "easeOutQuint", style = "slidefade 10%" })
+hl.animation({ leaf = "workspacesOut", enabled = true, speed = 3.0, bezier = "easeOutQuint", style = "slidefade 10%" })
+hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 2.5, bezier = "easeOutQuint" })
 
 -- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
 -- "Smart gaps" / "No gaps when only"
@@ -213,8 +214,9 @@ hl.config({
 
 hl.config({
     misc = {
-        force_default_wallpaper = 2,     -- Always use the anime girl and cats wallpaper
-        disable_hyprland_logo   = false, -- If true disables the random hyprland logo / anime girl background. :(
+        disable_splash_rendering = true,
+        force_default_wallpaper = 2,     -- System startup slot customized to the selected wallpaper
+        disable_hyprland_logo   = false, -- Native fallback uses the selected system wallpaper
     },
 })
 
@@ -247,11 +249,11 @@ hl.gesture({
     action = "workspace"
 })
 
--- Example per-device config
+-- Built-in touchpad: lower pointer speed without changing external mice
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
 hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
+    name        = "asuf1204:00-2808:0104-touchpad",
+    sensitivity = -0.35,
 })
 
 
@@ -261,8 +263,6 @@ hl.device({
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
-hl.bind("switch:on:Lid Switch", function() laptopDisplay(true) end, { locked = true })
-hl.bind("switch:off:Lid Switch", function() laptopDisplay(false) end, { locked = true })
 
 -- Sway default keybindings
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
@@ -316,18 +316,11 @@ hl.bind(mainMod .. " + A", hl.dsp.no_op())
 hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.window.move({ workspace = "special:scratchpad" }))
 hl.bind(mainMod .. " + minus", hl.dsp.workspace.toggle_special("scratchpad"))
 
-hl.bind(mainMod .. " + R", hl.dsp.submap("resize"))
-hl.define_submap("resize", function()
-    local resize = {
-        h = { -10, 0 }, j = { 0, 10 }, k = { 0, -10 }, l = { 10, 0 },
-        left = { -10, 0 }, down = { 0, 10 }, up = { 0, -10 }, right = { 10, 0 },
-    }
-    for key, delta in pairs(resize) do
-        hl.bind(key, hl.dsp.window.resize({ x = delta[1], y = delta[2], relative = true }), { repeating = true })
-    end
-    hl.bind("Return", hl.dsp.submap("reset"))
-    hl.bind("Escape", hl.dsp.submap("reset"))
-end)
+-- Hold modifiers to resize; no persistent mode can intercept normal typing.
+for key, delta in pairs({ left = { -10, 0 }, down = { 0, 10 }, up = { 0, -10 }, right = { 10, 0 } }) do
+    hl.bind(mainMod .. " + CTRL + " .. key,
+        hl.dsp.window.resize({ x = delta[1], y = delta[2], relative = true }), { repeating = true })
+end
 
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
@@ -400,6 +393,8 @@ hl.window_rule({
     float = true,
 })
 
+hl.config({ misc = { float_force_onscreen = 2 } })
+
 -- Frosted launcher; existing layer animations provide the opening transition.
 hl.layer_rule({
     name = "vicinae-blur",
@@ -418,7 +413,11 @@ hl.bind(mainMod .. " + CTRL + B", hl.dsp.exec_cmd("blueman-manager"))
 hl.bind(mainMod .. " + CTRL + A", hl.dsp.exec_cmd("@HOME@/.local/bin/rice-appearance"))
 
 -- Built against target installed Hyprland headers; rebuild after compositor upgrades.
-hl.plugin.load("@HOME@/.local/share/mannjal-rice/hyprbars/hyprbars.so")
+-- Keep shortcuts/appearance available during the package/session transition.
+-- The plugin also performs its own commit/ABI checks when loaded.
+if hl.version() == "0.57.1" then
+    hl.plugin.load("@HOME@/.local/share/mannjal-rice/hyprbars/hyprbars.so")
+end
 if hl.plugin.hyprbars then
     hl.config({ plugin = { hyprbars = {
         bar_height = 30,
@@ -443,3 +442,32 @@ end
 
 -- Keep image/text colours intact; Kitty supplies its own translucent background.
 hl.window_rule({ name = "kitty-logo-colours", match = { class = "^kitty$" }, opacity = "1 override 1 override" })
+
+-- ASUS Armoury/Aura control key and a reliable keyboard fallback.
+hl.bind("XF86Launch1", hl.dsp.exec_cmd("rog-control-center"))
+hl.bind("XF86Tools", hl.dsp.exec_cmd("rog-control-center"))
+hl.bind("SUPER + CTRL + P", hl.dsp.exec_cmd("rog-control-center"))
+
+-- Render Wine/XWayland clients at native pixel resolution on scaled displays.
+hl.config({ xwayland = { force_zero_scaling = true } })
+
+-- Keep fullscreen SDR video in the same calibrated mode; avoid monitor HDR/preset switching.
+hl.config({
+    render = { direct_scanout = 0, cm_auto_hdr = 0, send_content_type = false },
+    misc = { vrr = 0 },
+})
+
+-- Native desktop settings; optional user preferences load after theme defaults.
+hl.bind("SUPER + comma", hl.dsp.exec_cmd("@HOME@/.local/bin/laertes-settings"))
+pcall(require, "settings-overrides")
+
+-- Show the saved desktop background immediately on startup and hotplug.
+hl.animation({ leaf = "monitorAdded", enabled = false })
+
+-- Map the wallpaper immediately; fading a full-screen background can flash at login.
+hl.layer_rule({ name = "rice-wallpaper-instant", match = { namespace = "^awww-daemon$" }, no_anim = true })
+
+-- File pickers need their own usable geometry instead of a small tiled cell.
+hl.window_rule({ name = "rice-file-picker", match = { class = "^xdg-desktop-portal-gtk$" }, float = true, size = "900 550", center = true })
+-- WhatsApp main windows open tiled; native modal dialogs keep their own layout.
+hl.window_rule({ name = "rice-whatsapp-tiled", match = { class = "^(chrome-hnpfjngllnobngcgfapefoaidbinmjnm-Default|crx_hnpfjngllnobngcgfapefoaidbinmjnm)$", modal = false }, tile = true, fullscreen_state = "0 0" })

@@ -23,7 +23,7 @@ static void update_hint(struct GtkLock *lock) {
     for (guint i = 0; i < lock->windows->len; i++) {
         struct Window *win = g_array_index(lock->windows, struct Window *, i);
         GtkWidget *hint = find_named(win->window_box, "hint-chip");
-        if (hint) gtk_label_set_text(GTK_LABEL(hint), lock->hidden ? "Press Enter to continue" : "Esc to return");
+        if (hint) gtk_label_set_text(GTK_LABEL(hint), lock->hidden ? "Press Space or Enter to continue" : "Esc to return");
     }
 }
 
@@ -40,7 +40,7 @@ static gboolean enter_gate(GtkWidget *widget, GdkEventKey *event, gpointer data)
     (void)widget;
     struct GtkLock *lock = data;
     if (lock->hidden) {
-        if (event->keyval == GDK_KEY_Return || event->keyval == GDK_KEY_KP_Enter)
+        if (event->keyval == GDK_KEY_Return || event->keyval == GDK_KEY_KP_Enter || event->keyval == GDK_KEY_space)
             gtklock_idle_show(lock);
         return TRUE;
     }

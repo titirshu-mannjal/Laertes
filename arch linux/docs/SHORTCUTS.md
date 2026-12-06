@@ -25,7 +25,7 @@ Super is the Windows-logo key. The exact definitions are in home/.config/hypr/hy
 | Super+B / Super+V | Preselect right/down in dwindle |
 | Super+Shift+minus | Move focused window to scratchpad |
 | Super+minus | Show/hide scratchpad, including yellow-button windows |
-| Super+R, then arrows/H/J/K/L | Resize mode; Enter/Escape exits |
+| Hold Super+Ctrl+arrows | Resize focused window; no persistent resize mode |
 | Super+left-drag / right-drag | Move/resize a window |
 | Super+Shift+C | Reload Hyprland configuration |
 | Super+Shift+E | Exit Hyprland session |

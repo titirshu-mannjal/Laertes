@@ -7,7 +7,9 @@
     "padding": {
       "top": 1,
       "right": 4
-    }
+    },
+    "position": "auto",
+    "height": 14
   },
   "display": {
     "separator": "  ",
@@ -17,7 +19,8 @@
     },
     "key": {
       "type": "both"
-    }
+    },
+    "disableLinewrap": true
   },
   "modules": [
     {
@@ -26,7 +29,7 @@
     },
     {
       "type": "custom",
-      "format": "{#90}╭─ Software ─────────────────────────╮{#}"
+      "format": "{#90}╭─ Software ──────────────────╮{#}"
     },
     {
       "type": "os",
@@ -35,11 +38,13 @@
     },
     {
       "type": "kernel",
-      "key": "Kernel"
+      "key": "Kernel",
+      "format": "{release:-20}"
     },
     {
       "type": "wm",
-      "key": "WM"
+      "key": "WM",
+      "format": "{pretty-name} {version}"
     },
     {
       "type": "shell",
@@ -51,29 +56,31 @@
     },
     {
       "type": "custom",
-      "format": "{#90}├─ Hardware ─────────────────────────┤{#}"
+      "format": "{#90}├─ Hardware ──────────────────┤{#}"
     },
     {
       "type": "cpu",
       "key": "CPU",
-      "format": "{name}"
+      "format": "lua:local n=(...).name:gsub('%(R%)',''):gsub('%(TM%)',''):gsub('^%d+%a+ Gen%s+',''); return #n>24 and n:sub(1,23)..'…' or n"
     },
     {
       "type": "gpu",
       "key": "GPU",
-      "format": "{name}"
+      "format": "{name:-24}"
     },
     {
       "type": "memory",
-      "key": "Memory"
+      "key": "Memory",
+      "format": "{used} / {total}"
     },
     {
       "type": "uptime",
-      "key": "Uptime"
+      "key": "Uptime",
+      "format": "{?days}{days}d {?}{hours}h {minutes}m"
     },
     {
       "type": "custom",
-      "format": "{#90}╰───────────────────────────────────╯{#}"
+      "format": "{#90}╰─────────────────────────────╯{#}"
     },
     {
       "type": "colors",

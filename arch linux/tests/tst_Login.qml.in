@@ -17,11 +17,14 @@ Item {
     TestCase {
         name: "MatchingLogin"
         when: windowShown
-        function test_enter_only() {
+        function test_reveal_keys() {
             screen.forceActiveFocus()
             keyClick(Qt.Key_A)
             compare(screen.revealed, false)
             keyClick(Qt.Key_Space)
+            compare(screen.revealed, true)
+            compare(sddm.calls, 0)
+            keyClick(Qt.Key_Escape)
             compare(screen.revealed, false)
             keyClick(Qt.Key_Tab)
             compare(screen.revealed, false)

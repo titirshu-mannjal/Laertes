@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Desktop, displays, sound, connections and storage
+Exec=@HOME@/.local/bin/laertes-settings
+Icon=preferences-system
+Categories=Settings;
+StartupNotify=true
+StartupWMClass=io.laertes.Settings

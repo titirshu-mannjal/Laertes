@@ -45,7 +45,7 @@
         </child>
         <child>
           <object class="GtkRevealer" id="body-revealer">
-            <property name="transition-type">slide-down</property>
+            <property name="transition-type">crossfade</property>
             <property name="reveal-child">0</property>
             <child>
               <object class="GtkBox" id="profile-stack">
@@ -170,7 +170,7 @@
                 </child>
               </object>
             </child>
-            <property name="transition-duration">320</property>
+            <property name="transition-duration">160</property>
           </object>
         </child>
       </object>
@@ -192,7 +192,7 @@
         <child>
           <object class="GtkLabel" id="hint-chip">
             <property name="name">hint-chip</property>
-            <property name="label">Press Enter to continue</property>
+            <property name="label">Press Space or Enter to continue</property>
           </object>
         </child>
         <child>

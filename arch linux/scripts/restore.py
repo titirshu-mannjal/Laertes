@@ -46,7 +46,7 @@ def render(destination, home, user, password_length):
             target.write_bytes(raw)
             target.chmod(0o755 if section == 'home' and '.local/bin' in str(target) else 0o644)
     # The two native helpers are built locally, but their source and key bindings travel with the setup.
-    for name, source in [('autosubmit', 'gtklock'), ('readline', 'readline')]:
+    for name, source in [('autosubmit', 'gtklock'), ('readline', 'readline'), ('settings', 'settings')]:
         shutil.copytree(destination / 'native' / source,
                         destination / 'home/.local/share/mannjal-rice' / name, dirs_exist_ok=True)
     return destination
@@ -110,17 +110,24 @@ def apply_user(args):
     for directory in ['Pictures/Wallpapers', 'Pictures/Screenshots']:
         (Path(home) / directory).mkdir(parents=True, exist_ok=True)
     subprocess.run(['fc-cache', '-f'], check=True)
+    obsolete_app = Path(home) / '.local/share/applications/whatsapp.desktop'
+    backup_file(obsolete_app, backup, Path(home))
+    obsolete_app.unlink(missing_ok=True)
     subprocess.run(['update-desktop-database', str(Path(home) / '.local/share/applications')], check=True)
     subprocess.run(['xdg-mime', 'default', 'org.gnome.Nautilus.desktop', 'inode/directory'], check=True)
     for schema, values in json.loads((ROOT / 'manifests/desktop-settings.json').read_text()).items():
         for key, value in values.items():
             subprocess.run(['gsettings', 'set', schema, key, value], check=True)
+    obsolete = Path(home) / '.config/systemd/user/waybar.service.d/10-wallpaper.conf'
+    backup_file(obsolete, backup, Path(home))
+    obsolete.unlink(missing_ok=True)
     subprocess.run(['systemctl', '--user', 'daemon-reload'], check=True)
+    subprocess.run(['systemctl', '--user', 'disable', 'rice-wallpaper.service'], check=True)
     subprocess.run(['systemctl', '--user', 'mask', 'mako.service'], check=True)
-    services = ['hypridle.service', 'hyprpolkitagent.service', 'blueman-applet.service', 'swaync.service', 'rice-wallpaper.service', 'vicinae.service', 'zunder.service']
+    services = ['hypridle.service', 'hyprpolkitagent.service', 'blueman-applet.service', 'swaync.service', 'waybar.service', 'vicinae.service', 'zunder.service']
     subprocess.run(['systemctl', '--user', 'enable', *services], check=True)
     if args.activate:
-        subprocess.run(['systemctl', '--user', 'restart', *services, 'waybar.service'], check=True)
+        subprocess.run(['systemctl', '--user', 'restart', *services], check=True)
         subprocess.run(['hyprctl', 'reload'], check=True)
     print('User deployment complete. Backup:', backup)
     print('Install the SDDM theme separately with the system subcommand. Log in again to activate a new session.')
@@ -128,7 +135,7 @@ def apply_user(args):
 
 def apply_system(args):
     if not args.apply:
-        print('Plan: install only the root-owned SDDM theme, public artwork, and its configuration; enable SDDM for next boot.')
+        print('Plan: install the root-owned SDDM theme, public artwork, native startup wallpaper and update hook; enable SDDM for next boot.')
         print('No PAM changes, autologin, disk operations, user creation, or current-session restart.')
         return
     if os.geteuid() != 0:
@@ -137,7 +144,7 @@ def apply_system(args):
     account = pwd.getpwnam(user)
     if account.pw_dir != home:
         raise ValueError('Target home does not match the account database.')
-    for path in ['/etc/pam.d/gtklock', '/etc/pam.d/hyprlock', '/usr/bin/sddm']:
+    for path in ['/etc/pam.d/gtklock', '/etc/pam.d/hyprlock', '/usr/bin/sddm', '/usr/bin/start-hyprland', '/usr/share/wayland-sessions/hyprland.desktop']:
         if not Path(path).exists():
             raise ValueError('Install the packages first: missing ' + path)
     backup = Path('/var/lib/arch-rice-backups') / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
@@ -157,6 +164,16 @@ def apply_system(args):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
                 target.chmod(0o644)
+        greeter = Path('/etc/sddm/greeter-hyprland.lua')
+        backup_file(greeter, backup, Path('/'))
+        greeter.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(staged / 'system/greeter-hyprland.lua', greeter)
+        greeter.chmod(0o644)
+        entry = Path('/usr/local/share/laertes-wayland-sessions/hyprland.desktop')
+        backup_file(entry, backup, Path('/'))
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.unlink(missing_ok=True)
+        entry.symlink_to('/usr/share/wayland-sessions/hyprland.desktop')
         config.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(staged / 'system/sddm.conf', config)
         config.chmod(0o644)
@@ -172,6 +189,17 @@ def apply_system(args):
             backup_file(link, backup, Path('/'))
             link.unlink()
         link.symlink_to(public / target)
+    native = ROOT / 'system/native-wallpaper'
+    for name, target, mode in [
+        ('laertes-native-wallpaper', Path('/usr/local/libexec/laertes-native-wallpaper'), 0o755),
+        ('95-laertes-native-wallpaper.hook', Path('/etc/pacman.d/hooks/95-laertes-native-wallpaper.hook'), 0o644),
+    ]:
+        backup_file(target, backup, Path('/'))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(native / name, target)
+        target.chmod(mode)
+    backup_file(Path('/usr/share/hypr/wall2.png'), backup, Path('/'))
+    subprocess.run(['/usr/local/libexec/laertes-native-wallpaper'], check=True)
     subprocess.run(['systemctl', 'enable', '--force', 'sddm.service'], check=True)
     print('Startup theme installed for next login. Backup:', backup)
 

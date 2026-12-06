@@ -69,3 +69,5 @@ qtkeychain-qt6
 layer-shell-qt
 libqalculate
 gnome-keyring
+libadwaita
+qt6-wayland

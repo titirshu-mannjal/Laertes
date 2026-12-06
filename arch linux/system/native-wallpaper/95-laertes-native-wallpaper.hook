@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = hyprland
+
+[Action]
+Description = Restore the selected Laertes native startup wallpaper
+When = PostTransaction
+Exec = /usr/local/libexec/laertes-native-wallpaper

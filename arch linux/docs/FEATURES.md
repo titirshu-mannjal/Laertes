@@ -4,7 +4,7 @@
 
 Hyprland dwindle layout, 7px inner/15px outer gaps, 18px rounding, blue/lilac gradient active borders,
 soft shadows, blur size 7 with 3 passes, spring window entrance and smooth workspace/layer transitions.
-Ordinary windows use 0.90 active/0.85 inactive opacity. Kitty overrides compositor opacity so logo/text colours stay intact
+Ordinary windows use 0.96 active/0.92 inactive opacity. Kitty overrides compositor opacity so logo/text colours stay intact
 and supplies its own 0.72 transparent background. Touchpad natural scroll is off. Three-finger horizontal swipes change workspace.
 
 Hyprbars decorates ALL regular applications, including terminal, Slack, Claude and browser windows.
@@ -28,9 +28,9 @@ Mako is masked to avoid competing notification daemons. Native media/volume/brig
 
 ## Wallpaper, screenshots and file manager
 
-The collection and currently selected wallpaper are included. `rice-appearance` lists bundled options plus PNG/JPEG/WebP
+The collection and currently selected wallpaper are included. Startup uses the selected native Hyprland background alone. The bar starts independently; the animated wallpaper service starts only when a wallpaper is selected. `rice-appearance` lists bundled options plus PNG/JPEG/WebP
 from `~/Pictures/Wallpapers`, uses awww grow transitions, regenerates the blurred lock background,
-and publishes readable copies for SDDM. The generated shared images contain no code.
+and publishes readable copies for SDDM. The generated shared images contain no code. The wallpaper surface maps without compositor entrance/exit animation; intentional wallpaper-picker transitions remain available.
 Print opens a slurp region selector, saves a timestamped PNG to `~/Pictures/Screenshots`, copies it to the clipboard,
 and posts a notification. Nautilus is the default directory handler and opens via Super+M.
 Spreadsheet/CSV, PDF and document MIME choices are saved alongside browser protocol associations.
@@ -38,7 +38,7 @@ Spreadsheet/CSV, PDF and document MIME choices are saved alongside browser proto
 ## Terminal
 
 Kitty: JetBrainsMonoNL Nerd Font, size 11, padding 16, Catppuccin colours, 0.72 background opacity,
-beam cursor and cursor trail 3. Fastfetch renders the transparent faceted Arch artwork via Kitty graphics at width 26,
+beam cursor with cursor trails disabled. Fastfetch renders the transparent faceted Arch artwork via Kitty graphics at width 26,
 with a 4-column gap, small software/hardware groups and colour dots. New interactive Bash shells display it automatically,
 with TWO blank lines before the prompt. Ctrl+A selects/highlights the current command; immediate Backspace clears it.
 Ordinary Backspace still works. Typing or cursor movement cancels the selection operation.
@@ -51,11 +51,16 @@ SDDM and GTKlock share the selected artwork, dark-to-blurred profile transition,
 112px clock, restrained date, bottom glass footer, 96px default user silhouette and subtle circular outline.
 The desktop bar stays top; the lock footer stays bottom.
 
-Clock first. ONLY Return or keypad Enter reveals the profile. Mouse movement, clicks, letters and Space do not reveal it.
+Clock first. Space, Return or keypad Enter reveals the profile. Mouse movement, clicks and letters do not reveal it.
 Escape returns to the clock and clears the entry. Password input has no visible box, placeholder, button or cursor;
 only small 14px-font bullets with 5px letter spacing appear while typing. Authentication uses each application's normal PAM path.
 Optional auto-submit waits 200ms after the confirmed full character count; corrections and manual Enter cancel duplicate timers.
 Length zero uses manual Enter. The original user confirmed 11 characters; never infer a new account's count or copy its password.
-GTKlock returns to clock after 30 idle seconds. SDDM preserves the selected packaged session;
-click Hyprland in the footer after revealing the profile to choose another installed session.
+GTKlock returns to clock after 30 idle seconds. SDDM selects the packaged direct Hyprland session. The login greeter is an isolated Hyprland/Wayland compositor with XWayland disabled; the desktop retains XWayland for applications that need it.
 Hypridle handles Super+Ctrl+L/loginctl requests and locks before sleep. Hyprlock remains the fallback.
+
+The selected wallpaper is also the native Hyprland startup/shutdown fallback. System deployment backs up and replaces `/usr/share/hypr/wall2.png` with a link to the public selected image, and installs a pacman hook to restore this customization after Hyprland upgrades. Startup monitor background fading is disabled; Waybar starts after the wallpaper service. AWWW remains the standard desktop wallpaper service for interactive changes.
+
+On the ASUS target, closing the lid with an active external monitor disables the internal screen and moves its workspaces/windows to the external display. Opening the lid restores the internal 1080p144 panel. Startup/config reload and monitor hotplug recheck the physical lid state. The only screen is never disabled by this policy. Logind already reports Docked=true and defaults to ignoring lid-close while docked; ordinary undocked suspend policy is retained.
+
+Save/Open dialogs from the GTK desktop portal float centered at900×550 so controls fit and pointer selection remains aligned; main applications stay tiled. The target internal desktop uses100% scaling. WhatsApp uses Chrome’s registered web-app frame with a Downloads toolbar button, rather than a raw URL app window; its main window opens tiled, without forced fullscreen.

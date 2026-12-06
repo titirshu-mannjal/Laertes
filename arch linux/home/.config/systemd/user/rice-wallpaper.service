@@ -6,7 +6,7 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 ExecStart=/usr/bin/awww-daemon
-ExecStartPost=/usr/bin/awww img @HOME@/.local/share/mannjal-rice/current-wallpaper.png --transition-type fade --transition-duration 1 --transition-fps 60
+ExecStartPost=/usr/bin/awww img @HOME@/.local/share/mannjal-rice/current-wallpaper.png --transition-type none
 Restart=on-failure
 
 [Install]

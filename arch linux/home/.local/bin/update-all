@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+if (( EUID == 0 )); then
+    echo 'Run update-all as your normal user, without sudo; paru requests authentication when needed.' >&2
+    exit 1
+fi
+
+paru -Syu
+flatpak update --user
+flatpak update --system

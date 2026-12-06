@@ -57,7 +57,9 @@ int main(int argc, char **argv) {
     g_assert_true(lock.hidden);
     key.keyval = GDK_KEY_space;
     g_assert_true(enter_gate(window.window, &key, &lock));
-    g_assert_true(lock.hidden);
+    g_assert_false(lock.hidden);
+    g_assert_cmpstr(gtk_entry_get_text(entry), ==, "");
+    gtklock_idle_hide(&lock);
     key.keyval = GDK_KEY_Return;
     g_assert_true(enter_gate(window.window, &key, &lock));
     g_assert_false(lock.hidden);
@@ -106,6 +108,6 @@ int main(int argc, char **argv) {
     gtk_widget_destroy(window.window);
     g_array_unref(lock.windows);
     g_object_unref(lock.app);
-    g_print("Enter-only reveal, Escape clearing, activity-handler removal and auto-submit checks passed; no PAM calls were made.\n");
+    g_print("Space/Enter reveal, Escape clearing, activity-handler removal and auto-submit checks passed; no PAM calls were made.\n");
     return 0;
 }

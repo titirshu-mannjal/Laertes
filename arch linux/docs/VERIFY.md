@@ -16,7 +16,7 @@
 11. Load the SDDM theme in `sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/mannjal-quiet-glass` or an offscreen preview.
     Test clock/profile stages, tiny dots, Escape, error feedback, auto-submit timing with fake credentials in a mock—not repeated PAM attempts.
 12. Arrange an attended real lock/unlock and a later logout/startup login. Have a TTY/recovery path ready.
-    Verify letters/Space/clicks/mouse motion never reveal the profile; Enter does; no input is inserted by that first Enter.
+    Verify letters/clicks/mouse motion never reveal the profile; Space and Enter do; neither reveal key is inserted into the password.
     Verify wrong-password recovery and native authentication without weakening PAM or logging typed credentials.
 13. Confirm suspend/resume and auto-lock, browser/file/office associations, and required user app sign-ins.
 
@@ -25,3 +25,11 @@ Bash real-PTY selection/deletion; and Qt keyboard/mouse/profile/login-failure in
 The applying AI should port/run them as versions require. Preview success is distinct from real login authentication.
 
 Portable local checks: `python3 tests/test_restore.py`, build-native.py to a temporary output directory, then `python3 scripts/test-native.py --native-build /path/to/output`. These include an actual Bash PTY and isolated GTK/Qt mocks; they never invoke real PAM authentication.
+
+For this ASUS target, verify the greeter uses the Lenovo EDID description rather than a DP connector number, external 1440p200/10-bit and internal 1080p144. A nested preview proves syntax and a Wayland surface, not physical refresh rates. Read live output modes during an attended session lock, and verify the real startup screen after a normal restart. Matching modes and direct native session startup reduce known handoff work; they do not prove zero black frames.
+
+Startup now uses native selected wall2 only: rice-wallpaper.service should be disabled/inactive until a wallpaper is picked; Waybar must have no Wants/After dependency on it. Verify native artwork before stopping the extra daemon. An intentional wallpaper selection starts it before image replacement; test cancel and startup failure preserve the current image. Physical first-login blanking remains an attended test.
+
+Verify centered GTK portal file pickers select the row under the pointer. WhatsApp must have one visible installed-app launcher, appIDhnpfjngllnobngcgfapefoaidbinmjnm, nativeWayland tiled main window, and a fullyvisible Downloads popup anchored to its app toolbar. Check desktop scale1 on each output; do not infer root greeter scaling from user settings. No remote-debugging flags should remain on normal launches.
+
+If thermald is installed on a supported target, verify service status/logs, package integrity, exposed sensors and unchanged performance profile/turbo/factory limits. Do not trigger critical temperatures or power faults as a test. See HARDWARE-SAFETY.md for limits and external electrical protection.

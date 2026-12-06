@@ -18,10 +18,10 @@ The user wants the full final appearance and behaviour reproduced, including sma
 5. Render templates using the real home and Unix username. Use hardware.lua for target monitors; the original topology is reference only.
    Adapt Waybar's battery adapter/output and internal display connector if needed. Keep its desktop position TOP.
 6. Ask only for a character count if automatic password submission is requested. Never request, record, type or transmit the password.
-   Keep Enter-only profile reveal. Use native SDDM/GTKlock authentication. Length 0 disables only auto-submit.
+   Keep Space-or-Enter profile reveal. Use native SDDM/GTKlock authentication. Length 0 disables only auto-submit.
    Apply the same selected length to SDDM and GTKlock. Keep the password box, placeholder and cursor invisible, with small masked dots.
 7. Apply user settings as the normal target user and system SDDM files as root with the supplied installer.
-   Enable SDDM for the next login without stopping the active display manager. Do not abruptly end the user's session.
+   Use Hyprland/Wayland for the SDDM greeter; preserve the minimal pre-login config without user desktop commands. Enable SDDM for the next login without stopping the active display manager. Do not abruptly end the user's session.
    Respect official vendor/package licenses. Review AUR PKGBUILDs; use the optional app list after confirming the user's desired apps.
 8. Use the clean shell snippet; do not copy the source laptop's `.bashrc`, environment files, service tokens,
    browser profiles, launcher history, accounts, NetworkManager connection secrets or AI/MCP credentials.

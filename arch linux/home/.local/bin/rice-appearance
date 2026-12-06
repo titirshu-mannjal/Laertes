@@ -49,6 +49,7 @@ def main():
         names.update({p.name: p for p in WALLPAPERS.iterdir() if p.is_file() and p.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'}})
         name = choose('Wallpaper', sorted(names))
         if name in names:
+            subprocess.run(['systemctl', '--user', 'start', 'rice-wallpaper.service'], check=True)
             target = ASSETS / 'current-wallpaper.png'
             temporary = ASSETS / 'next-wallpaper.png'
             subprocess.run(['gm', 'convert', str(names[name]), str(temporary)], check=True)

@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+from pathlib import Path
+image = Path('/var/lib/mannjal-rice-wallpapers/current-wallpaper.png')
+asset = Path('/usr/share/hypr/wall2.png')
+with image.open('rb') as stream:
+    if stream.read(8) != b'\x89PNG\r\n\x1a\n':
+        raise SystemExit('Selected native wallpaper is not a PNG; existing asset kept.')
+temporary = asset.with_name(asset.name + '.laertes-new')
+temporary.unlink(missing_ok=True)
+temporary.symlink_to(image)
+temporary.replace(asset)

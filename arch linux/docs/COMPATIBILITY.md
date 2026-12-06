@@ -31,3 +31,7 @@ The portable default uses preferred modes with automatic placement. Configure `h
 `hyprctl monitors all`; check eDP/LVDS naming and lid behaviour. Check BAT0/BAT1 naming against Waybar configuration.
 Choose target drivers/microcode independently. Preserve suspend/resume, scaling, fractional-DPI readability and keyboard layout.
 Matching design can require font/scaling adjustment on a physically different screen; the layout and interactions are the reference.
+
+The target SDDM greeter now uses its own minimal Hyprland/Wayland instance (`system/greeter-hyprland.lua`) through start-hyprland, with Qt Wayland/layer-shell and no greeter XWayland, desktop autostart or application bindings. The target rules match eDP-1 at 1080p144 and NVIDIA DP-3 at 1440p200; adapt both greeter and desktop hardware rules on another machine. SDDM 0.21 labels Wayland greeter mode experimental: a private nested preview does not prove a real seat/PAM login. Keep a recovery TTY and backup for attended verification. Arch packages still require xorg-server for SDDM and xorg-xwayland for Hyprland; these dependencies are not removed.
+
+The desktop uses the packaged direct `start-hyprland` session through a root-owned session-entry symlink. Hyprland manages `hyprland-session.target` and the graphical session natively; its drop-in requests XDG desktop autostart. UWSM is retained for application scopes, but is no longer the desktop startup wrapper. This removes its measured startup polling delay; an actual login is still needed to assess the display handoff.

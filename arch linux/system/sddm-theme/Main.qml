@@ -35,7 +35,7 @@ Rectangle {
     }
     Keys.onPressed: event => {
         if (!revealed) {
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) reveal()
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) reveal()
             event.accepted = true
         } else if (event.key === Qt.Key_Escape) {
             cover()
@@ -64,7 +64,7 @@ Rectangle {
         source: "Assets/blurred.png"
         fillMode: Image.PreserveAspectCrop
         opacity: root.revealed ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     }
     Rectangle {
         anchors.fill: parent
@@ -86,7 +86,7 @@ Rectangle {
             spacing: 8
             opacity: root.revealed ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on opacity { NumberAnimation { duration: 140 } }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatTime(root.now, "HH:mm")
@@ -112,7 +112,7 @@ Rectangle {
             opacity: root.revealed ? 1 : 0
             visible: opacity > 0
             enabled: root.revealed && !root.authenticating
-            Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 98; height: 98
@@ -184,7 +184,7 @@ Rectangle {
             anchors.centerIn: parent
             spacing: 22
             Text { text: "EN"; color: "#d1d0d9"; font.family: "Adwaita Sans"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1 }
-            Text { text: root.revealed ? "Esc to return" : "Press Enter to continue"; color: "#d1d0d9"; font.family: "Adwaita Sans"; font.pixelSize: 12 }
+            Text { text: root.revealed ? "Esc to return" : "Press Space or Enter to continue"; color: "#d1d0d9"; font.family: "Adwaita Sans"; font.pixelSize: 12 }
             Text {
                 text: "Hyprland";
                 MouseArea { anchors.fill: parent; enabled: root.revealed; onClicked: sessions.open() }

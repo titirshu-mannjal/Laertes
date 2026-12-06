@@ -1,6 +1,7 @@
 google-chrome
 claude-desktop
-slack
+slack-desktop
 visual-studio-code-bin
 notion-app-electron
 granola-wine
+paru-bin

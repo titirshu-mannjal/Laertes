@@ -33,10 +33,7 @@ those include this machine's kernel, driver, development and unrelated applicati
 
 ## 3. Establish a Hyprland session
 
-Use the packaged Hyprland/UWSM session. At a TTY, `uwsm start hyprland.desktop` starts a session where supported by the installed version.
-A packaged display manager can also start it. The source machine selected `hyprland-uwsm.desktop` in SDDM.
-Check available files in `/usr/share/wayland-sessions/`; select the target's packaged UWSM entry.
-Use a basic terminal in the target session for the following user commands.
+Use the packaged direct Hyprland session (`/usr/bin/start-hyprland`). System deployment selects that vendor entry through a root-owned session symlink; Hyprland manages its native graphical-session target. UWSM is retained for application scopes, not as a desktop startup wrapper. Check the target's packaged entries in `/usr/share/wayland-sessions/`. Use a basic terminal in the target session for the following user commands.
 
 ## 4. Download and build
 
@@ -80,7 +77,7 @@ sudo python3 scripts/restore.py system --apply --home "$HOME" --user "$USER" --p
 ```
 
 The root installer copies the theme into `/usr/share/sddm/themes/mannjal-quiet-glass`, creates public artwork under
-`/var/lib/mannjal-rice-wallpapers`, installs `/etc/sddm.conf.d/90-mannjal-rice.conf`, and enables SDDM for the next login.
+`/var/lib/mannjal-rice-wallpapers`, installs `/etc/sddm.conf.d/90-mannjal-rice.conf` and the isolated `/etc/sddm/greeter-hyprland.lua`, and enables SDDM with a Hyprland/Wayland login screen for the next login.
 Existing system files are backed up under `/var/lib/arch-rice-backups/`. It does not stop the active display manager.
 Leave packaged `/etc/pam.d/gtklock` and `hyprlock` in place; no passwords or authentication bypasses are deployed.
 The user's wallpaper picker updates the public images, while QML theme code stays root-owned.
@@ -97,3 +94,15 @@ The user's wallpaper picker updates the public images, while QML theme code stay
   Restore those deliberately from their vendors; do not copy runtime databases or historical agent backups into active settings.
 
 Follow VERIFY.md before calling the migration complete.
+
+Target messaging client: **WhatsApp** is an installed Chrome web app in a separate local browser profile. On a fresh target, open `google-chrome-stable --user-data-dir="$HOME/.local/share/laertes-webapps/whatsapp" --no-first-run https://web.whatsapp.com/`, then use Chrome → Cast, save, and share → Install WhatsApp Web. The supplied launcher uses app ID `hnpfjngllnobngcgfapefoaidbinmjnm`; registration must exist before it can launch. Native Wayland, a normal tiled main window and Chrome’s real app toolbar give the download bubble a valid anchor. Do not restore the old raw `--app=URL` shortcut. Phone linking remains local to the target account. Official ChatGPT uses OpenAI’s signed Arch installer documented at https://learn.chatgpt.com/docs/linux/linux-app; never replace it with an unrelated wrapper under the same launcher name.
+
+## Ongoing updates
+
+Install the reviewed `paru-bin` optional AUR helper, then run `update-all` as the normal user (without sudo). The supplied small command runs `paru -Syu` for configured repositories and installed AUR packages, followed by user and system Flatpak updates. Review AUR recipe changes when prompted. It stops at the first failure. `sudo pacman -Syu` continues to update configured repositories only; it is not overridden or wrapped in a transaction hook.
+
+Claude Desktop follows the `claude-desktop` AUR package, retaining its Wayland launcher and Cowork compatibility links. Codex CLI follows Arch extra; ChatGPT desktop follows the configured signed OpenAI repository. Spotify follows Flatpak. Availability depends on each repository or maintainer; locally newer versions are not downgraded. Bundled pinned tools such as Vicinae, Zunder and locally compiled Hyprbars are outside these package managers and still need the documented version/ABI review.
+
+## Hardware thermal protection
+
+Read [HARDWARE-SAFETY.md](HARDWARE-SAFETY.md) before enabling thermald on a supported Intel target. Preserve the selected performance profile and factory limits; do not apply this ASUS hardware policy to other models. Current package inventories are in `manifests/current-asus/`; the original inventories are historical.

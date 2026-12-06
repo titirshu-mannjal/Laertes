@@ -1,6 +1,7 @@
 # Arch Linux — Mannjal's portable Hyprland desktop
 
-This self-contained project reproduces the final desktop captured on **3 November 2026**.
+This self-contained project includes the original **3 November 2026** desktop and the ASUS laptop updates captured on **6 December 2026**.
+Read [the current laptop snapshot](docs/CURRENT-LAPTOP.md) and [hardware protection notes](docs/HARDWARE-SAFETY.md) before restoring.
 It is tracked normally inside Laertes, so one clone includes the complete project; no nested Git repository or submodule setup is needed.
 
 After installing Arch on the other laptop and cloning Laertes, tell the AI:
@@ -19,7 +20,7 @@ Start with [the installation guide](docs/INSTALL.md). [Features](docs/FEATURES.m
 
 - Final Hyprland Lua appearance, animations, window rules, all-app traffic-light titlebars and keyboard shortcuts.
 - Top Waybar with open-app icons, two selectable bar arrangements, and corrected volume spacing.
-- Matched SDDM startup login and GTKlock session lock: clock first, Enter-only profile reveal,
+- Matched SDDM startup login and GTKlock session lock: clock first, Space/Enter profile reveal,
   default minimalist avatar, tiny dots without a password box, Escape-to-clear, and optional automatic submission.
 - Vicinae app search; Zunder Alt+Tab previews and Alt-release activation.
 - Kitty translucency, fonts, faceted Arch logo, Fastfetch groups, 26-column logo, prompt spacing,
