@@ -1,3 +1,4 @@
 libreoffice-fresh
 firefox
 flatpak
+mission-center

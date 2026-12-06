@@ -269,6 +269,7 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("nautilus"))
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("missioncenter"))
 
 -- Visual window selection across workspaces; release Alt to activate.
 hl.bind("ALT + Tab", hl.dsp.exec_cmd("@HOME@/.local/bin/zunder switch"))

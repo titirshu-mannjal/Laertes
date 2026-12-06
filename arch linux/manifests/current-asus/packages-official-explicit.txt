@@ -57,6 +57,7 @@ linux
 linux-firmware
 loupe
 lsof
+mission-center
 mkinitcpio
 nano
 nautilus

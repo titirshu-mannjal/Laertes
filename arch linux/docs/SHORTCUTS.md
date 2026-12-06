@@ -8,6 +8,7 @@ Super is the Windows-logo key. The exact definitions are in home/.config/hypr/hy
 | Super+M | Nautilus file manager |
 | Super+Shift+Q | Close focused window |
 | Super+Ctrl+L | Lock session |
+| Ctrl+Shift+Esc | Mission Center task manager |
 | Super+Ctrl+A / bar palette | Wallpaper and bar appearance menu |
 | Super+Ctrl+W | Wi-Fi menu |
 | Super+Ctrl+B | Bluetooth manager |

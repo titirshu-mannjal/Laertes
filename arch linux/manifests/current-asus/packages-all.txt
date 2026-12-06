@@ -89,6 +89,7 @@ default-cursors 3-1
 desktop-file-utils 0.29-1
 device-mapper 2.03.44-1
 diffutils 3.12-2
+dmidecode 3.7-1
 dolphin 26.08.3-1
 double-conversion 3.4.0-1
 dtc 1:1.8.1-1
@@ -614,6 +615,7 @@ media-player-info 26-1
 mesa 1:26.2.7-1
 ministream 0.99.1-1
 minizip 1:1.4-1
+mission-center 1.2.0-1
 mkinitcpio 42.2-1
 mkinitcpio-busybox 1.36.1-1
 mobile-broadband-provider-info 20261111-1
@@ -652,6 +654,7 @@ nvidia-open 620.70.06-2
 nvidia-prime 1.0-6
 nvidia-settings 620.70.06-1
 nvidia-utils 620.70.06-1
+nvtop 3.4.0-1
 ocl-icd 2.3.5-1
 onetbb 2023.2.0-1
 oniguruma 6.9.10-3
